@@ -109,3 +109,15 @@ No deployment, push, merge or reset of existing data was performed. The
 provides an explicit dry-run inventory and separately confirmed operator reset.
 Disposable test data removes the migration requirement; it does not authorize
 deleting an existing installation's data.
+
+## Deployment qualification
+
+The Kassel preflight found a clean `tenant-kassel` and a separate laboratory
+tenant with retained legacy recordings. Quarantining that legacy store must
+not reject the ordinary conversation overview. A regression exposed the
+protocol-upgrade exception escaping from the overview. The overview now keeps
+active conversations resumable and hides uncertain historical language and
+recording metadata. The fallback applies only to that request; clean tenants
+continue using their normal recording source. Recording mutation/read APIs
+retain their protocol-upgrade guard. Twenty dashboard unit/route tests and
+nine isolated PostgreSQL tests passed after this correction.

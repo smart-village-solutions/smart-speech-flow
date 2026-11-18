@@ -17,6 +17,7 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from redis.exceptions import RedisError
 
 from .recording.permissions import RECORDING_PERMISSIONS, SUPERVISE
+from .recording.repository import RecordingProtocolUpgradeRequired
 from .recording.verification_model import summary
 from .session_models import Session, SessionStatus
 from .session_pseudonym import SessionPseudonymizer
@@ -119,6 +120,7 @@ class Dashboard:
         if not 1 <= limit <= 100:
             raise ValueError("Invalid dashboard page size")
         before = self.cursor.decode(tenant, sub, token) if token else None
+        recording_unknown = False
         try:
             sessions = [
                 row
@@ -129,18 +131,24 @@ class Dashboard:
             has_archive_permission = not permissions.isdisjoint(RECORDING_PERMISSIONS)
             if has_archive_permission and self.recordings is None:
                 raise DashboardUnavailableError
-            records = (
-                await self.recordings.overview(
-                    tenant,
-                    sub,
-                    {ref: row.created_at for ref, row in by_ref.items()},
-                    before,
-                    limit + 1,
-                    SUPERVISE in permissions if has_archive_permission else None,
+            try:
+                records = (
+                    await self.recordings.overview(
+                        tenant,
+                        sub,
+                        {ref: row.created_at for ref, row in by_ref.items()},
+                        before,
+                        limit + 1,
+                        SUPERVISE in permissions if has_archive_permission else None,
+                    )
+                    if self.recordings is not None
+                    else []
                 )
-                if self.recordings is not None
-                else []
-            )
+            except RecordingProtocolUpgradeRequired:
+                # Quarantined recording data must not block ordinary conversations.
+                # Pre-cutover references may be incomparable, so hide all language.
+                records = []
+                recording_unknown = True
         except (OSError, TimeoutError, ConnectionError, RedisError, SessionStoreConsistencyError):
             raise DashboardUnavailableError from None
         items: dict[str, dict[str, Any]] = {}
@@ -164,7 +172,7 @@ class Dashboard:
             items[item["id"]] = item
         for source in sessions:
             if source.id not in linked:
-                item = self._session(tenant, source)
+                item = self._session(tenant, source, recording_unknown=recording_unknown)
                 items[item["id"]] = item
         rows = sorted(
             items.values(), key=lambda item: (item["started_at"], item["id"]), reverse=True
@@ -179,10 +187,12 @@ class Dashboard:
         )
         return {"items": page, "next_cursor": cursor}
 
-    def _session(self, tenant: str, row: Session, *, recorded: bool = False) -> dict[str, Any]:
+    def _session(
+        self, tenant: str, row: Session, *, recorded: bool = False, recording_unknown: bool = False
+    ) -> dict[str, Any]:
         ended = row.status == SessionStatus.TERMINATED
         recorded = recorded or self.pseudonymizer.is_recorded(row.id)
-        unknown = self.recordings is None and not recorded
+        unknown = (self.recordings is None or recording_unknown) and not recorded
         hidden_language = recorded or unknown
         return {
             "id": self.cursor.row_id(tenant, row.id),

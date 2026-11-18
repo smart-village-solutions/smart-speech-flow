@@ -225,3 +225,28 @@ async def test_unavailable_recording_source_cannot_expose_language_after_permiss
     assert item["customer_language"] is None
     assert item["recording_status"] == "unavailable"
     assert item["actions"] == []
+
+
+@pytest.mark.parametrize("ended", [False, True])
+@pytest.mark.parametrize("permissions", [frozenset(), frozenset({"ssf.recording.request"})])
+async def test_legacy_recording_quarantine_keeps_ordinary_dashboard_private(ended, permissions):
+    from services.api_gateway.recording.repository import RecordingProtocolUpgradeRequired
+
+    class LegacyRecordings(Recordings):
+        async def overview(self, *args):
+            raise RecordingProtocolUpgradeRequired()
+
+    recordings = LegacyRecordings()
+    row = session(customer_language="en")
+    if ended:
+        row.status = SessionStatus.TERMINATED
+        row.terminated_at = NOW
+    service, _ = dashboard([row], recordings)
+    result = await service.conversations("tenant-a", "alice", "owner", permissions, 50, None)
+    item = result["items"][0]
+    assert item["customer_language"] is None
+    assert item["language_visibility"] == "unknown"
+    assert item["recording_status"] == "unavailable"
+    assert item["recording_id"] is None
+    assert item["actions"] == ([] if ended else ["resume"])
+    assert service.recordings is recordings

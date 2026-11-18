@@ -39,6 +39,39 @@ async def db():
         await conn.close()
 
 
+async def test_legacy_quarantine_keeps_sessions_usable_without_exposing_old_metadata(db):
+    conn, records = db
+    legacy, clean = str(uuid.uuid4()), str(uuid.uuid4())
+    await conn.execute("INSERT INTO recording_protocol VALUES($1,1)", legacy)
+    sessions = [
+        Session(id="LEGACY-ACTIVE", tenant_id=legacy, owner_ref="owner", customer_language="en"),
+        Session(
+            id="LEGACY-ENDED",
+            tenant_id=legacy,
+            owner_ref="owner",
+            status=SessionStatus.TERMINATED,
+            terminated_at=NOW,
+            customer_language="en",
+        ),
+        Session(id="CLEAN", tenant_id=clean, owner_ref="owner", customer_language="de"),
+    ]
+    service = Dashboard(
+        Sessions(sessions), records, SessionPseudonymizer(key=b"test"), DashboardCursor(bytes(32))
+    )
+    result = await service.conversations(
+        legacy, "alice", "owner", frozenset({"ssf.recording.request"}), 50, None
+    )
+    assert len(result["items"]) == 2
+    for item in result["items"]:
+        assert item["customer_language"] is None
+        assert item["recording_id"] is None
+        assert item["recording_status"] == "unavailable"
+        assert item["actions"] == (["resume"] if item["session_id"] == "LEGACY-ACTIVE" else [])
+    result = await service.conversations(clean, "alice", "owner", frozenset(), 50, None)
+    assert result["items"][0]["customer_language"] == "de"
+    assert result["items"][0]["recording_status"] == "none"
+
+
 async def conversation(conn, tenant, sub, ref, start):
     cid = uuid.uuid4()
     await conn.execute(
