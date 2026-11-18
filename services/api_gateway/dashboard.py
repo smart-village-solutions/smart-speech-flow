@@ -120,7 +120,6 @@ class Dashboard:
         if not 1 <= limit <= 100:
             raise ValueError("Invalid dashboard page size")
         before = self.cursor.decode(tenant, sub, token) if token else None
-        recording_unknown = False
         try:
             sessions = [
                 row
@@ -131,24 +130,14 @@ class Dashboard:
             has_archive_permission = not permissions.isdisjoint(RECORDING_PERMISSIONS)
             if has_archive_permission and self.recordings is None:
                 raise DashboardUnavailableError
-            try:
-                records = (
-                    await self.recordings.overview(
-                        tenant,
-                        sub,
-                        {ref: row.created_at for ref, row in by_ref.items()},
-                        before,
-                        limit + 1,
-                        SUPERVISE in permissions if has_archive_permission else None,
-                    )
-                    if self.recordings is not None
-                    else []
-                )
-            except RecordingProtocolUpgradeRequired:
-                # Quarantined recording data must not block ordinary conversations.
-                # Pre-cutover references may be incomparable, so hide all language.
-                records = []
-                recording_unknown = True
+            records, recording_unknown = await self._recording_rows(
+                tenant,
+                sub,
+                {ref: row.created_at for ref, row in by_ref.items()},
+                before,
+                limit + 1,
+                SUPERVISE in permissions if has_archive_permission else None,
+            )
         except (OSError, TimeoutError, ConnectionError, RedisError, SessionStoreConsistencyError):
             raise DashboardUnavailableError from None
         items: dict[str, dict[str, Any]] = {}
@@ -186,6 +175,29 @@ class Dashboard:
             else None
         )
         return {"items": page, "next_cursor": cursor}
+
+    async def _recording_rows(
+        self,
+        tenant: str,
+        sub: str,
+        refs: Mapping[str, datetime],
+        before: tuple[str, str] | None,
+        limit: int,
+        supervisor: bool | None,
+    ) -> tuple[list[dict[str, Any]], bool]:
+        if self.recordings is None:
+            return [], True
+        try:
+            return (
+                await self.recordings.overview(tenant, sub, refs, before, limit, supervisor),
+                False,
+            )
+        except RecordingProtocolUpgradeRequired:
+            # Quarantined records must not block ordinary conversations. Old
+            # references may be incomparable, so hide uncertain metadata.
+            if supervisor is not None and not refs:
+                raise DashboardUnavailableError from None
+            return [], True
 
     def _session(
         self, tenant: str, row: Session, *, recorded: bool = False, recording_unknown: bool = False

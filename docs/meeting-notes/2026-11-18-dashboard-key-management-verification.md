@@ -119,5 +119,7 @@ protocol-upgrade exception escaping from the overview. The overview now keeps
 active conversations resumable and hides uncertain historical language and
 recording metadata. The fallback applies only to that request; clean tenants
 continue using their normal recording source. Recording mutation/read APIs
-retain their protocol-upgrade guard. Twenty dashboard unit/route tests and
-nine isolated PostgreSQL tests passed after this correction.
+retain their protocol-upgrade guard. If an archive-authorized caller has no
+retained ordinary rows, the overview reports unavailability rather than
+fabricating an empty archive. Twenty-two dashboard unit/route tests and nine
+isolated PostgreSQL tests passed after this correction.

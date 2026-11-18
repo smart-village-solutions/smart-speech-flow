@@ -250,3 +250,21 @@ async def test_legacy_recording_quarantine_keeps_ordinary_dashboard_private(ende
     assert item["recording_id"] is None
     assert item["actions"] == ([] if ended else ["resume"])
     assert service.recordings is recordings
+
+
+@pytest.mark.parametrize("has_archive_permission", [False, True])
+async def test_legacy_archive_source_never_claims_an_empty_archive(has_archive_permission):
+    from services.api_gateway.recording.repository import RecordingProtocolUpgradeRequired
+
+    class LegacyRecordings(Recordings):
+        async def overview(self, *args):
+            raise RecordingProtocolUpgradeRequired()
+
+    service, _ = dashboard([], LegacyRecordings())
+    permissions = frozenset({"ssf.recording.request"}) if has_archive_permission else frozenset()
+    if has_archive_permission:
+        with pytest.raises(DashboardUnavailableError):
+            await service.conversations("tenant-a", "alice", "owner", permissions, 50, None)
+    else:
+        result = await service.conversations("tenant-a", "alice", "owner", permissions, 50, None)
+        assert result == {"items": [], "next_cursor": None}

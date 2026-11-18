@@ -7,7 +7,7 @@ from datetime import datetime, timedelta, timezone
 import asyncpg
 import pytest
 
-from services.api_gateway.dashboard import Dashboard, DashboardCursor
+from services.api_gateway.dashboard import Dashboard, DashboardCursor, DashboardUnavailableError
 from services.api_gateway.dashboard_repository import DashboardRecords
 from services.api_gateway.recording.repository import bind_tenant
 from services.api_gateway.session_models import Session, SessionStatus
@@ -70,6 +70,10 @@ async def test_legacy_quarantine_keeps_sessions_usable_without_exposing_old_meta
     result = await service.conversations(clean, "alice", "owner", frozenset(), 50, None)
     assert result["items"][0]["customer_language"] == "de"
     assert result["items"][0]["recording_status"] == "none"
+    with pytest.raises(DashboardUnavailableError):
+        await service.conversations(
+            legacy, "alice", "a-different-owner", frozenset({"ssf.recording.request"}), 50, None
+        )
 
 
 async def conversation(conn, tenant, sub, ref, start):
