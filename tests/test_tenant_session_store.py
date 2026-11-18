@@ -3,8 +3,12 @@
 from __future__ import annotations
 
 import json
+from collections.abc import AsyncIterator
 from dataclasses import replace
 from datetime import datetime, timedelta, timezone
+from fnmatch import fnmatch
+
+import pytest
 
 from services.api_gateway.session_models import ClientType, Session, SessionMessage, SessionStatus
 from services.api_gateway.tenant_session import (
@@ -13,6 +17,7 @@ from services.api_gateway.tenant_session import (
 from services.api_gateway.session_store import (
     MemoryTenantSessionStore,
     RedisTenantSessionStore,
+    SessionStoreConsistencyError,
     _join_payload,
     join_key,
     session_key,
@@ -449,3 +454,32 @@ async def test_the_join_tombstone_outlives_the_expired_record(monkeypatch) -> No
 
     assert await store.load(session.key) is None
     assert await store.create(make_session("tenant-a", "ABC12345")) is False
+
+
+class RetainedRedis(PruningRedis):
+    async def scan_iter(self, *, match: str) -> AsyncIterator[bytes]:
+        for name in self.values:
+            if fnmatch(name, match):
+                yield name.encode()
+
+    async def get(self, key: bytes | str) -> str | None:
+        return self.values.get(key.decode() if isinstance(key, bytes) else key)
+
+
+async def test_retained_replay_reads_only_session_records() -> None:
+    redis = RetainedRedis()
+    store = RedisTenantSessionStore(redis)
+    session = make_session("tenant-a", "ABC12345")
+    redis.add_record(store, session)
+    base = session_key("ssf", session.key)
+    redis.values[base + ":sequence"] = "3"
+    redis.values[base + ":recording"] = redis.values[base]
+    assert [entry.key for entry in await store.list_retained()] == [session.key]
+
+
+async def test_retained_replay_rejects_a_corrupt_base_record() -> None:
+    redis = RetainedRedis()
+    store = RedisTenantSessionStore(redis)
+    redis.values[session_key("ssf", TenantSessionKey("tenant-a", "ABC12345"))] = "3"
+    with pytest.raises(SessionStoreConsistencyError):
+        await store.list_retained()
