@@ -51,8 +51,9 @@
 # later.
 # The frontend-archive row was removed on 2026-09-30: retired from
 # production in #360 and from development Compose in #480.
-# This lock is intentionally a human-readable audit record.  The canonical
-# Compose file is the executable source of truth and uses these references.
+# This lock records the known-good images for Kassel. The canonical Compose
+# definition pins the inference and gateway images and selects the frontend
+# and Keycloak from the installation's SSF_FRONTEND_IMAGE and SSF_KEYCLOAK_IMAGE.
 service	image_id	immutable_reference
 api_gateway	sha256:d4707f8e8e8292c92f0902dce87d2e14c669188fc927a9395daef823d5d12098	ssf-backend-api_gateway:prod-24c088e8
 asr	sha256:1765aa6bbbbf1c4d94f95d354a1e25788e385652401585543e56d38092b6f07c	ssf-backend-asr:prod-2acde0bd

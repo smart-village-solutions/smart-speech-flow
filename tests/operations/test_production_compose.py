@@ -49,13 +49,24 @@ def test_production_compose_contains_the_running_workload():
     assert required.issubset(services)
 
 
+def test_production_gateway_publishes_its_port_only_on_loopback():
+    gateway = load_production_compose()["services"]["api_gateway"]
+    assert gateway["ports"] == ["127.0.0.1:8000:8000"]
+    assert "traefik.http.services.api_gateway.loadbalancer.server.port=8000" in gateway["labels"]
+
+
 def test_production_compose_forbids_builds_and_mutable_image_tags():
     services = load_production_compose()["services"]
     for name, service in services.items():
         assert "build" not in service, name
         image = service["image"]
         assert ":latest" not in image, name
-        assert "@sha256:" in image or ":prod-" in image, name
+        assert (
+            "@sha256:" in image
+            or ":prod-" in image
+            or (name == "frontend" and image == "${SSF_FRONTEND_IMAGE:?required}")
+            or (name == "keycloak" and image == "${SSF_KEYCLOAK_IMAGE:?required}")
+        ), name
 
 
 def test_pinned_legacy_application_images_keep_the_legacy_auth_contract():
@@ -217,12 +228,12 @@ def test_production_gateway_uses_studio_backed_multi_realm_configuration():
     environment = _environment_by_name(gateway)
 
     assert environment["KEYCLOAK_BASE_URL"] == (
-        "${KEYCLOAK_BASE_URL:-https://auth.dialog.kassel.de}"
+        "https://${SSF_AUTH_HOST:?required}"
     )
     assert environment["KEYCLOAK_AUDIENCE"] == "${KEYCLOAK_AUDIENCE:-ssf-frontend}"
     assert environment["KEYCLOAK_REQUIRED_ROLE"] == "${KEYCLOAK_REQUIRED_ROLE:-ssf-user}"
     assert environment["STUDIO_RUNTIME_CONFIGURATION_BASE_URL"] == (
-        "${STUDIO_RUNTIME_CONFIGURATION_BASE_URL:-https://studio.dialog.kassel.de}"
+        "${STUDIO_RUNTIME_CONFIGURATION_BASE_URL:-https://${SSF_STUDIO_HOST:?required}}"
     )
     assert environment["STUDIO_RUNTIME_TOKEN_URL"] == "${STUDIO_RUNTIME_TOKEN_URL:?required}"
     assert environment["STUDIO_RUNTIME_CLIENT_ID"] == "${STUDIO_RUNTIME_CLIENT_ID:-ssf-runtime}"
@@ -254,19 +265,19 @@ def test_production_routes_match_the_trusted_frontend_and_keycloak_origins():
     gateway_environment = _environment_by_name(services["api_gateway"])
     keycloak = services["keycloak"]
 
-    assert gateway_environment["CLIENT_BASE_URL"] == "https://dialog.kassel.de"
+    assert gateway_environment["CLIENT_BASE_URL"] == "https://${SSF_FRONTEND_HOST:?required}"
     assert gateway_environment["KEYCLOAK_BASE_URL"] == (
-        "${KEYCLOAK_BASE_URL:-https://auth.dialog.kassel.de}"
+        "https://${SSF_AUTH_HOST:?required}"
     )
     assert keycloak["environment"]["KC_HOSTNAME"] == (
-        "https://auth.dialog.kassel.de"
+        "https://${SSF_AUTH_HOST:?required}"
     )
     assert (
-        "traefik.http.routers.keycloak.rule=Host(`auth.dialog.kassel.de`)"
+        "traefik.http.routers.keycloak.rule=Host(`${SSF_AUTH_HOST:?required}`)"
         in keycloak["labels"]
     )
     assert (
-        "traefik.http.routers.frontend.rule=Host(`dialog.kassel.de`)"
+        "traefik.http.routers.frontend.rule=Host(`${SSF_FRONTEND_HOST:?required}`)"
         in services["frontend"]["labels"]
     )
 
@@ -274,12 +285,10 @@ def test_production_routes_match_the_trusted_frontend_and_keycloak_origins():
 def test_production_example_documents_tenant_login_configuration_without_secrets():
     environment = _load_env_example()
 
-    assert environment["KEYCLOAK_BASE_URL"] == "https://auth.dialog.kassel.de"
+    assert environment["SSF_AUTH_HOST"] == "auth.dialog.example.test"
     assert environment["KEYCLOAK_AUDIENCE"] == "ssf-frontend"
     assert environment["KEYCLOAK_REQUIRED_ROLE"] == "ssf-user"
-    assert environment["STUDIO_RUNTIME_CONFIGURATION_BASE_URL"] == (
-        "https://studio.dialog.kassel.de"
-    )
+    assert environment["SSF_STUDIO_HOST"] == "studio.dialog.example.test"
     assert environment["STUDIO_RUNTIME_CLIENT_ID"] == "ssf-runtime"
     assert environment["STUDIO_RUNTIME_AUDIENCE"] == "sva-studio-ssf-runtime"
     assert environment["STUDIO_LOGIN_DIRECTORY_CACHE_SECONDS"] == "60"
