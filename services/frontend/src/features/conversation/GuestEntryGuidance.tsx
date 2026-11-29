@@ -14,7 +14,7 @@ export function GuestConversationEntry({
     <button
       type="button"
       onClick={welcome.playing ? welcome.stop : welcome.play}
-      className="guest-guide-button"
+      className="guest-guide-button ssf-relief-secondary"
     >
       {welcome.playing ? (
         <Square aria-hidden="true" size={17} />
@@ -99,7 +99,7 @@ export function GuestEntryGuidance({
       {guidance.showHelp && (
         <div className="guest-guide-reveal">
           <button
-            className="guest-guide-button mt-3"
+            className="guest-guide-button ssf-relief-secondary mt-3"
             type="button"
             aria-expanded={guidance.helpOpen}
             aria-controls={helpId}

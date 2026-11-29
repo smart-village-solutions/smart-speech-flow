@@ -13,7 +13,6 @@ interface AppHeaderProps {
   onFeedback: () => void;
   /** The start page has no meaningful previous page or home destination. */
   showNavigation?: boolean;
-  darkSurface?: boolean;
   /** The admin header puts its user menu here, after the theme toggle. */
   trailing?: ReactNode;
 }
@@ -23,13 +22,12 @@ export function AppHeader({
   onHome,
   onFeedback,
   showNavigation = true,
-  darkSurface = false,
   trailing,
 }: Readonly<AppHeaderProps>) {
   const { t } = useTranslation();
   const { brand } = useBrand();
   const { theme, toggleTheme } = useTheme();
-  const darkHeader = darkSurface && brand === 'ssf' && theme === 'dark';
+  const darkHeader = brand === 'ssf' && theme === 'dark';
   const iconTone = darkHeader
     ? 'text-fg-link hover:bg-surface-card hover:text-fg-strong'
     : 'text-black/50 hover:bg-black/8 hover:text-black [--focus-visible:var(--focus-visible-on-light)]';
@@ -41,8 +39,8 @@ export function AppHeader({
     // on document order alone, and painted straight over the open menu. The
     // header's z is therefore what decides it, not the menu's.
     <header
-      data-dark-surface={darkHeader ? 'true' : undefined}
-      className="fixed inset-x-0 top-0 z-20 border-b border-black/10 bg-white shadow-[0_2px_6px_rgba(0,0,0,0.08)] data-[dark-surface=true]:border-border-card data-[dark-surface=true]:bg-surface-page"
+      data-dark-surface={darkHeader}
+      className="group/header fixed inset-x-0 top-0 z-20 border-b border-black/10 bg-white shadow-[0_2px_6px_rgba(0,0,0,0.08)] data-[dark-surface=true]:border-border-card data-[dark-surface=true]:bg-surface-page"
     >
       <div className="mx-auto flex h-header max-w-app flex-wrap content-start items-center px-5 md:flex-nowrap">
         <div className="order-2 flex flex-1 items-center gap-6 md:order-1 md:flex-none">
@@ -53,7 +51,7 @@ export function AppHeader({
                 onClick={onBack}
                 aria-label={t('header.back')}
                 className={cn(
-                  'hit-target relative flex items-center gap-1.5 transition-colors duration-150',
+                  'ssf-relief-secondary hit-target relative flex items-center gap-1.5 rounded-row px-2 py-1 transition-colors duration-150',
                   darkHeader
                     ? 'text-fg-link hover:text-fg-strong'
                     : 'text-black/60 hover:text-black [--focus-visible:var(--focus-visible-on-light)]'

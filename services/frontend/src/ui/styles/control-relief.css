@@ -1,3 +1,72 @@
+/* Shared depths for the SSF application, including dialogs rendered in portals.
+   Labels, focus rings, and status colours retain their existing tokens. */
+html[data-brand] {
+  --relief-panel-shadow:
+    -3px -3px 7px var(--relief-edge-light),
+    4px 5px 11px var(--relief-edge-shadow);
+  --relief-quiet-shadow:
+    -2px -2px 4px var(--relief-light),
+    2px 2px 5px var(--relief-edge-shadow);
+  --relief-field-shadow:
+    inset 2px 3px 6px var(--relief-inset-shadow),
+    inset -2px -2px 5px var(--relief-inset-light);
+}
+
+:where(html[data-brand]) .ssf-relief-panel {
+  box-shadow: var(--relief-panel-shadow);
+  color-scheme: light;
+}
+
+/* Portalled dialogs do not inherit the screen shell's native control scheme. */
+:where(html.dark[data-brand]) .ssf-relief-panel {
+  color-scheme: dark;
+}
+
+:where(html[data-brand]) :where([data-screen-shell], .ssf-relief-panel) input:is(
+  [type='checkbox'],
+  [type='radio']
+) {
+  accent-color: var(--ac);
+}
+
+:where(html[data-brand]) :is(
+  .ssf-relief-field,
+  [data-screen-shell] select:not([multiple]),
+  [role='dialog'] select:not([multiple])
+) {
+  box-shadow: var(--relief-field-shadow);
+}
+
+:where(html[data-brand]) :is(
+  .ssf-relief-button,
+  .ssf-relief-secondary,
+  :where([data-screen-shell] nav) button[aria-pressed]
+):not(:disabled, [aria-disabled='true']) {
+  box-shadow: var(--relief-quiet-shadow);
+  transition-property: box-shadow, background-color, border-color, color, opacity;
+}
+
+:where(html[data-brand]) :is(
+  .ssf-relief-button,
+  .ssf-relief-secondary,
+  :where([data-screen-shell] nav) button[aria-pressed]
+):is(:active, [aria-pressed='true'], [aria-expanded='true']):not(:disabled, [aria-disabled='true']) {
+  box-shadow: var(--relief-field-shadow);
+}
+
+/* Rows keep a quieter surface than standalone actions in dense lists. */
+:where(html[data-brand]) .ssf-relief-row:enabled:hover {
+  box-shadow: inset 0 0 0 1px var(--border-card);
+}
+
+:where(html[data-brand]) .ssf-relief-row:enabled:active {
+  box-shadow: var(--relief-field-shadow);
+}
+
+:where(html[data-brand]) header[data-dark-surface='false'] {
+  --relief-quiet-shadow: -2px -2px 4px #fff, 2px 2px 5px #25262a27;
+}
+
 /* Relief geometry is shared. Each brand supplies its own light and shadow
    colours while the existing surface and action tokens provide the fills. */
 html[data-brand='ssf'] {
@@ -42,11 +111,11 @@ html.dark[data-brand='kassel'] {
   --relief-inset-light: #ffffff2b;
 }
 
-:is(html[data-brand='ssf'], html[data-brand='kassel'] [data-guest-relief]) .ssf-relief-tray {
+:where(html[data-brand]) .ssf-relief-tray {
   isolation: isolate;
 }
 
-:is(html[data-brand='ssf'], html[data-brand='kassel'] [data-guest-relief]) .ssf-relief-tray::before {
+:where(html[data-brand]) .ssf-relief-tray::before {
   content: '';
   position: absolute;
   z-index: -1;
@@ -61,14 +130,14 @@ html.dark[data-brand='kassel'] {
   pointer-events: none;
 }
 
-:is(html[data-brand='ssf'], html[data-brand='kassel'] [data-guest-relief]) .ssf-relief-tray::before,
-:is(html[data-brand='ssf'], html[data-brand='kassel'] [data-guest-relief]) .ssf-relief-input {
+:where(html[data-brand]) .ssf-relief-tray::before,
+:where(html[data-brand]) .ssf-relief-input {
   box-shadow:
     inset 5px 6px 11px var(--relief-inset-shadow),
     inset -4px -5px 10px var(--relief-inset-light);
 }
 
-:is(html[data-brand='ssf'], html[data-brand='kassel'] [data-guest-relief]) .ssf-relief-control {
+:where(html[data-brand]) .ssf-relief-control {
   --relief-button-shadow: var(--relief-edge-shadow);
   --relief-button-light: var(--relief-edge-light);
   --relief-pressed-shadow: var(--relief-inset-shadow);
@@ -88,27 +157,27 @@ html[data-brand='ssf'] .ssf-relief-control.ssf-relief-accent {
   --relief-pressed-light: #ffe5bda1;
 }
 
-html[data-brand='kassel'] [data-guest-relief] .ssf-relief-control.ssf-relief-accent {
+html[data-brand='kassel'] .ssf-relief-control.ssf-relief-accent {
   --relief-button-shadow: #102c5070;
   --relief-button-light: #b4d7ff66;
   --relief-pressed-shadow: #102c50a0;
   --relief-pressed-light: #b4d7ff70;
 }
 
-html[data-brand='kassel'] [data-guest-relief] .ssf-relief-text-send {
+html[data-brand='kassel'] .ssf-relief-text-send {
   border-color: var(--ac);
   background-color: var(--ac);
 }
 
-html[data-brand='kassel'] [data-guest-relief] .ssf-relief-text-send:enabled:hover {
+html[data-brand='kassel'] .ssf-relief-text-send:enabled:hover {
   background-color: var(--focus-visible-on-light);
 }
 
-html[data-brand='kassel'] [data-guest-relief] .ssf-relief-text-send:disabled {
+html[data-brand='kassel'] .ssf-relief-text-send:disabled {
   background-color: var(--ac-60);
 }
 
-:is(html[data-brand='ssf'], html[data-brand='kassel'] [data-guest-relief]) .ssf-relief-playback {
+:where(html[data-brand]) .ssf-relief-playback {
   background: var(--surface-card);
   border-color: var(--relief-playback-border);
   box-shadow:
@@ -119,56 +188,59 @@ html[data-brand='kassel'] [data-guest-relief] .ssf-relief-text-send:disabled {
   transition-property: box-shadow, color;
 }
 
-:is(html[data-brand='ssf'], html[data-brand='kassel'] [data-guest-relief]) .ssf-relief-control:enabled:active {
+:where(html[data-brand]) .ssf-relief-control:enabled:active {
   scale: 1;
   box-shadow:
     inset 5px 6px 11px var(--relief-pressed-shadow),
     inset -4px -5px 10px var(--relief-pressed-light);
 }
 
-:is(html[data-brand='ssf'], html[data-brand='kassel'] [data-guest-relief]) .ssf-relief-playback:active {
+:where(html[data-brand]) .ssf-relief-playback:active {
   box-shadow:
     inset 3px 4px 6px var(--relief-inset-shadow),
     inset -3px -4px 6px var(--relief-inset-light);
 }
 
-:is(html[data-brand='ssf'], html[data-brand='kassel'] [data-guest-relief]) .ssf-relief-code {
-  box-shadow:
-    inset 2px 3px 6px var(--relief-inset-shadow),
-    inset -2px -2px 5px var(--relief-inset-light);
+:where(html[data-brand]) .ssf-relief-code {
+  box-shadow: var(--relief-field-shadow);
 }
 
-:is(html[data-brand='ssf'], html[data-brand='kassel'] [data-guest-relief]) .ssf-relief-action:enabled {
+:where(html[data-brand]) :is(.ssf-relief-action, .ssf-relief-button.bg-accent):enabled {
   box-shadow:
     -4px -4px 8px var(--relief-light),
     4px 4px 8px var(--relief-shadow);
   transition-property: box-shadow, background-color, border-color, color, opacity;
 }
 
-:is(html[data-brand='ssf'], html[data-brand='kassel'] [data-guest-relief]) .ssf-relief-action:enabled:active {
+:where(html[data-brand]) :is(.ssf-relief-action, .ssf-relief-button.bg-accent):enabled:active {
   box-shadow:
     inset 3px 4px 7px var(--relief-shadow),
     inset -2px -2px 5px var(--relief-edge-light);
   scale: 1;
 }
 
-:is(html[data-brand='ssf'], html[data-brand='kassel'] [data-guest-relief]) .ssf-relief-language {
+:where(html[data-brand]) .ssf-relief-language {
+  box-shadow: var(--relief-quiet-shadow);
   transition-property: box-shadow, background-color, color;
 }
 
-:is(html[data-brand='ssf'], html[data-brand='kassel'] [data-guest-relief]) .ssf-relief-language:active {
+:where(html[data-brand]) .ssf-relief-language:active {
   box-shadow:
     inset 3px 4px 7px var(--relief-inset-shadow),
     inset -2px -2px 5px var(--relief-inset-light);
 }
 
-:is(html[data-brand='ssf'], html[data-brand='kassel'] [data-guest-relief]) :is(.ssf-relief-control, .ssf-relief-playback, .ssf-relief-language):focus-visible {
+:where(html[data-brand]) :is(.ssf-relief-control, .ssf-relief-playback, .ssf-relief-language):focus-visible {
   outline: 3px solid var(--focus-visible);
   outline-offset: 3px;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :is(html[data-brand='ssf'], html[data-brand='kassel'] [data-guest-relief]) :is(
+  :where(html[data-brand]) :is(.ssf-relief-button, .ssf-relief-action, .ssf-relief-secondary) {
+    transition: none;
+  }
+
+  :where(html[data-brand]) :is(
     .ssf-relief-control,
     .ssf-relief-playback,
     .ssf-relief-code,
@@ -180,7 +252,11 @@ html[data-brand='kassel'] [data-guest-relief] .ssf-relief-text-send:disabled {
 }
 
 @media (forced-colors: active) {
-  :is(html[data-brand='ssf'], html[data-brand='kassel'] [data-guest-relief]) :is(.ssf-relief-control, .ssf-relief-playback, .ssf-relief-action, .ssf-relief-language) {
+  :where(html[data-brand]) :is(.ssf-relief-button, .ssf-relief-action, .ssf-relief-secondary) {
+    border: 1px solid ButtonText;
+  }
+
+  :where(html[data-brand]) :is(.ssf-relief-control, .ssf-relief-playback, .ssf-relief-action, .ssf-relief-language) {
     border: 1px solid ButtonText;
   }
 }

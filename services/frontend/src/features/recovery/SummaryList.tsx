@@ -27,7 +27,7 @@ export function SummaryList({
           <button
             type="button"
             onClick={() => onOpen(row.requestId)}
-            className="flex w-full items-center gap-3 px-4 py-3 text-start hover:bg-surface-row-hover"
+            className="ssf-relief-row flex w-full items-center gap-3 px-4 py-3 text-start hover:bg-surface-row-hover"
           >
             <span className="flex flex-col">
               <span className="text-note font-semibold text-fg-strong">

@@ -44,7 +44,7 @@ export function TextField({
         aria-invalid={error === null ? invalid : true}
         aria-describedby={[describedBy, error === null ? undefined : `${id}-error`].filter(Boolean).join(' ') || undefined}
         className={cn(
-          'focus-ring w-full border border-border-field bg-surface-field leading-snug text-fg-strong outline-none disabled:cursor-not-allowed disabled:opacity-50',
+          'ssf-relief-field focus-ring w-full border border-border-field bg-surface-field leading-snug text-fg-strong outline-none disabled:cursor-not-allowed disabled:opacity-50',
           'placeholder:text-fg-placeholder focus:border-accent aria-invalid:border-fg-status-alert aria-invalid:focus:border-fg-status-alert',
           DENSITY[density],
           error === null ? undefined : 'border-fg-status-alert',

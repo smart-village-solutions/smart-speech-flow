@@ -4,7 +4,6 @@ import { cn } from '@/lib/cn';
 interface ScreenShellProps {
   children: ReactNode;
   className?: string;
-  guestRelief?: boolean;
   /**
    * The on-screen keyboard is open: the header compacts to its navigation row,
    * and everything placed from the header tokens moves up with it.
@@ -31,13 +30,11 @@ const COMPACT_HEADER = {
 export function ScreenShell({
   children,
   className,
-  guestRelief = false,
   keyboardOpen = false,
 }: Readonly<ScreenShellProps>) {
   return (
     <div
       data-screen-shell=""
-      data-guest-relief={guestRelief ? '' : undefined}
       data-keyboard={keyboardOpen ? 'open' : undefined}
       style={keyboardOpen ? COMPACT_HEADER : undefined}
       className="group/shell min-h-dvh w-full overflow-x-clip bg-surface-page font-sans text-body text-fg-strong transition-colors duration-300"

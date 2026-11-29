@@ -14,6 +14,9 @@ for (const [theme, ssfSurface, kasselSurface] of [
     await expect(shell).toHaveCSS('background-color', kasselSurface);
     await expect(copy).toHaveCSS('font-family', /Inter/);
     await expect(action).toHaveCSS('background-color', 'rgb(36, 100, 165)');
+    await expect(action).not.toHaveCSS('box-shadow', 'none');
+    await expect(action).not.toHaveCSS('box-shadow', /inset/);
+    await expect(field).toHaveCSS('box-shadow', /inset/);
 
     await page.evaluate(() => { document.documentElement.dataset.brand = 'ssf'; });
 
@@ -22,6 +25,11 @@ for (const [theme, ssfSurface, kasselSurface] of [
     await expect(action).toHaveCSS('background-color', 'rgb(245, 130, 36)');
     await expect(action).toHaveCSS('color', 'rgb(10, 40, 51)');
     await expect(field).toHaveCSS('height', '46px');
+    await expect(field).toHaveCSS('box-shadow', /inset/);
+    await action.hover();
+    await page.mouse.down();
+    await expect(action).toHaveCSS('box-shadow', /inset/);
+    await page.mouse.up();
   });
 }
 

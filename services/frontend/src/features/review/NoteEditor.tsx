@@ -59,7 +59,7 @@ export function NoteEditor({ findings, onChange }: Readonly<NoteEditorProps>) {
           <button
             type="button"
             onClick={() => onChange(findings.filter((_, at) => at !== index))}
-            className="self-start text-label font-medium text-fg-danger"
+            className="ssf-relief-secondary self-start rounded-row px-3 py-2 text-label font-medium text-fg-danger"
           >
             {t('admin.review.removeFinding')}
           </button>
@@ -69,7 +69,7 @@ export function NoteEditor({ findings, onChange }: Readonly<NoteEditorProps>) {
         <button
           type="button"
           onClick={() => onChange([...findings, editable(EMPTY)])}
-          className="self-start text-label font-medium text-fg-link"
+          className="ssf-relief-secondary self-start rounded-row px-3 py-2 text-label font-medium text-fg-link"
         >
           {t('admin.review.addFinding')}
         </button>

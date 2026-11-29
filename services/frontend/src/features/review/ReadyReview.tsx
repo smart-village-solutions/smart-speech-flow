@@ -77,7 +77,7 @@ export function ReadyReview({ state, unlocked, onStarted, onDone }: Readonly<Rea
           )}
           <button
             type="button"
-            className="text-label font-medium text-fg-muted"
+            className="ssf-relief-secondary rounded-row px-3 py-2 text-label font-medium text-fg-muted"
             onClick={() => setDeclining(true)}
           >
             {t('admin.review.decline')}
