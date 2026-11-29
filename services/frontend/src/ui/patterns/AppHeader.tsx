@@ -20,6 +20,35 @@ interface AppHeaderProps {
   tenantLogo?: ContentMedia | null;
 }
 
+function HeaderLogo({
+  tenantLogo,
+  darkSurface,
+}: Readonly<{ tenantLogo?: ContentMedia | null; darkSurface: boolean }>) {
+  const { displayName, logo } = useBrand();
+  const installationLogo = usePublicContent().content?.branding.logo;
+  const studioLogo = tenantLogo ?? installationLogo;
+  const logoUrl = studioLogo?.url ?? logo;
+
+  if (logoUrl) {
+    return (
+      <img
+        src={logoUrl}
+        alt={studioLogo?.alternativeText || displayName}
+        className="h-full w-full object-contain"
+      />
+    );
+  }
+
+  return (
+    <BrandLogo
+      className={cn(
+        'h-[60px] w-[139px] self-center md:h-[72px] md:w-[167px]',
+        darkSurface ? 'text-fg-strong' : 'text-black'
+      )}
+    />
+  );
+}
+
 export function AppHeader({
   onBack,
   onHome,
@@ -29,10 +58,7 @@ export function AppHeader({
   tenantLogo,
 }: Readonly<AppHeaderProps>) {
   const { t } = useTranslation();
-  const { brand, displayName, logo } = useBrand();
-  const installationLogo = usePublicContent().content?.branding.logo;
-  const studioLogo = tenantLogo ?? installationLogo;
-  const logoUrl = studioLogo?.url ?? logo;
+  const { brand } = useBrand();
   const { theme, toggleTheme } = useTheme();
   const darkHeader = brand === 'ssf' && theme === 'dark';
   const iconTone = darkHeader
@@ -76,20 +102,7 @@ export function AppHeader({
         </div>
 
         <div className="order-1 flex h-header-logo w-full flex-none justify-center group-data-[keyboard=open]/shell:hidden md:order-2 md:h-full md:flex-1">
-          {logoUrl ? (
-            <img
-              src={logoUrl}
-              alt={studioLogo?.alternativeText || displayName}
-              className="h-full w-full object-contain"
-            />
-          ) : (
-            <BrandLogo
-              className={cn(
-                'h-[60px] w-[139px] self-center md:h-[72px] md:w-[167px]',
-                darkHeader ? 'text-fg-strong' : 'text-black'
-              )}
-            />
-          )}
+          <HeaderLogo tenantLogo={tenantLogo} darkSurface={darkHeader} />
         </div>
 
         <div className="order-3 flex flex-1 items-center justify-end gap-3 sm:gap-6 md:flex-none">
