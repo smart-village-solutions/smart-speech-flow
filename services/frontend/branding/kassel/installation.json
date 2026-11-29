@@ -1,0 +1,20 @@
+{
+  "logo": "/assets/Logo.png",
+  "icon": "/favicon-32x32.png",
+  "touchIcon": "/apple-touch-icon.png",
+  "footerLogos": [
+    {
+      "url": "/assets/Foerdermittelgeber.png",
+      "alternativeText": "Fördermittelgeber"
+    },
+    {
+      "url": "/assets/Stadt.png",
+      "alternativeText": "Stadt Kassel"
+    }
+  ],
+  "legal": {
+    "imprintUrl": "https://www.kassel.de/impressum.php",
+    "privacyPolicyUrl": "https://www.kassel.de/datenschutzerklaerung.php",
+    "accessibilityStatementUrl": "https://www.kassel.de/erklaerung-zur-barrierefreiheit.php"
+  }
+}

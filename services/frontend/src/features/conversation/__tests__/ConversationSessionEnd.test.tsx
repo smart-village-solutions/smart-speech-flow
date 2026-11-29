@@ -37,7 +37,7 @@ function render(
 }
 
 async function typeAndSend(text: string) {
-  await userEvent.click(await screen.findByRole('button', { name: 'Open keyboard' }));
+  await userEvent.click(await screen.findByRole('button', { name: 'Write' }));
   await userEvent.type(screen.getByPlaceholderText('Type your message…'), text);
   await userEvent.click(screen.getByRole('button', { name: 'Send text' }));
 }
@@ -61,13 +61,13 @@ describe('the end of a conversation', () => {
   it('ends the conversation, locks the composer and stops reconnecting', async () => {
     const wire = createRealtimeWire();
     render(wire);
-    await screen.findByRole('button', { name: 'Record' });
+    await screen.findByRole('button', { name: 'Start recording' });
 
     await wire.receive(terminated);
 
     expect(await screen.findByRole('status')).toHaveTextContent('This conversation has ended.');
-    expect(screen.getByRole('button', { name: 'Record' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Open keyboard' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Start recording' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Write' })).toBeDisabled();
     expect(wire.transport.disconnect).toHaveBeenCalled();
   });
 
@@ -76,7 +76,7 @@ describe('the end of a conversation', () => {
     vi.setSystemTime(Date.parse('2026-10-12T10:00:00Z'));
     const wire = createRealtimeWire();
     render(wire);
-    await screen.findByRole('button', { name: 'Record' });
+    await screen.findByRole('button', { name: 'Start recording' });
     const endsAt = Date.parse('2026-10-12T10:05:00Z');
 
     await wire.receive({
@@ -103,7 +103,7 @@ describe('the end of a conversation', () => {
     vi.setSystemTime(Date.parse('2026-10-12T10:00:00Z'));
     const wire = createRealtimeWire();
     render(wire);
-    await screen.findByRole('button', { name: 'Record' });
+    await screen.findByRole('button', { name: 'Start recording' });
 
     await wire.receive({ type: 'timeout_warning', role: 'timeout_warning', remaining_minutes: 5 });
 
@@ -118,7 +118,7 @@ describe('the end of a conversation', () => {
   it('drops the warning when the admin connects again', async () => {
     const wire = createRealtimeWire();
     render(wire);
-    await screen.findByRole('button', { name: 'Record' });
+    await screen.findByRole('button', { name: 'Start recording' });
     await wire.receive({ type: 'timeout_warning', role: 'timeout_warning', remaining_minutes: 5 });
     expect(await screen.findByRole('status')).toBeInTheDocument();
 
@@ -130,7 +130,7 @@ describe('the end of a conversation', () => {
   it('keeps the warning when it is only the guest who connects again', async () => {
     const wire = createRealtimeWire();
     render(wire);
-    await screen.findByRole('button', { name: 'Record' });
+    await screen.findByRole('button', { name: 'Start recording' });
     await wire.receive({ type: 'timeout_warning', role: 'timeout_warning', remaining_minutes: 5 });
 
     await wire.receive({ type: 'client_joined', role: 'client_joined', client_type: 'customer' });
@@ -186,7 +186,7 @@ describe('the end of a conversation', () => {
     const wire = createRealtimeWire();
     const getHistory = vi.fn().mockResolvedValueOnce([]).mockRejectedValue(sessionGone());
     render(wire, { getHistory });
-    await screen.findByRole('button', { name: 'Record' });
+    await screen.findByRole('button', { name: 'Start recording' });
 
     await wire.status('connected');
     await wire.status('disconnected');

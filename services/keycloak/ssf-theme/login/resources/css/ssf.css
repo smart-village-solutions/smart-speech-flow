@@ -1,0 +1,60 @@
+@font-face {
+  font-family: 'Hanken Grotesk';
+  src: url('../fonts/HankenGrotesk-Variable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Noto Sans Arabic';
+  src: url('../fonts/NotoSansArabic-Variable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+html.login-pf {
+  color-scheme: light dark;
+  --login-font: 'Hanken Grotesk', 'Noto Sans Arabic', system-ui, sans-serif;
+  --login-page: light-dark(#ddedf3, #0a2833);
+  --login-card: light-dark(#f0f7f9, #134356);
+  --login-field: light-dark(#f0f7f9, #123745);
+  --login-text: light-dark(#0a2833, #f0f7f9);
+  --login-link: light-dark(#1d6480, #badce8);
+  --login-border: light-dark(#b8c4ca, #3d7186);
+  --login-field-border: light-dark(#566972, #83c1d8);
+  --login-focus: light-dark(#1d6480, #83c1d8);
+  --login-error: light-dark(#a3232c, #ffa8a8);
+  --login-accent: #f58224;
+  --login-accent-hover: #ff9b4e;
+  --login-accent-text: #0a2833;
+  --login-pressed-shadow: #68300b75;
+  --login-pressed-light: #fff3da96;
+  --login-shadow: light-dark(#0a283357, #000c12cc);
+  --login-highlight: light-dark(#fffffff2, #6bacbf4d);
+}
+
+#kc-header-wrapper {
+  display: grid;
+  place-items: center;
+  margin: 0;
+  font-size: 0;
+}
+
+#kc-header-wrapper::before {
+  display: block;
+  inline-size: clamp(139px, 22vw, 167px);
+  aspect-ratio: 106.566 / 46;
+  background: var(--login-text);
+  mask: url('../img/ssf-logo.svg') center / contain no-repeat;
+  content: '';
+}
+
+@media (forced-colors: active) {
+  #kc-header-wrapper {
+    font-size: 1.5rem;
+  }
+
+  #kc-header-wrapper::before {
+    display: none;
+  }
+}

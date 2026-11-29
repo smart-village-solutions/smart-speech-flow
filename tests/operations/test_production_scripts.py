@@ -4,6 +4,8 @@ import json
 import sqlite3
 from pathlib import Path
 
+import pytest
+
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -15,7 +17,7 @@ def test_production_deploy_entrypoint_is_executable_and_uses_canonical_compose()
     assert script.stat().st_mode & 0o111
     content = script.read_text()
     assert "production_compose config" in content
-    assert "auth.dialog.kassel.de" in content
+    assert "load_production_endpoints" in content
     assert "STUDIO_RUNTIME_TOKEN_URL" in content
     assert "STUDIO_RUNTIME_CLIENT_SECRET" in content
     assert "production_compose up -d" in content
@@ -26,10 +28,10 @@ def test_health_script_checks_public_keycloak_and_login_directory_routes():
 
     assert "public_auth_is_healthy()" in script
     assert "SSF_AUTH_SMOKE_URL" in script
-    assert "https://auth.dialog.kassel.de/" in script
+    assert "https://$SSF_AUTH_HOST/" in script
     assert "login_directory_is_healthy()" in script
     assert "SSF_LOGIN_DIRECTORY_SMOKE_URL" in script
-    assert "https://ssf.smart-village.solutions/api/login/tenants" in script
+    assert "https://$SSF_API_HOST/api/login/tenants" in script
     assert "Keycloak public route check failed" in script
     assert "Login directory check failed" in script
 
@@ -55,7 +57,9 @@ def fake_health_check_environment(tmp_path, running_services):
     fake_docker = fake_bin / "docker"
     fake_docker.write_text(
         f"""#!/usr/bin/env bash
-if [[ "${{1:-}}" == "ps" ]]; then
+if [[ " $* " == *" config --environment "* ]]; then
+  printf '%s\n' "$FAKE_COMPOSE_ENVIRONMENT"
+elif [[ "${{1:-}}" == "ps" ]]; then
   printf '%s\\n' '{services}'
 elif [[ " $* " == *" exec -T prometheus "* ]]; then
   printf 'Prometheus Server is Healthy\\n'
@@ -76,9 +80,18 @@ fi
         binary.write_text("#!/usr/bin/env bash\ncat >/dev/null\nexit 0\n")
         binary.chmod(0o755)
     fake_curl = fake_bin / "curl"
-    fake_curl.write_text("#!/usr/bin/env bash\nprintf '302'\n")
+    fake_curl.write_text(
+        """#!/usr/bin/env bash
+printf '%s\n' "${@: -1}" >> "$FAKE_CURL_LOG"
+printf '302'
+"""
+    )
     fake_curl.chmod(0o755)
-    return {"PATH": f"{fake_bin}:{os.environ['PATH']}"}
+    return {
+        "PATH": f"{fake_bin}:{os.environ['PATH']}",
+        "FAKE_COMPOSE_ENVIRONMENT": compose_environment(HAVELLAND),
+        "FAKE_CURL_LOG": str(tmp_path / "curl.log"),
+    }
 
 
 def test_health_check_accepts_the_current_production_service_set_without_archive(tmp_path):
@@ -93,6 +106,25 @@ def test_health_check_accepts_the_current_production_service_set_without_archive
 
     assert result.returncode == 0
     assert "Production health check passed." in result.stdout
+    probes = (tmp_path / "curl.log").read_text().splitlines()
+    assert f"https://{HAVELLAND['AUTH']}/" in probes
+    assert f"https://{HAVELLAND['API']}/api/login/tenants" in probes
+
+
+def test_health_check_respects_an_explicit_login_directory_probe(tmp_path):
+    environment = fake_health_check_environment(tmp_path, PRODUCTION_SERVICES)
+    probe_url = "https://api-alias.havelland.test/api/login/tenants"
+    environment["FAKE_COMPOSE_ENVIRONMENT"] += f"\nSSF_LOGIN_DIRECTORY_SMOKE_URL={probe_url}"
+
+    result = run_script(
+        "scripts/production-health-check.sh",
+        "--timeout-seconds",
+        "1",
+        environment=environment,
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert probe_url in (tmp_path / "curl.log").read_text().splitlines()
 
 
 def test_health_check_fails_when_the_refinement_backend_is_not_running(tmp_path):
@@ -130,7 +162,71 @@ def run_script(*arguments, environment=None):
     )
 
 
-def fake_deploy_environment(tmp_path, rendered_compose, unresolvable_hostname=None):
+KASSEL = {
+    "FRONTEND": "dialog.kassel.de",
+    "API": "api.dialog.kassel.de",
+    "AUTH": "auth.dialog.kassel.de",
+    "STUDIO": "studio.dialog.kassel.de",
+}
+HAVELLAND = {
+    "FRONTEND": "dialog.havelland.test",
+    "API": "api.dialog.havelland.test",
+    "AUTH": "auth.dialog.havelland.test",
+    "STUDIO": "studio.dialog.havelland.test",
+}
+FRONTEND_IMAGE = "ssf-backend-frontend:prod-test"
+KEYCLOAK_IMAGE = "ssf-keycloak:prod-test"
+DISPLAY_NAME = "Smart Speech Flow"
+ACME_EMAIL = "operator@example.test"
+
+
+def compose_environment(hosts):
+    return "\n".join(
+        [f"SSF_{service}_HOST={host}" for service, host in hosts.items()]
+        + [
+            f"SSF_FRONTEND_IMAGE={FRONTEND_IMAGE}",
+            f"SSF_KEYCLOAK_IMAGE={KEYCLOAK_IMAGE}",
+            f"SSF_DISPLAY_NAME={DISPLAY_NAME}",
+            f"SSF_ACME_EMAIL={ACME_EMAIL}",
+        ]
+    )
+
+
+def rendered_compose(hosts, candidate_host):
+    def labels(router, host):
+        return {
+            f"traefik.http.routers.{router}.rule": f"Host(`{host}`)",
+            f"traefik.http.routers.{router}.tls.certresolver": "le",
+        }
+
+    return json.dumps({
+        "services": {
+            "traefik": {"command": [f"--certificatesresolvers.le.acme.email={ACME_EMAIL}"]},
+            "frontend": {
+                "image": FRONTEND_IMAGE,
+                "labels": labels("frontend", hosts["FRONTEND"]),
+            },
+            "api_gateway": {
+                "environment": {
+                    "CLIENT_BASE_URL": f"https://{hosts['FRONTEND']}",
+                    "SSF_DISPLAY_NAME": DISPLAY_NAME,
+                    "KEYCLOAK_BASE_URL": f"https://{hosts['AUTH']}",
+                    "STUDIO_RUNTIME_CONFIGURATION_BASE_URL": f"https://{hosts['STUDIO']}",
+                    "STUDIO_RUNTIME_TOKEN_URL": f"https://{hosts['AUTH']}/token",
+                    "STUDIO_RUNTIME_CLIENT_SECRET": "test-secret",
+                },
+                "labels": labels("api_gateway", hosts["API"]),
+            },
+            "keycloak": {
+                "image": KEYCLOAK_IMAGE,
+                "environment": {"KC_HOSTNAME": f"https://{hosts['AUTH']}"},
+                "labels": labels("keycloak", hosts["AUTH"]) | labels("candidate", candidate_host),
+            },
+        }
+    })
+
+
+def fake_deploy_environment(tmp_path, hosts, candidate_host=None, unresolvable_hostname=None):
     fake_bin = tmp_path / "bin"
     fake_bin.mkdir()
     docker_log = tmp_path / "docker.log"
@@ -138,10 +234,16 @@ def fake_deploy_environment(tmp_path, rendered_compose, unresolvable_hostname=No
     fake_docker.write_text(
         """#!/usr/bin/env bash
 set -euo pipefail
-if [[ " $* " == *" config " ]]; then
-  printf '%s\\n' "$FAKE_RENDERED_COMPOSE"
-elif [[ " $* " == *" up -d " ]]; then
-  printf 'up\\n' >> "$FAKE_DOCKER_LOG"
+if [[ " $* " == *" config --environment "* ]]; then
+  printf '%s\n' "$FAKE_COMPOSE_ENVIRONMENT"
+elif [[ " $* " == *" config --format json "* ]]; then
+  printf '%s\n' "$FAKE_RENDERED_COMPOSE"
+elif [[ " $* " == *" up -d "* ]]; then
+  printf 'up\n' >> "$FAKE_DOCKER_LOG"
+elif [[ " $* " == *" image inspect "* ]]; then
+  printf '%s\n' "$FAKE_FRONTEND_LABELS"
+elif [[ " $* " == *" build "* ]]; then
+  printf '%s\n' "$@" >> "$FAKE_DOCKER_LOG"
 fi
 """
     )
@@ -159,29 +261,21 @@ fi
         "PATH": f"{fake_bin}:{os.environ['PATH']}",
         "FAKE_DOCKER_LOG": str(docker_log),
         "FAKE_UNRESOLVABLE_HOST": unresolvable_hostname or "",
-        "FAKE_RENDERED_COMPOSE": rendered_compose,
+        "FAKE_COMPOSE_ENVIRONMENT": compose_environment(hosts),
+        "FAKE_RENDERED_COMPOSE": rendered_compose(hosts, candidate_host or hosts["AUTH"]),
+        "FAKE_FRONTEND_LABELS": json.dumps({
+            "com.smartvillage.ssf.api-origin": f"https://{hosts['API']}",
+            "com.smartvillage.ssf.websocket-origin": f"wss://{hosts['API']}",
+            "com.smartvillage.ssf.auth-origin": f"https://{hosts['AUTH']}",
+            "com.smartvillage.ssf.display-name": DISPLAY_NAME,
+            "com.smartvillage.ssf.branding-profile": "local",
+            "com.smartvillage.ssf.required-legal-links": "1",
+        }),
     }
 
 
-def rendered_acme_compose(hostname):
-    return f"""services:
-  keycloak:
-    environment:
-      KC_HOSTNAME: https://auth.dialog.kassel.de
-      STUDIO_RUNTIME_TOKEN_URL: https://studio.dialog.kassel.de/token
-      STUDIO_RUNTIME_CLIENT_SECRET: test-secret
-    labels:
-    - traefik.http.routers.keycloak.rule=Host(`auth.dialog.kassel.de`)
-    - traefik.http.routers.keycloak.tls.certresolver=le
-    - traefik.http.routers.candidate.rule=Host(`{hostname}`)
-    - traefik.http.routers.candidate.tls.certresolver=le
-"""
-
-
 def test_deploy_check_rejects_a_local_acme_router_before_compose_up(tmp_path):
-    environment = fake_deploy_environment(
-        tmp_path, rendered_acme_compose("auth.localhost")
-    )
+    environment = fake_deploy_environment(tmp_path, KASSEL, candidate_host="auth.localhost")
 
     result = run_script("scripts/deploy-production.sh", "--apply", environment=environment)
 
@@ -192,8 +286,7 @@ def test_deploy_check_rejects_a_local_acme_router_before_compose_up(tmp_path):
 
 def test_deploy_check_rejects_an_unresolvable_acme_router_before_compose_up(tmp_path):
     environment = fake_deploy_environment(
-        tmp_path,
-        rendered_acme_compose("missing.example.invalid"),
+        tmp_path, KASSEL, candidate_host="missing.example.invalid",
         unresolvable_hostname="missing.example.invalid",
     )
 
@@ -204,15 +297,76 @@ def test_deploy_check_rejects_an_unresolvable_acme_router_before_compose_up(tmp_
     assert not (tmp_path / "docker.log").exists()
 
 
-def test_deploy_check_allows_a_resolvable_acme_router(tmp_path):
-    environment = fake_deploy_environment(
-        tmp_path, rendered_acme_compose("auth.dialog.kassel.de")
-    )
+@pytest.mark.parametrize("hosts", [KASSEL, HAVELLAND], ids=["kassel", "havelland"])
+def test_deploy_check_accepts_the_configured_routes_and_frontend_image(tmp_path, hosts):
+    environment = fake_deploy_environment(tmp_path, hosts)
 
     result = run_script("scripts/deploy-production.sh", "--apply", environment=environment)
 
-    assert result.returncode == 0
+    assert result.returncode == 0, result.stderr
     assert (tmp_path / "docker.log").read_text() == "up\n"
+
+
+def test_deploy_check_accepts_a_private_studio_runtime_origin(tmp_path):
+    environment = fake_deploy_environment(tmp_path, HAVELLAND)
+    origin = "http://studio-app:3000"
+    environment["FAKE_COMPOSE_ENVIRONMENT"] += f"\nSTUDIO_RUNTIME_CONFIGURATION_BASE_URL={origin}"
+    rendered = json.loads(environment["FAKE_RENDERED_COMPOSE"])
+    rendered["services"]["api_gateway"]["environment"]["STUDIO_RUNTIME_CONFIGURATION_BASE_URL"] = origin
+    environment["FAKE_RENDERED_COMPOSE"] = json.dumps(rendered)
+
+    result = run_script("scripts/deploy-production.sh", "--check", environment=environment)
+
+    assert result.returncode == 0, result.stderr
+
+
+@pytest.mark.parametrize("invalid_host", ["", "https://auth.havelland.test/path"])
+def test_deploy_check_rejects_missing_or_invalid_installation_hosts(tmp_path, invalid_host):
+    environment = fake_deploy_environment(tmp_path, HAVELLAND | {"AUTH": invalid_host})
+
+    result = run_script("scripts/deploy-production.sh", "--apply", environment=environment)
+
+    assert result.returncode == 1
+    assert "SSF_AUTH_HOST" in result.stderr
+    assert not (tmp_path / "docker.log").exists()
+
+
+def test_deploy_check_rejects_colliding_public_routes(tmp_path):
+    environment = fake_deploy_environment(tmp_path, HAVELLAND | {"API": HAVELLAND["AUTH"]})
+
+    result = run_script("scripts/deploy-production.sh", "--apply", environment=environment)
+
+    assert result.returncode == 1
+    assert "must use distinct hostnames" in result.stderr
+    assert not (tmp_path / "docker.log").exists()
+
+
+@pytest.mark.parametrize("metadata", ["null", '{"com.smartvillage.ssf.api-origin": "https://api.dialog.kassel.de"}'])
+def test_deploy_check_rejects_missing_or_wrong_frontend_metadata(tmp_path, metadata):
+    environment = fake_deploy_environment(tmp_path, HAVELLAND)
+    environment["FAKE_FRONTEND_LABELS"] = metadata
+
+    result = run_script("scripts/deploy-production.sh", "--apply", environment=environment)
+
+    assert result.returncode == 1
+    assert "metadata does not match" in result.stderr
+    assert not (tmp_path / "docker.log").exists()
+
+
+def test_frontend_build_uses_the_installation_origins(tmp_path):
+    environment = fake_deploy_environment(tmp_path, HAVELLAND)
+
+    result = run_script("scripts/build-production-frontend.sh", environment=environment)
+
+    assert result.returncode == 0, result.stderr
+    arguments = (tmp_path / "docker.log").read_text().splitlines()
+    assert FRONTEND_IMAGE in arguments
+    assert f"VITE_API_BASE_URL=https://{HAVELLAND['API']}" in arguments
+    assert f"VITE_WS_BASE_URL=wss://{HAVELLAND['API']}" in arguments
+    assert f"VITE_KEYCLOAK_URL=https://{HAVELLAND['AUTH']}" in arguments
+    assert f"VITE_APP_NAME={DISPLAY_NAME}" in arguments
+    assert "SSF_BRANDING_PROFILE=local" in arguments
+    assert "SSF_REQUIRE_LEGAL_LINKS=1" in arguments
 
 
 def test_health_script_rejects_invalid_timeout():
@@ -224,7 +378,8 @@ def test_health_script_rejects_invalid_timeout():
 
 
 def test_health_script_reports_missing_gpu(tmp_path):
-    fake_nvidia_smi = tmp_path / "nvidia-smi"
+    environment = fake_health_check_environment(tmp_path, PRODUCTION_SERVICES)
+    fake_nvidia_smi = tmp_path / "bin" / "nvidia-smi"
     fake_nvidia_smi.write_text("#!/usr/bin/env bash\necho 'driver unavailable' >&2\nexit 1\n")
     fake_nvidia_smi.chmod(0o755)
 
@@ -232,7 +387,7 @@ def test_health_script_reports_missing_gpu(tmp_path):
         "scripts/production-health-check.sh",
         "--timeout-seconds",
         "1",
-        environment={"PATH": f"{tmp_path}:{os.environ['PATH']}"},
+        environment=environment,
     )
 
     assert result.returncode == 1

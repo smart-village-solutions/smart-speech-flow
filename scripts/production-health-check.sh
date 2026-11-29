@@ -16,6 +16,8 @@ if [[ $# -ne 0 ]] || ! is_positive_integer "$timeout_seconds"; then
   exit 2
 fi
 
+load_production_endpoints
+
 # Services that must be running. This array names the containers checked by
 # all_containers_running(). It lists 'vllm' because that is the refinement
 # backend production runs; Ollama is kept running only as a rollback, so it is
@@ -49,14 +51,14 @@ api_is_healthy() {
 public_auth_is_healthy() {
   local status
   status="$(curl --fail --silent --show-error --output /dev/null --write-out '%{http_code}' \
-    --max-time 10 "${SSF_AUTH_SMOKE_URL:-https://auth.dialog.kassel.de/}")" || return 1
+    --max-time 10 "${SSF_AUTH_SMOKE_URL:-https://$SSF_AUTH_HOST/}")" || return 1
   [[ "$status" =~ ^30[12]$ ]]
 }
 
 login_directory_is_healthy() {
   local response
   response="$(curl --fail --silent --show-error --max-time 10 \
-    "${SSF_LOGIN_DIRECTORY_SMOKE_URL:-https://ssf.smart-village.solutions/api/login/tenants}")" \
+    "${SSF_LOGIN_DIRECTORY_SMOKE_URL:-https://$SSF_API_HOST/api/login/tenants}")" \
     || return 1
   jq -e '
     .tenants | type == "array" and length > 0 and

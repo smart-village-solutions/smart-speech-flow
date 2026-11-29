@@ -1,0 +1,109 @@
+# Production installation configuration
+
+Set the following values in the protected `.env` in the repository root on
+each production host. Copy `deploy/production/production.env.example` for a
+new installation and fill in its remaining settings and secrets before use.
+
+| Setting | Purpose |
+| --- | --- |
+| `SSF_FRONTEND_HOST` | Public browser host and gateway origin for join links, CORS and WebSocket handshakes |
+| `SSF_API_HOST` | Public HTTPS API and WSS host |
+| `SSF_AUTH_HOST` | Public Keycloak host used by the gateway and browser |
+| `SSF_STUDIO_HOST` | Studio host serving runtime configuration and the login directory |
+| `STUDIO_RUNTIME_CONFIGURATION_BASE_URL` | Optional direct Studio origin for the gateway's internal requests, for example `http://studio-app:3000` on a shared private Docker network |
+| `SSF_ACME_EMAIL` | Certificate contact for Traefik |
+| `SSF_FRONTEND_IMAGE` | Locally available frontend release tag or image digest |
+| `SSF_KEYCLOAK_IMAGE` | Locally available Keycloak release tag or image digest |
+| `SSF_DISPLAY_NAME` | Public display name used by the web bundle and gateway. Defaults to Smart Speech Flow |
+| `SSF_BRANDING_PROFILE` | Frontend asset and fallback profile. Defaults to `local` for production |
+
+Use bare DNS names for the four host settings and distinct frontend, API and
+Auth names. Set
+`STUDIO_RUNTIME_CONFIGURATION_BASE_URL` when Studio's internal routes require
+direct access. It defaults to `https://${SSF_STUDIO_HOST}`. Set
+`STUDIO_RUNTIME_TOKEN_URL` to the full OAuth endpoint for the installation's
+Studio root realm and set its client credentials separately. Publish the Studio
+route as part of the Studio deployment. Give production DNS and TLS time to
+become available before running the public checks.
+
+The health check uses the installation's Auth root and API login directory.
+`SSF_AUTH_SMOKE_URL` and `SSF_LOGIN_DIRECTORY_SMOKE_URL` can explicitly
+select different probe URLs. Traefik still reads installation aliases and
+Studio tenant routers from `traefik/dynamic`. Put installation routes in a
+dedicated YAML file in that directory so they can be managed separately from
+Studio's files. Verify DNS for any local ACME-enabled route before adding it.
+
+## Build and verify the frontend
+
+Choose a new, versioned `prod-...` tag in `SSF_FRONTEND_IMAGE` for a local
+build. Run the script from the matching release source. It uses one set of
+origins for the Vite bundle, CSP and image labels. The deployment check also
+accepts a prebuilt image selected by digest when it has the matching labels.
+
+```bash
+scripts/build-production-frontend.sh
+scripts/deploy-production.sh --check
+```
+
+For a new installation, copy
+`services/frontend/branding/installation.json.example` to
+`services/frontend/branding/local/installation.json` and replace the example
+legal URLs with the approved public HTTPS destinations. The production build
+requires an imprint and a privacy URL for use during a Studio outage. The
+accessibility URL, logos and browser icon overrides are optional. Store local
+images in `services/frontend/branding/local/public/` and enter their root-relative
+paths in the profile. The local profile is ignored by Git and packaged into
+the frontend image. Keep a protected copy with the installation configuration.
+
+Studio provides the start, login, staff and guest texts and can supply logos,
+icons and legal links through its existing content contract. The local profile
+provides the initial page presentation and fallbacks. Serve Studio media through
+the frontend origin when enforcing CSP. Use `SSF_CSP_MODE=enforce` after
+verifying the policy for the installation. Retain the release image and record
+the deployment using the
+[frontend bundle integrity runbook](frontend-bundle-integrity.md) where the
+installation is monitored.
+
+## Build Keycloak
+
+Build and select the versioned neutral Keycloak image for an independent
+installation. Use the default Keycloak theme when provisioning its realms.
+
+```bash
+docker build --file services/keycloak/Dockerfile --target production \
+  --tag ssf-keycloak:prod-26.8.1-neutral .
+```
+
+Set `SSF_KEYCLOAK_IMAGE` to that tag. The explicit `kassel` build target packages
+the Kassel theme for realms which select `kasseldialog`.
+
+## Migrate Kassel to the explicit settings
+
+Add these values to the host's existing `.env`.
+
+```dotenv
+SSF_FRONTEND_HOST=dialog.kassel.de
+SSF_API_HOST=api.dialog.kassel.de
+SSF_AUTH_HOST=auth.dialog.kassel.de
+SSF_STUDIO_HOST=studio.dialog.kassel.de
+SSF_ACME_EMAIL=admin@smart-village.solutions
+SSF_LOGIN_DIRECTORY_SMOKE_URL=https://ssf.smart-village.solutions/api/login/tenants
+SSF_DISPLAY_NAME=KasselDIALOG
+SSF_BRANDING_PROFILE=kassel
+SSF_KEYCLOAK_IMAGE=ssf-keycloak:prod-replace-with-current-kassel-release
+```
+
+Production derives `KEYCLOAK_BASE_URL` and the default Studio runtime origin
+from the new host values. Keep the existing Studio token URL and credentials.
+Set `SSF_KEYCLOAK_IMAGE` to the approved release running on the Kassel host.
+Select a versioned frontend image built
+with the new metadata for origins, display name, branding profile and legal
+fallback. The previous Kassel image is recorded in `known-good-images.lock` for
+recovery with its matching Compose revision.
+
+Review `deploy/production/kassel-traefik.yml.example` against the active
+installation routes. At rollout, install the file as
+`traefik/dynamic/installation.yml` to retain the API alias and monitoring
+routes. Confirm the frontend, API, Auth, API alias and monitoring routes
+after the guarded apply. Keep the matching previous deployment, configuration
+and image available for rollback.

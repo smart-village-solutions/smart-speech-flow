@@ -99,7 +99,7 @@ describe('recording, as the guest sees it', () => {
       )
     );
     const wire = render();
-    await screen.findByRole('button', { name: 'Record' });
+    await screen.findByRole('button', { name: 'Start recording' });
     await wire.status('connected');
     await wire.receive(frame('on', 3));
     expect(await screen.findByText('Studio running')).toHaveAttribute('lang', 'de');
@@ -125,7 +125,7 @@ describe('recording, as the guest sees it', () => {
       })
     );
     const wire = render();
-    await screen.findByRole('button', { name: 'Record' });
+    await screen.findByRole('button', { name: 'Start recording' });
 
     await wire.receive(frame('asking', 1));
     await wire.receive({
@@ -161,7 +161,7 @@ describe('recording, as the guest sees it', () => {
   it('shows the red band and frame only while pings arrive, then pauses on its own', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const wire = render();
-    await screen.findByRole('button', { name: 'Record' });
+    await screen.findByRole('button', { name: 'Start recording' });
     await wire.status('connected');
 
     await wire.receive(frame('on', 3));
@@ -188,7 +188,7 @@ describe('recording, as the guest sees it', () => {
       })
     );
     const wire = render();
-    await screen.findByRole('button', { name: 'Record' });
+    await screen.findByRole('button', { name: 'Start recording' });
     await wire.status('connected');
     await wire.receive(frame('on', 3));
     await wire.receive({ type: 'recording_ping', role: 'recording_ping', session_id: SESSION });
@@ -202,7 +202,7 @@ describe('recording, as the guest sees it', () => {
 
   it('shows a reconnected recording as live on its state alone, before the next ping', async () => {
     const wire = render();
-    await screen.findByRole('button', { name: 'Record' });
+    await screen.findByRole('button', { name: 'Start recording' });
     await wire.status('connected');
 
     await wire.receive(frame('on', 3));
@@ -222,7 +222,7 @@ describe('recording, as the guest sees it', () => {
       )
     );
     const wire = render();
-    await screen.findByRole('button', { name: 'Record' });
+    await screen.findByRole('button', { name: 'Start recording' });
     await wire.receive(frame('asking', 1));
     await wire.receive({
       type: 'recording_request',

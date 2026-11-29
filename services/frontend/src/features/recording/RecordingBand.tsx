@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/cn';
-import { elapsed, type BandAction, type BandView } from './recordingBand';
+import { elapsed, type BandAction, type BandView } from './recording-band-state';
 
 const ACTION_KEYS: Record<BandAction, string> = {
   request: 'admin.recording.request',

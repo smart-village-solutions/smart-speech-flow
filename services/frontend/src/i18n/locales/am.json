@@ -1,6 +1,6 @@
 {
   "app": {
-    "name": "KasselDIALOG"
+    "name": "Smart Speech Flow"
   },
   "header": {
     "back": "ተመለስ",
@@ -41,6 +41,39 @@
     "reconnecting": "እንደገና በመገናኘት ላይ…",
     "ended": "ይህ ውይይት ተጠናቋል።",
     "timeoutWarning": "ይህ ውይይት በ{{time}} ያበቃል።"
+  },
+  "guestGuide": {
+    "begin": "ውይይቱን ይጀምሩ",
+    "interpreter": "አውቶማቲክ አስተርጓሚ",
+    "welcome": "ሰላም፣ እኔ አውቶማቲክ አስተርጓሚዎ ነኝ። «ቀረጻ ጀምር» የሚለውን ይንኩና እንዴት ልንረዳዎት እንደምንችል ይንገሩን።",
+    "audioNotice": "ቀጥሎ አጭር ሰላምታ ይሰማሉ።",
+    "listen": "ሰላምታውን ያዳምጡ",
+    "stopWelcome": "ሰላምታውን ያቁሙ",
+    "welcomePlaying": "ሰላምታው እየተጫወተ ነው…",
+    "welcomeBlocked": "ድምፁ በራሱ መጀመር አልቻለም።",
+    "startHint": "አውቶማቲክ አስተርጓሚውን ለመጠቀም እዚህ ቀረጻውን ይጀምሩ።",
+    "help": "አጠቃቀም",
+    "closeHelp": "እገዛውን ይዝጉ",
+    "stepStart": "«ቀረጻ ጀምር» የሚለውን ይንኩ።",
+    "stepSpeak": "እንደተለመደው ይናገሩ።",
+    "stepSend": "ሲጨርሱ ይላኩ ወይም ቆጠራውን ይጠብቁ።",
+    "translation": "መልእክትዎ ተተርጉሞ በድምፅ ይነበባል።",
+    "start": "ቀረጻ ጀምር",
+    "write": "ይጻፉ",
+    "activating": "ማይክሮፎኑ እየተከፈተ ነው",
+    "permission": "አሳሹ ከጠየቀ ማይክሮፎኑን ለመጠቀም ፍቃድ ይስጡ።",
+    "wait": "እባክዎ ይጠብቁ…",
+    "active": "እየተቀረጸ ነው",
+    "secondsLeft": "ሰከንድ ቀርቷል",
+    "stopSend": "አቁም እና ላክ",
+    "discard": "ሰርዝ",
+    "pauseHint": "ጨርሰዋል? «አቁም እና ላክ» የሚለውን ይንኩ።",
+    "countdownLabel": "በራሱ እስኪላክ ድረስ",
+    "countdownLabelSingle": "በራሱ እስኪላክ ድረስ",
+    "countdownAnnouncement": "ቀረጻው በሦስት ሰከንድ ውስጥ አብቅቶ በራሱ ይላካል።",
+    "finishSentence": "ከተቻለ ዓረፍተ ነገሩን ይጨርሱ።",
+    "sending": "እየተላከ ነው…",
+    "sent": "ተልኳል"
   },
   "recording": {
     "label": "በመቅዳት ላይ",

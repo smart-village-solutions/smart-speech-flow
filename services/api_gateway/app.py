@@ -168,6 +168,7 @@ def _build_dependencies(
     metrics: GatewayMetrics = app.state.gateway_metrics
     dependencies = build_gateway_dependencies(
         prometheus_registry=app.state.prometheus_registry,
+        text_translation_metrics=app.state.gateway_metrics.text_translation,
         redis=persistence.redis if persistence is not None else None,
         redis_namespace=persistence.namespace if persistence is not None else "ssf",
         studio_runtime_flow=runtime_flow,
@@ -359,6 +360,20 @@ async def _shut_down(
         if pending:
             await asyncio.wait(pending, timeout=PRESENCE_RELEASE_SHUTDOWN_TIMEOUT_SECONDS)
         await persistence.close()
+    # Presence releases have finished writing timing metadata before closing
+    # the ledger, so a late release cannot reopen it after a clean shutdown.
+    if dependencies.session_manager.usage is not None:
+        from .conversation_usage import UsageUnavailable
+
+        try:
+            try:
+                await dependencies.session_manager.flush_conversation_usage()
+            except UsageUnavailable:
+                await dependencies.session_manager.usage.close(clean=False)
+            else:
+                await dependencies.session_manager.usage.close()
+        except UsageUnavailable:
+            _announce("Conversation usage shutdown unavailable; coverage will require recovery")
     telemetry_exporter_at_exit = dependencies.quality_telemetry_exporter
     dependencies.quality_telemetry_exporter = None
     if telemetry_exporter_at_exit is not None:
@@ -402,6 +417,13 @@ async def _start_serving(
         studio_token_provider,
         studio.content,
     )
+    from .conversation_usage import UsageUnavailable
+
+    if dependencies.session_manager.usage is not None:
+        try:
+            await dependencies.session_manager.usage.initialize()
+        except UsageUnavailable:
+            _announce("Conversation usage unavailable; dashboard reporting will return 503")
     if tenant_persistence is not None:
         # Before any request, socket or background task can see this app's sessions.
         await dependencies.session_manager.rehydrate_tenant_sessions()
@@ -552,6 +574,8 @@ from .routes import (
     recording_session,
     recording_verifications,
     session,
+    text_translation,
+    translation_activity,
 )
 from .routes.health import router as health_router
 from .routes.metrics import metrics
@@ -564,6 +588,8 @@ async def list_supported_languages() -> Any:
 
 def _include_routes(app: FastAPI) -> None:
     app.include_router(health_router)
+    app.include_router(text_translation.router)
+    app.include_router(translation_activity.router)
     app.include_router(session.router, prefix="/api", tags=["sessions"])
     app.include_router(login.router)
     app.include_router(admin.router, tags=["admin"])

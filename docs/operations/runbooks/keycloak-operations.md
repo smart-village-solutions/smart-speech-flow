@@ -29,15 +29,16 @@ docker compose ps keycloak-postgres keycloak
 
 ## KasselDIALOG login theme
 
-The Keycloak image ships the `kasseldialog` login theme. It reuses the approved
+The `kassel` build target ships the `kasseldialog` login theme. It reuses the approved
 KasselDIALOG header logo and the funding and Stadt Kassel footer logos from the
 frontend while retaining Keycloak's standard login, recovery, OTP, and error
 flows.
 
-The local `ssf` realm selects this theme during import. Production tenant realms
-are owned by Studio and are not imported by this Compose project. When creating
-or updating such a realm, select `kasseldialog` as its **Login theme** under
-**Realm settings → Themes** before making the realm available to users.
+The local development `ssf` realm selects this theme during import. For Kassel
+production use the branded image and select `kasseldialog` for the intended
+realm through **Realm settings → Themes**. Independent installations use the
+neutral `production` image and the default Keycloak login theme. Studio remains
+responsible for production realm and client provisioning.
 
 Realm import does not update an existing local `ssf` realm. After rebuilding
 the Keycloak image, operators of an already initialized development stack must
@@ -60,8 +61,8 @@ rotate the initial administrator password after first login.
 
 Before every upgrade, create an encrypted compressed PostgreSQL logical backup
 with `pg_dump`, store a SHA-256 checksum, and restore it into a temporary
-database to verify it. Review Keycloak migration notes, bind the tested image ID in the production
-Compose file and `deploy/production/known-good-images.lock`, and recreate only
+database to verify it. Review Keycloak migration notes, set the tested image
+reference in `SSF_KEYCLOAK_IMAGE`, record its image ID, and recreate only
 Keycloak. Verify the resolved local production tag against the locked image ID
 before starting it; a tag alone is not an identity check. Keep both Dockerfile
 base-image references pinned to the tested version and digest.

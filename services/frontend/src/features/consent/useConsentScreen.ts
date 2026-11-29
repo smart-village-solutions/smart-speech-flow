@@ -30,7 +30,7 @@ export function useConsentScreen() {
       queryClient.setQueryData<Session>(['session', sessionId], (previous) =>
         mergeActivatedSession(activated, previous)
       );
-      void navigate(`/s/${sessionId}/live`);
+      void navigate(`/s/${sessionId}/live`, { state: { guestWelcome: true } });
     },
   });
 

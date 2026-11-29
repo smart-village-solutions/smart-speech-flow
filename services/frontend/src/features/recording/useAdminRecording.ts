@@ -9,7 +9,7 @@ import type {
   StaffRelease,
 } from '@/domain/recording/recordingSession.types';
 import type { RecordingAction, RecordingSlice } from './recording.slice';
-import type { BandAction } from './recordingBand';
+import type { BandAction } from './recording-band-state';
 import { adminRecordingErrorKey } from './recordingErrors';
 import { useFirstRequest } from './useFirstRequest';
 

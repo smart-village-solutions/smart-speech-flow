@@ -8,3 +8,6 @@ dist
 *.md
 .git
 .gitignore
+branding/local/*
+!branding/local/installation.json
+!branding/local/public/
