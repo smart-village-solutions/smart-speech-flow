@@ -1,0 +1,43 @@
+http:
+  routers:
+    kassel-api-alias:
+      rule: 'Host(`ssf.smart-village.solutions`)'
+      entryPoints: [websecure]
+      service: api_gateway@docker
+      tls:
+        certResolver: le
+    kassel-prometheus:
+      rule: 'Host(`prometheus-ssf.smart-village.solutions`)'
+      entryPoints: [websecure]
+      service: kassel-prometheus
+      tls:
+        certResolver: le
+    kassel-prometheus-http:
+      rule: 'Host(`prometheus-ssf.smart-village.solutions`)'
+      entryPoints: [web]
+      middlewares: [kassel-monitoring-https]
+      service: kassel-prometheus
+    kassel-grafana:
+      rule: 'Host(`grafana-ssf.smart-village.solutions`)'
+      entryPoints: [websecure]
+      service: kassel-grafana
+      tls:
+        certResolver: le
+    kassel-grafana-http:
+      rule: 'Host(`grafana-ssf.smart-village.solutions`)'
+      entryPoints: [web]
+      middlewares: [kassel-monitoring-https]
+      service: kassel-grafana
+  middlewares:
+    kassel-monitoring-https:
+      redirectScheme:
+        scheme: https
+  services:
+    kassel-prometheus:
+      loadBalancer:
+        servers:
+          - url: http://prometheus:9090
+    kassel-grafana:
+      loadBalancer:
+        servers:
+          - url: http://grafana:3000

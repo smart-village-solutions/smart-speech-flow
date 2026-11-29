@@ -19,11 +19,11 @@ const envSchema = z.object({
   VITE_API_BASE_URL: z.string().default(''),
   /** Empty means "derive from window.location". */
   VITE_WS_BASE_URL: z.string().default(''),
-  VITE_BRAND: z.enum(['ssf', 'kassel']).default('kassel'),
+  VITE_BRAND: z.enum(['ssf', 'kassel']).default('ssf'),
   VITE_KEYCLOAK_URL: z
     .string()
     .refine(isHttpOrigin, 'Expected an HTTP(S) origin')
-    .default('https://auth.kassel.smartspeechflow.de'),
+    .default('http://localhost:8080'),
   VITE_KEYCLOAK_CLIENT_ID: z.string().trim().min(1).default('ssf-frontend'),
   VITE_REQUEST_TIMEOUT_MS: z.coerce.number().int().positive().default(30_000),
   /** The message endpoint runs ASR, translation and TTS synchronously. */

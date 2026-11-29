@@ -52,7 +52,7 @@ export function ReviewInbox({ onOpen }: Readonly<{ onOpen: (verificationId: stri
             <button
               type="button"
               onClick={() => onOpen(row.verificationId)}
-              className="flex w-full items-center gap-3 px-4 py-3 text-start hover:bg-surface-row-hover"
+              className="ssf-relief-row flex w-full items-center gap-3 px-4 py-3 text-start hover:bg-surface-row-hover"
             >
               <RowContent row={row} />
             </button>

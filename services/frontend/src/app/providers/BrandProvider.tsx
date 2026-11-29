@@ -28,8 +28,15 @@ export function BrandProvider({ children, source }: Readonly<BrandProviderProps>
   }, [brands]);
 
   const value = useMemo(() => {
-    const legal = brands.find((candidate) => candidate.id === brand)?.legal ?? NO_LEGAL_LINKS;
-    return { brand, displayName: t('app.name'), legal, toggleBrand };
+    const active = brands.find((candidate) => candidate.id === brand);
+    return {
+      brand,
+      displayName: t('app.name'),
+      legal: active?.legal ?? NO_LEGAL_LINKS,
+      logo: active?.logo ?? null,
+      footerLogos: active?.footerLogos ?? [],
+      toggleBrand,
+    };
   }, [brand, brands, t, toggleBrand]);
 
   return <BrandContext.Provider value={value}>{children}</BrandContext.Provider>;

@@ -11,48 +11,23 @@ usage() {
 }
 
 acme_router_hosts() {
-  awk '
-    function router_name(line, suffix, name) {
-      name = line
-      sub(/^"?traefik\.http\.routers\./, "", name)
-      sub(suffix ".*$", "", name)
-      return name
-    }
-    {
-      line = $0
-      sub(/^[[:space:]-]+/, "", line)
-
-      if (line ~ /^"?traefik\.http\.routers\.[^.]+\.tls\.certresolver[=:][[:space:]]*"?le"?/) {
-        acme[router_name(line, "\\.tls\\.certresolver[=:]")] = 1
-      }
-      if (line ~ /^"?traefik\.http\.routers\.[^.]+\.rule[=:]/) {
-        name = router_name(line, "\\.rule[=:]")
-        while (match(line, /Host\(`[^`]+`\)/)) {
-          hostname = substr(line, RSTART, RLENGTH)
-          sub(/^Host\(`/, "", hostname)
-          sub(/`\)$/, "", hostname)
-          hosts[name] = hosts[name] hostname "\n"
-          line = substr(line, RSTART + RLENGTH)
-        }
-      }
-    }
-    END {
-      for (name in acme) {
-        count = split(hosts[name], values, "\n")
-        for (position = 1; position <= count; position++) {
-          if (values[position] != "") print values[position]
-        }
-      }
-    }
-  ' <<<"$1" | sort -u
+  jq -r '
+    .services[] | (.labels // {}) as $labels |
+    $labels | to_entries[] |
+    select(.key | test("^traefik[.]http[.]routers[.][^.]+[.]tls[.]certresolver$")) |
+    select(.value == "le") |
+    ($labels[(.key | sub("[.]tls[.]certresolver$"; ".rule"))] // "") |
+    scan("Host\\(`([^`]+)`\\)")[0]
+  ' | sort -u
 }
 
 validate_acme_router_hosts() {
-  local rendered="$1"
-  local hostname
+  local hosts hostname
+  hosts="$(acme_router_hosts <<<"$1")" || return 1
 
   while IFS= read -r hostname; do
-    [[ "$hostname" != "localhost" && "$hostname" != *.localhost ]] || {
+    [[ -n "$hostname" ]] || continue
+    [[ "$hostname" != localhost && "$hostname" != *.localhost ]] || {
       log_error "ACME router hostname is local-only: $hostname"
       return 1
     }
@@ -60,31 +35,63 @@ validate_acme_router_hosts() {
       log_error "ACME router hostname cannot be resolved: $hostname"
       return 1
     }
-  done < <(acme_router_hosts "$rendered")
+  done <<<"$hosts"
+}
+
+validate_frontend_image() {
+  local labels
+  labels="$(docker image inspect --format '{{json .Config.Labels}}' "$SSF_FRONTEND_IMAGE")" || {
+    log_error 'SSF_FRONTEND_IMAGE must be available in the local image store'
+    return 1
+  }
+  jq -e --arg api "https://$SSF_API_HOST" --arg ws "wss://$SSF_API_HOST" \
+    --arg auth "https://$SSF_AUTH_HOST" --arg name "$SSF_DISPLAY_NAME" \
+    --arg profile "$SSF_BRANDING_PROFILE" '
+      .["com.smartvillage.ssf.api-origin"] == $api and
+      .["com.smartvillage.ssf.websocket-origin"] == $ws and
+      .["com.smartvillage.ssf.auth-origin"] == $auth and
+      .["com.smartvillage.ssf.display-name"] == $name and
+      .["com.smartvillage.ssf.branding-profile"] == $profile and
+      .["com.smartvillage.ssf.required-legal-links"] == "1"
+    ' >/dev/null <<<"$labels" || {
+    log_error 'SSF_FRONTEND_IMAGE metadata does not match the installation endpoints or branding requirements'
+    return 1
+  }
 }
 
 validate_production_config() {
   local rendered
-  rendered="$(production_compose config)" || {
-    log_error "Production Compose configuration is invalid"
+  load_production_endpoints || return 1
+  rendered="$(production_compose config --format json)" || {
+    log_error 'Production Compose configuration is invalid'
     return 1
   }
 
-  grep -Fq 'Host(`auth.dialog.kassel.de`)' <<<"$rendered" || {
-    log_error "Production Keycloak router must target auth.dialog.kassel.de"
+  jq -e --arg frontend "$SSF_FRONTEND_HOST" --arg api "$SSF_API_HOST" \
+    --arg auth "$SSF_AUTH_HOST" --arg studio_runtime "$STUDIO_RUNTIME_CONFIGURATION_BASE_URL" \
+    --arg email "$SSF_ACME_EMAIL" --arg image "$SSF_FRONTEND_IMAGE" \
+    --arg name "$SSF_DISPLAY_NAME" --arg authImage "$SSF_KEYCLOAK_IMAGE" '
+      def route($service; $host):
+        .services[$service].labels["traefik.http.routers." + $service + ".rule"] ==
+          ("Host(`" + $host + "`)");
+      route("frontend"; $frontend) and route("api_gateway"; $api) and
+      route("keycloak"; $auth) and
+      .services.api_gateway.environment.CLIENT_BASE_URL == ("https://" + $frontend) and
+      .services.api_gateway.environment.SSF_DISPLAY_NAME == $name and
+      .services.api_gateway.environment.KEYCLOAK_BASE_URL == ("https://" + $auth) and
+      .services.api_gateway.environment.STUDIO_RUNTIME_CONFIGURATION_BASE_URL == $studio_runtime and
+      (.services.api_gateway.environment.STUDIO_RUNTIME_TOKEN_URL // "") != "" and
+      (.services.api_gateway.environment.STUDIO_RUNTIME_CLIENT_SECRET // "") != "" and
+      .services.keycloak.environment.KC_HOSTNAME == ("https://" + $auth) and
+      .services.keycloak.image == $authImage and
+      (.services.traefik.command | index("--certificatesresolvers.le.acme.email=" + $email)) != null and
+      .services.frontend.image == $image
+    ' >/dev/null <<<"$rendered" || {
+    log_error 'Production routes, gateway settings or frontend image differ from the installation configuration'
     return 1
   }
-  grep -Fq 'KC_HOSTNAME: https://auth.dialog.kassel.de' <<<"$rendered" || {
-    log_error "Production Keycloak hostname must target auth.dialog.kassel.de"
-    return 1
-  }
-  for variable in STUDIO_RUNTIME_TOKEN_URL STUDIO_RUNTIME_CLIENT_SECRET; do
-    grep -Fq "$variable:" <<<"$rendered" || {
-      log_error "Production Compose configuration is missing $variable"
-      return 1
-    }
-  done
-  validate_acme_router_hosts "$rendered"
+
+  validate_acme_router_hosts "$rendered" && validate_frontend_image
 }
 
 case "${1:---check}" in

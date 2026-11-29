@@ -1,6 +1,6 @@
 {
   "app": {
-    "name": "KasselDIALOG"
+    "name": "Smart Speech Flow"
   },
   "header": {
     "back": "Zurück",
@@ -41,6 +41,39 @@
     "reconnecting": "Verbindung wird wiederhergestellt…",
     "ended": "Dieses Gespräch ist beendet.",
     "timeoutWarning": "Dieses Gespräch endet um {{time}} Uhr."
+  },
+  "guestGuide": {
+    "begin": "Beginnen Sie das Gespräch",
+    "interpreter": "Automatischer Dolmetscher",
+    "welcome": "Hallo, ich bin Ihr automatischer Dolmetscher. Tippen Sie auf „Aufnahme starten“ und sagen Sie, wie wir Ihnen helfen können.",
+    "audioNotice": "Danach hören Sie eine kurze Begrüßung.",
+    "listen": "Begrüßung anhören",
+    "stopWelcome": "Begrüßung stoppen",
+    "welcomePlaying": "Begrüßung wird abgespielt …",
+    "welcomeBlocked": "Ton konnte nicht automatisch starten.",
+    "startHint": "Starten Sie hier die Aufnahme für den automatischen Dolmetscher.",
+    "help": "So funktioniert’s",
+    "closeHelp": "Hilfe schließen",
+    "stepStart": "Tippen Sie auf „Aufnahme starten“.",
+    "stepSpeak": "Sprechen Sie wie gewohnt.",
+    "stepSend": "Senden Sie selbst oder warten Sie auf den Countdown.",
+    "translation": "Ihr Beitrag wird übersetzt und vorgelesen.",
+    "start": "Aufnahme starten",
+    "write": "Schreiben",
+    "activating": "Mikrofon wird aktiviert",
+    "permission": "Erlauben Sie den Mikrofonzugriff, wenn der Browser danach fragt.",
+    "wait": "Bitte warten …",
+    "active": "Aufnahme läuft",
+    "secondsLeft": "Sek. übrig",
+    "stopSend": "Stoppen und senden",
+    "discard": "Verwerfen",
+    "pauseHint": "Schon fertig? Tippen Sie auf „Stoppen und senden“.",
+    "countdownLabel": "Sekunden bis zum automatischen Versand",
+    "countdownLabelSingle": "Sekunde bis zum automatischen Versand",
+    "countdownAnnouncement": "Die Aufnahme endet in drei Sekunden und wird automatisch gesendet.",
+    "finishSentence": "Wenn möglich, Satz beenden.",
+    "sending": "Wird gesendet …",
+    "sent": "Gesendet"
   },
   "recording": {
     "label": "Aufnahme läuft",
@@ -175,6 +208,23 @@
       "intro": "$t(app.name) stellt einen virtuellen Echtzeit-Dolmetscher bereit. Starten Sie ein neues Gespräch, um sofort mit einer anderssprachigen Person zu kommunizieren — ohne Wartezeit und ohne Vorkenntnisse.",
       "newSession": "Neues Gespräch starten"
     },
+    "usage": {
+      "title": "Gesprächsminuten",
+      "period": "Letzte 30 Tage",
+      "personal": "Ich",
+      "organisation": "Organisation",
+      "organisationShort": "Org.",
+      "server": "Server",
+      "total": "Gesamt",
+      "language": "Sprache",
+      "showLanguages": "Nach Sprache anzeigen",
+      "hideLanguages": "Sprachen ausblenden",
+      "definition": "Inklusive Gesprächspausen",
+      "coverage": "Vollständige Erfassung seit {{date}} · Zeitraum noch nicht vollständig",
+      "loading": "Gesprächsminuten werden geladen …",
+      "unavailable": "Gesprächsminuten derzeit nicht abrufbar",
+      "empty": "Noch keine Gesprächsminuten erfasst"
+    },
     "load": {
       "title": "Systemauslastung",
       "ok": "Ausreichend Kapazitäten verfügbar",
@@ -235,6 +285,15 @@
       "backToDashboard": "Zurück zur Übersicht"
     },
     "keys": {
+      "files": {
+        "title": "Passphrase sichern",
+        "warning": "Die TXT-Datei enthält Ihre Passphrase unverschlüsselt. Bewahren Sie sie geschützt auf, zum Beispiel in einem Passwortmanager oder auf einem sicher verwahrten USB-Stick. Lassen Sie sie auf gemeinsam genutzten Rechnern nicht im Download-Ordner liegen. Die Datei sichert keine Schlüssel oder Aufnahmen.",
+        "download": "TXT-Datei herunterladen",
+        "skip": "Jetzt nicht",
+        "downloadFailed": "Die Datei konnte nicht heruntergeladen werden. Bitte versuchen Sie es erneut.",
+        "import": "Passphrase aus TXT-Datei laden",
+        "importFailed": "Diese Datei ist keine gültige Passphrase-Sicherung oder ist zu groß."
+      },
       "title": "Archivschlüssel",
       "intro": "Ihre persönlichen Schlüssel öffnen aufgezeichnete Gespräche. Sie sind durch eine Passphrase geschützt, die nur Sie kennen; SSF sieht sie nie und kann sie nicht zurücksetzen. Aufzeichnen funktioniert auch ohne Schlüssel.",
       "stepUpTitle": "Identität bestätigen",

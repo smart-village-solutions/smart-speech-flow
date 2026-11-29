@@ -56,7 +56,7 @@ export function BubblePlayer({ messageId, audioUrl }: Readonly<BubblePlayerProps
         type="button"
         onClick={press}
         aria-label={isAudible ? t('conversation.pause') : t('conversation.play')}
-        className="flex size-9 shrink-0 items-center justify-center rounded-full border border-border-play text-fg-consent transition-colors duration-150"
+        className="ssf-relief-playback flex size-9 shrink-0 items-center justify-center rounded-full border border-border-play text-fg-consent transition-colors duration-150"
       >
         {isAudible ? (
           <Pause data-icon="pause" size={15} strokeWidth={2} />

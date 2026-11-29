@@ -1,4 +1,4 @@
-import type { BandAction } from './recordingBand';
+import type { BandAction } from './recording-band-state';
 import { RecordingBand } from './RecordingBand';
 import type { RecordingBandState } from './useRecordingBand';
 

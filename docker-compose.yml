@@ -63,6 +63,10 @@ services:
       # using translation_queue_wait_seconds and translation_rejected_total.
       - MAX_CONCURRENT_TRANSLATIONS=${MAX_CONCURRENT_TRANSLATIONS:-2}
       - TRANSLATION_QUEUE_WAIT_SECONDS=${TRANSLATION_QUEUE_WAIT_SECONDS:-25.0}
+      # Opt-in laboratory facade; use the same private callback token in both services.
+      - SSF_TEXT_TRANSLATION_ENABLED=${SSF_TEXT_TRANSLATION_ENABLED:-0}
+      - SSF_TEXT_TRANSLATION_INTERNAL_TOKEN=${SSF_TEXT_TRANSLATION_INTERNAL_TOKEN:-}
+      - SSF_TEXT_TRANSLATION_ACTIVITY_URL=http://api_gateway:8000/internal/text-translation/activity
     volumes:
       - ./models:/models
     deploy:
@@ -113,6 +117,8 @@ services:
     volumes:
       # Encrypted archive objects waiting for upload (#615): ciphertext only.
       - archive-spool:/data/archive-spool
+      # Content-free conversation usage survives Redis and gateway restarts.
+      - conversation-usage:/var/lib/ssf-usage
 
       # Starlette spools an upload over 1 MiB into /tmp: RAM only (spec §5.5).
       - type: tmpfs
@@ -136,9 +142,14 @@ services:
     environment:
       - REDIS_URL=redis://redis:6379/0
       - REDIS_NAMESPACE=ssf
+      - SSF_USAGE_DATABASE_PATH=/var/lib/ssf-usage/usage.sqlite3
       - CLIENT_BASE_URL=https://translate.smart-village.solutions
       - SSF_AUDIO_BASE_DIR=/tmp/audio
       - ENABLE_PIPELINE_METADATA=true
+      - SSF_TEXT_TRANSLATION_ENABLED=${SSF_TEXT_TRANSLATION_ENABLED:-0}
+      - SSF_TEXT_TRANSLATION_INTERNAL_TOKEN=${SSF_TEXT_TRANSLATION_INTERNAL_TOKEN:-}
+      - SSF_TEXT_TRANSLATION_API_KEY=${SSF_TEXT_TRANSLATION_API_KEY:-}
+      - SSF_TEXT_TRANSLATION_LANGUAGES=${SSF_TEXT_TRANSLATION_LANGUAGES:-de,en,fr,es,ar,tr}
       # LLM Refinement Configuration
       - LLM_REFINEMENT_ENABLED=${LLM_REFINEMENT_ENABLED:-true}
       # No default here: an explicit default would always win over the
@@ -446,6 +457,7 @@ services:
     build:
       context: .
       dockerfile: services/keycloak/Dockerfile
+      target: kassel
     # The fixed realm is a local-development fixture only. Production realms
     # are provisioned by Studio and are never imported by production Compose.
     command: ["start", "--optimized", "--import-realm"]
@@ -495,6 +507,9 @@ services:
         VITE_WS_BASE_URL: wss://api.dialog.kassel.de
         VITE_KEYCLOAK_URL: https://auth.dialog.kassel.de
         VITE_KEYCLOAK_CLIENT_ID: ssf-frontend
+        VITE_BRAND: kassel
+        VITE_APP_NAME: KasselDIALOG
+        SSF_BRANDING_PROFILE: kassel
     networks:
       - default
     labels:
@@ -639,6 +654,7 @@ volumes:
   ollama-data:
   vllm-models:
   archive-spool:
+  conversation-usage:
   clickhouse-data:
   keycloak-postgres-data:
   ssf-postgres-data:

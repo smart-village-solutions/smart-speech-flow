@@ -1,6 +1,6 @@
 {
   "app": {
-    "name": "KasselDIALOG"
+    "name": "Smart Speech Flow"
   },
   "header": {
     "back": "Indietro",
@@ -41,6 +41,39 @@
     "reconnecting": "Riconnessione in corso…",
     "ended": "Questa conversazione è terminata.",
     "timeoutWarning": "Questa conversazione terminerà alle {{time}}."
+  },
+  "guestGuide": {
+    "begin": "Inizi la conversazione",
+    "interpreter": "Interprete automatico",
+    "welcome": "Buongiorno, sono il suo interprete automatico. Tocchi «Avvia registrazione» e ci dica come possiamo aiutarla.",
+    "audioNotice": "Sentirà un breve messaggio di benvenuto.",
+    "listen": "Ascolta il benvenuto",
+    "stopWelcome": "Interrompi il benvenuto",
+    "welcomePlaying": "Riproduzione del benvenuto…",
+    "welcomeBlocked": "L’audio non si è avviato automaticamente.",
+    "startHint": "Avvii qui la registrazione per usare l’interprete automatico.",
+    "help": "Come funziona",
+    "closeHelp": "Chiudi la guida",
+    "stepStart": "Tocchi «Avvia registrazione».",
+    "stepSpeak": "Parli come al solito.",
+    "stepSend": "Invii il messaggio o attenda la fine del conto alla rovescia.",
+    "translation": "Il suo messaggio verrà tradotto e letto ad alta voce.",
+    "start": "Avvia registrazione",
+    "write": "Scrivi",
+    "activating": "Attivazione del microfono",
+    "permission": "Consenta l’accesso al microfono se il browser lo chiede.",
+    "wait": "Attenda…",
+    "active": "Registrazione in corso",
+    "secondsLeft": "s rimanenti",
+    "stopSend": "Ferma e invia",
+    "discard": "Elimina",
+    "pauseHint": "Ha finito? Tocchi «Ferma e invia».",
+    "countdownLabel": "Secondi all’invio automatico",
+    "countdownLabelSingle": "Secondo all’invio automatico",
+    "countdownAnnouncement": "La registrazione termina tra tre secondi e verrà inviata automaticamente.",
+    "finishSentence": "Se può, finisca la frase.",
+    "sending": "Invio in corso…",
+    "sent": "Inviato"
   },
   "recording": {
     "label": "Registrazione in corso",

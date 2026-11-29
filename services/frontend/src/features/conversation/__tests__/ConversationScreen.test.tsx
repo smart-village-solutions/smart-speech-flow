@@ -75,7 +75,7 @@ describe('ConversationScreen', () => {
   it('starts the customer chat stack below the shared header', async () => {
     renderWithProviders(tree(), { route });
 
-    await screen.findByRole('button', { name: 'Record' });
+    await screen.findByRole('button', { name: 'Start recording' });
 
     expect(document.querySelector('[data-chat-stack=""]')).toHaveStyle({
       top: 'var(--spacing-content-top)',
@@ -87,22 +87,22 @@ describe('ConversationScreen', () => {
 
     renderWithProviders(tree(), { route });
 
-    await screen.findByRole('button', { name: 'Record' });
+    await screen.findByRole('button', { name: 'Start recording' });
 
     expect(socket).not.toHaveBeenCalled();
   });
 
-  it('offers the record and keyboard controls', async () => {
-    renderWithProviders(tree(), { route });
+  it.each(['ssf', 'kassel'] as const)('offers the record and keyboard controls in %s', async (brand) => {
+    renderWithProviders(tree(), { route, brand });
 
-    expect(await screen.findByRole('button', { name: 'Record' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Open keyboard' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Start recording' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Write' })).toBeInTheDocument();
   });
 
   it('opens the composer and disables send until text is typed', async () => {
     renderWithProviders(tree(), { route });
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Open keyboard' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Write' }));
 
     const composer = screen.getByPlaceholderText('Type your message…');
     expect(composer).toBeInTheDocument();
@@ -134,7 +134,7 @@ describe('ConversationScreen', () => {
       },
     });
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Open keyboard' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Write' }));
     await userEvent.type(screen.getByPlaceholderText('Type your message…'), 'hello');
     await userEvent.click(screen.getByRole('button', { name: 'Send text' }));
 
@@ -156,7 +156,7 @@ describe('ConversationScreen', () => {
       },
     });
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Open keyboard' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Write' }));
     await userEvent.type(screen.getByPlaceholderText('Type your message…'), 'hello');
     await userEvent.click(screen.getByRole('button', { name: 'Send text' }));
 
@@ -192,7 +192,7 @@ describe('ConversationScreen', () => {
       },
     });
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Open keyboard' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Write' }));
     await userEvent.type(screen.getByPlaceholderText('Type your message…'), 'hello');
     await userEvent.click(screen.getByRole('button', { name: 'Send text' }));
 
@@ -221,7 +221,7 @@ describe('ConversationScreen', () => {
       },
     });
 
-    await screen.findByRole('button', { name: 'Record' });
+    await screen.findByRole('button', { name: 'Start recording' });
     await wire.receive(peerAudioEvent);
 
     expect(player.played).toEqual([
@@ -278,7 +278,7 @@ describe('ConversationScreen', () => {
       },
     });
 
-    await screen.findByRole('button', { name: 'Record' });
+    await screen.findByRole('button', { name: 'Start recording' });
     await wire.receive({ ...peerAudioEvent, role: 'sender_confirmation' });
 
     expect(player.played).toEqual([]);
@@ -302,7 +302,7 @@ describe('ConversationScreen', () => {
       },
     });
 
-    await screen.findByRole('button', { name: 'Record' });
+    await screen.findByRole('button', { name: 'Start recording' });
     await wire.receive(peerAudioEvent);
     await player.started();
     await wire.receive({
@@ -349,7 +349,7 @@ describe('ConversationScreen', () => {
       }
     );
 
-    await screen.findByRole('button', { name: 'Record' });
+    await screen.findByRole('button', { name: 'Start recording' });
     await wire.receive(peerAudioEvent);
     await player.started();
     expect(player.stop).not.toHaveBeenCalled();
@@ -387,7 +387,7 @@ describe('ConversationScreen', () => {
       },
     });
 
-    await screen.findByRole('button', { name: 'Record' });
+    await screen.findByRole('button', { name: 'Start recording' });
     expect(screen.queryByText('the message that went missing')).not.toBeInTheDocument();
 
     // The heartbeat kill and the reconnect that follows it.
@@ -415,7 +415,7 @@ describe('ConversationScreen', () => {
       },
     });
 
-    await screen.findByRole('button', { name: 'Record' });
+    await screen.findByRole('button', { name: 'Start recording' });
     await wire.status('connected');
 
     expect(getHistory).toHaveBeenCalledTimes(1);
@@ -444,7 +444,7 @@ describe('ConversationScreen', () => {
       },
     });
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Open keyboard' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Write' }));
     await userEvent.type(screen.getByPlaceholderText('Type your message…'), 'hello');
     await userEvent.click(screen.getByRole('button', { name: 'Send text' }));
 
@@ -497,7 +497,7 @@ describe('ConversationScreen', () => {
       services: { createRealtime: () => wire.transport },
     });
 
-    await screen.findByRole('button', { name: 'Record' });
+    await screen.findByRole('button', { name: 'Start recording' });
     await wire.status('connected');
     await wire.receive(peerAudioEvent);
     // The arrival autoplays, so its control may read either way.

@@ -22,6 +22,7 @@ COPY tsconfig.json ./
 COPY tsconfig.node.json ./
 COPY vite.config.ts ./
 COPY security ./security
+COPY branding ./branding
 
 # Vite replaces these values while compiling the static SPA. Runtime
 # environment variables in the Nginx container cannot change the bundle.
@@ -29,7 +30,10 @@ ARG VITE_API_BASE_URL
 ARG VITE_WS_BASE_URL
 ARG VITE_KEYCLOAK_URL
 ARG VITE_KEYCLOAK_CLIENT_ID
-ARG VITE_BRAND=kassel
+ARG VITE_BRAND=ssf
+ARG VITE_APP_NAME="Smart Speech Flow"
+ARG SSF_BRANDING_PROFILE=ssf
+ARG SSF_REQUIRE_LEGAL_LINKS=0
 # report-only unless a deploy enforces it explicitly (#620).
 ARG SSF_CSP_MODE=report-only
 
@@ -56,15 +60,38 @@ RUN VITE_API_BASE_URL="${VITE_API_BASE_URL}" \
     node security/writeSecurityHeaders.ts /app/security-headers.conf
 
 # Build the application
+RUN case "${SSF_BRANDING_PROFILE}" in \
+      ssf) ;; \
+      kassel|local) cp "branding/${SSF_BRANDING_PROFILE}/installation.json" src/app/config/installation.json \
+        && if [ -d "branding/${SSF_BRANDING_PROFILE}/public" ]; then \
+          cp -R "branding/${SSF_BRANDING_PROFILE}/public/." public/; \
+        fi ;; \
+      *) echo >&2 "Unknown SSF_BRANDING_PROFILE"; exit 1 ;; \
+    esac
 RUN VITE_API_BASE_URL="${VITE_API_BASE_URL}" \
     VITE_WS_BASE_URL="${VITE_WS_BASE_URL}" \
     VITE_KEYCLOAK_URL="${VITE_KEYCLOAK_URL}" \
     VITE_KEYCLOAK_CLIENT_ID="${VITE_KEYCLOAK_CLIENT_ID}" \
     VITE_BRAND="${VITE_BRAND}" \
+    VITE_APP_NAME="${VITE_APP_NAME}" \
+    SSF_REQUIRE_LEGAL_LINKS="${SSF_REQUIRE_LEGAL_LINKS}" \
     npm run build
 
 # Stage 2: Serve with non-root Nginx
 FROM nginxinc/nginx-unprivileged:alpine
+
+ARG VITE_API_BASE_URL
+ARG VITE_WS_BASE_URL
+ARG VITE_KEYCLOAK_URL
+ARG VITE_APP_NAME
+ARG SSF_BRANDING_PROFILE
+ARG SSF_REQUIRE_LEGAL_LINKS
+LABEL com.smartvillage.ssf.api-origin="${VITE_API_BASE_URL}" \
+      com.smartvillage.ssf.websocket-origin="${VITE_WS_BASE_URL}" \
+      com.smartvillage.ssf.auth-origin="${VITE_KEYCLOAK_URL}" \
+      com.smartvillage.ssf.display-name="${VITE_APP_NAME}" \
+      com.smartvillage.ssf.branding-profile="${SSF_BRANDING_PROFILE}" \
+      com.smartvillage.ssf.required-legal-links="${SSF_REQUIRE_LEGAL_LINKS}"
 
 # Copy custom nginx configuration
 COPY nginx.conf /etc/nginx/conf.d/default.conf

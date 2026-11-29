@@ -1,4 +1,4 @@
-"""The Keycloak login theme must take brand colours from the frontend tokens (#346)."""
+"""The shared login layout uses the active brand palette."""
 
 import re
 from pathlib import Path
@@ -6,6 +6,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 THEME = ROOT / "services" / "keycloak" / "theme" / "login"
 LOGIN_CSS = THEME / "resources" / "css" / "login.css"
+SHARED_CSS = ROOT / "services" / "keycloak" / "login-relief.css"
+BRAND_TOKENS = ROOT / "services" / "frontend" / "src" / "ui" / "styles" / "brand.css"
 TOKENS = ROOT / "services" / "frontend" / "src" / "ui" / "styles" / "theme.css"
 DOCKERFILE = ROOT / "services" / "keycloak" / "Dockerfile"
 
@@ -17,8 +19,6 @@ def _root_tokens() -> set[str]:
 
 
 COLOUR = re.compile(r"#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?)\(|\b(?:white|black)\b")
-# theme.css has no shadow tokens, so the two box shadows keep their literal colour.
-LITERAL_COLOUR_PROPERTIES = {"box-shadow"}
 
 
 def _without_comments(css: str) -> str:
@@ -31,23 +31,33 @@ def _declarations(css: str) -> list[tuple[str, str]]:
     return re.findall(pattern, _without_comments(css))
 
 
-def test_login_css_states_no_colour_of_its_own() -> None:
+def test_shared_login_css_states_no_colour_of_its_own() -> None:
     literal = [
         f"{name}: {value}"
-        for name, value in _declarations(LOGIN_CSS.read_text())
-        if name not in LITERAL_COLOUR_PROPERTIES and COLOUR.search(value)
+        for name, value in _declarations(SHARED_CSS.read_text())
+        if COLOUR.search(value)
     ]
 
     assert literal == []
 
 
-def test_every_token_login_css_uses_exists_in_theme_css() -> None:
-    stylesheet = LOGIN_CSS.read_text()
+def test_every_token_login_css_uses_is_defined() -> None:
+    stylesheet = SHARED_CSS.read_text() + LOGIN_CSS.read_text()
     used = set(re.findall(r"var\((--[a-z0-9-]+)\)", stylesheet))
     own = set(re.findall(r"(--[a-z0-9-]+):", stylesheet))
 
     assert used - own <= _root_tokens()
-    assert {"--surface-page", "--fg-strong", "--surface-card"} <= used
+    assert {"--login-page", "--login-text", "--login-card"} <= used
+
+
+def test_kassel_login_uses_the_frontend_primary_colours() -> None:
+    block = re.search(r"html\[data-brand='kassel'\]\s*\{([^{}]*)\}", BRAND_TOKENS.read_text())
+    assert block
+    frontend = dict(re.findall(r"(--[a-z-]+):\s*(#[0-9a-f]+);", block.group(1)))
+    login = LOGIN_CSS.read_text()
+
+    assert f"--login-accent: {frontend['--ac']};" in login
+    assert f"--login-accent-text: {frontend['--ac-on']};" in login
 
 
 def test_the_image_ships_theme_css_before_login_css() -> None:
@@ -55,7 +65,9 @@ def test_the_image_ships_theme_css_before_login_css() -> None:
         "COPY services/frontend/src/ui/styles/theme.css "
         "/opt/keycloak/themes/kasseldialog/login/resources/css/theme.css"
     ) in DOCKERFILE.read_text()
-    assert "styles=css/theme.css css/login.css" in (THEME / "theme.properties").read_text()
+    assert "styles=css/styles.css css/theme.css css/login-relief.css css/login.css" in (
+        THEME / "theme.properties"
+    ).read_text()
 
 
 def test_theme_css_holds_only_custom_properties_the_login_page_can_load() -> None:

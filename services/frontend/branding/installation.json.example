@@ -1,0 +1,11 @@
+{
+  "logo": null,
+  "icon": "/ssf-icon.svg",
+  "touchIcon": null,
+  "footerLogos": [],
+  "legal": {
+    "imprintUrl": "https://www.example.test/imprint",
+    "privacyPolicyUrl": "https://www.example.test/privacy",
+    "accessibilityStatementUrl": null
+  }
+}
