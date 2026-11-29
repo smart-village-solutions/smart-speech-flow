@@ -73,29 +73,13 @@ export function TaskWorkspace({
   const [start] = useState(() => restore(owner === 'null' ? null : resume.take(), owner));
   const [target, setTarget] = useState<TaskTarget | null>(start.target);
   const [account, setAccount] = useState(start.account);
-  const [tab, setTab] = useState<TaskTab>(start.tab);
   const [conversations, setConversations] = useState(start.conversations);
-  const [reviews, setReviews] = useState(start.reviews);
-  const canReview = useSyncExternalStore(subscribeToKeycloakAuthorization, () =>
-    hasPermission(REVIEW_PERMISSION)
+  const { tab, reviews, canReview, allowed, setTab, setReviews } = useReviewWorkspace(
+    start,
+    target,
+    setTarget
   );
-  const reviewTarget = target?.kind === 'review' || target?.kind === 'result';
-  const [previousPermission, setPreviousPermission] = useState<boolean | null>(null);
-  if (previousPermission !== canReview) {
-    setPreviousPermission(canReview);
-    if (!canReview) {
-      setTab('conversations');
-      setReviews(initialFilters);
-      if (reviewTarget) setTarget(null);
-    }
-  }
-  useEffect(() => {
-    if (canReview) return;
-    client.removeQueries({ queryKey: ['reviews'] });
-    client.removeQueries({ queryKey: ['dashboard', 'access', 'review'] });
-  }, [canReview, client]);
   const showReviews = canReview && tab === 'reviews';
-  const allowed = reviewTarget && !canReview ? null : target;
   const back = () => {
     setTarget(null);
     setAccount(false);
@@ -141,6 +125,36 @@ export function TaskWorkspace({
       </AdminDashboardScreen>
     </TaskWorkspaceScreen>
   );
+}
+
+function useReviewWorkspace(
+  start: ReturnType<typeof restore>,
+  target: TaskTarget | null,
+  setTarget: (target: TaskTarget | null) => void
+) {
+  const client = useQueryClient();
+  const [tab, setTab] = useState<TaskTab>(start.tab);
+  const [reviews, setReviews] = useState(start.reviews);
+  const canReview = useSyncExternalStore(subscribeToKeycloakAuthorization, () =>
+    hasPermission(REVIEW_PERMISSION)
+  );
+  const reviewTarget = target?.kind === 'review' || target?.kind === 'result';
+  const [previousPermission, setPreviousPermission] = useState<boolean | null>(null);
+  if (previousPermission !== canReview) {
+    setPreviousPermission(canReview);
+    if (!canReview) {
+      setTab('conversations');
+      setReviews(initialFilters);
+      if (reviewTarget) setTarget(null);
+    }
+  }
+  useEffect(() => {
+    if (canReview) return;
+    client.removeQueries({ queryKey: ['reviews'] });
+    client.removeQueries({ queryKey: ['dashboard', 'access', 'review'] });
+  }, [canReview, client]);
+  const allowed = reviewTarget && !canReview ? null : target;
+  return { tab, reviews, canReview, allowed, setTab, setReviews };
 }
 
 type TaskTab = 'conversations' | 'reviews';

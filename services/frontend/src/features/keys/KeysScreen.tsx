@@ -49,28 +49,17 @@ function KeysContent({
 }: Readonly<{ fileEnabled: boolean; requestedVersion?: number; onUnlocked?: () => void }>) {
   const { t } = useTranslation();
   const owner = getAdminIdentity();
-  const { keyVault } = useServices();
-  const [backup, setBackup] = useState<string | null>(null);
-  const offerBackup = (passphrase: string) => {
-    if (fileEnabled) setBackup(passphrase);
-  };
-  useEffect(() => keyVault.subscribe(() => setBackup(null)), [keyVault]);
-  const { inventory, selected, binding, ownKey, setChosen } = useSelectedKey(owner, requestedVersion);
-  useVaultRevision();
-  const unlocked = owner && binding ? keyVault.version(owner, binding.version) : null;
-  if (
-    owner === null ||
-    inventory.isError ||
-    ownKey.isError ||
-    (selected && !binding && !inventory.isPending)
-  ) {
+  const { inventory, selected, ownKey, setChosen, active, unlocked, isUnavailable, isPending } =
+    useSelectedKey(owner, requestedVersion);
+  const { backup, offerBackup, dismissBackup } = usePassphraseBackup(fileEnabled);
+  if (owner === null || isUnavailable) {
     return (
       <p role="alert" className="text-note text-fg-status-alert">
         {t('admin.keys.unavailable')}
       </p>
     );
   }
-  if (inventory.isPending || (binding && ownKey.isPending)) return null;
+  if (isPending || !inventory.data) return null;
   return (
     <>
       <KeyVersionPicker
@@ -79,7 +68,7 @@ function KeysContent({
         disabled={requestedVersion !== undefined}
         onChange={(version) => {
           setChosen(version);
-          setBackup(null);
+          dismissBackup();
         }}
       />
       <KeyActions
@@ -92,17 +81,15 @@ function KeysContent({
           offerBackup(value);
           onUnlocked?.();
         }}
-        active={binding?.state === 'active'}
+        active={active}
       />
-      {fileEnabled && backup !== null && (
-        <PassphraseBackup passphrase={backup} onClose={() => setBackup(null)} />
-      )}
+      {backup !== null && <PassphraseBackup passphrase={backup} onClose={dismissBackup} />}
     </>
   );
 }
 
 function useSelectedKey(owner: KeyOwner | null, requestedVersion: number | undefined) {
-  const { recordingKeys } = useServices();
+  const { keyVault, recordingKeys } = useServices();
   const inventory = useKeyInventory(owner);
   const [chosen, setChosen] = useState<number>();
   const selected = requestedVersion ?? chosen ?? inventory.data?.activeVersion;
@@ -117,7 +104,28 @@ function useSelectedKey(owner: KeyOwner | null, requestedVersion: number | undef
     staleTime: 0,
     refetchOnWindowFocus: false,
   });
-  return { inventory, selected, binding, ownKey, setChosen };
+  useVaultRevision();
+  return {
+    inventory,
+    selected,
+    ownKey,
+    setChosen,
+    active: binding?.state === 'active',
+    unlocked: owner && binding ? keyVault.version(owner, binding.version) : null,
+    isUnavailable: inventory.isError || ownKey.isError || Boolean(selected && !binding && !inventory.isPending),
+    isPending: inventory.isPending || Boolean(binding && ownKey.isPending),
+  };
+}
+
+function usePassphraseBackup(fileEnabled: boolean) {
+  const { keyVault } = useServices();
+  const [backup, setBackup] = useState<string | null>(null);
+  const dismissBackup = () => setBackup(null);
+  useEffect(() => keyVault.subscribe(() => setBackup(null)), [keyVault]);
+  const offerBackup = (passphrase: string) => {
+    if (fileEnabled) setBackup(passphrase);
+  };
+  return { backup, offerBackup, dismissBackup };
 }
 
 function KeyVersionPicker({

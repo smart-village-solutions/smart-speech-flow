@@ -1,9 +1,9 @@
 import { PreferredKeyVersions } from '@/features/archive/preferredKeyVersions';
 import { UnlockSigningVersion } from './unlockSigningVersion';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import type { KeyOwner } from '@/core/crypto/archive-crypto.port';
+import type { KeyOwner, UnlockedKeys } from '@/core/crypto/archive-crypto.port';
 import { getAdminIdentity } from '@/app/auth/keycloak';
 import { useServices } from '@/app/providers/services';
 import type { KeyInventory } from '@/domain/recording/keyVersions';
@@ -308,14 +308,53 @@ export function ProtectedDetail({
       onChange={setPreferredVersion}
     />
   );
-  if (!hasRequiredKeys(needs, usableKeys))
+  return (
+    <ProtectedTaskContent
+      nav={nav}
+      target={target}
+      choice={choice}
+      hasRequiredKeys={hasRequiredKeys(needs, usableKeys)}
+      missing={signingVersion ?? lockedVersion}
+      unlocked={unlockedKey(needs.versions[0])}
+      preferences={needs.preferences}
+      employeeSub={needs.employeeSub}
+      setSigningVersion={setSigningVersion}
+      onDone={onDone}
+    />
+  );
+}
+
+function ProtectedTaskContent({
+  nav,
+  target,
+  choice,
+  hasRequiredKeys,
+  missing,
+  unlocked,
+  preferences,
+  employeeSub,
+  setSigningVersion,
+  onDone,
+}: Readonly<{
+  nav: StaffNav;
+  target: TaskTarget;
+  choice: ReactNode;
+  hasRequiredKeys: boolean;
+  missing?: number;
+  unlocked: UnlockedKeys | null;
+  preferences?: number[];
+  employeeSub: string;
+  setSigningVersion: (version: number | undefined) => void;
+  onDone: () => void;
+}>) {
+  const { t } = useTranslation();
+  if (!hasRequiredKeys)
     return (
       <StaffViewShell {...nav}>
         {choice}
         <p role="alert">{t('admin.tasks.contact')}</p>
       </StaffViewShell>
     );
-  const missing = signingVersion ?? lockedVersion;
   if (missing)
     return (
       <KeysScreen
@@ -326,19 +365,18 @@ export function ProtectedDetail({
         {choice}
       </KeysScreen>
     );
-  const unlocked = unlockedKey(needs.versions[0]);
   if (!unlocked) return null;
   return (
     <StaffViewShell {...nav}>
       {target.kind === 'review' ? (
         <ReviewScreen verificationId={target.id} unlocked={unlocked} onDone={onDone} />
       ) : (
-        <PreferredKeyVersions.Provider value={needs.preferences}>
+        <PreferredKeyVersions.Provider value={preferences}>
           {choice}
           <UnlockSigningVersion.Provider value={setSigningVersion}>
             <ConversationViewer
               conversationId={target.id}
-              employeeSub={needs.employeeSub}
+              employeeSub={employeeSub}
               unlocked={unlocked}
             />
           </UnlockSigningVersion.Provider>
