@@ -12,7 +12,7 @@ services:
     - --entrypoints.web.address=:80
     - --entrypoints.websecure.address=:443
     - --certificatesresolvers.le.acme.tlschallenge=true
-    - --certificatesresolvers.le.acme.email=admin@smart-village.solutions
+    - --certificatesresolvers.le.acme.email=${SSF_ACME_EMAIL:?required}
     - --certificatesresolvers.le.acme.storage=/letsencrypt/acme.json
     environment:
     - DOCKER_API_VERSION=1.41
@@ -85,7 +85,7 @@ services:
     ulimits:
       core: 0
     ports:
-    - 8000:8000
+    - 127.0.0.1:8000:8000
     deploy:
       resources:
         limits:
@@ -122,7 +122,8 @@ services:
     - REDIS_URL=redis://redis:6379/0
     - REDIS_NAMESPACE=ssf
     - SSF_USAGE_DATABASE_PATH=/var/lib/ssf-usage/usage.sqlite3
-    - CLIENT_BASE_URL=https://dialog.kassel.de
+    - CLIENT_BASE_URL=https://${SSF_FRONTEND_HOST:?required}
+    - SSF_DISPLAY_NAME=${SSF_DISPLAY_NAME:-Smart Speech Flow}
     - SSF_AUDIO_BASE_DIR=/tmp/audio
     - ENABLE_PIPELINE_METADATA=true
     - SSF_TEXT_TRANSLATION_ENABLED=${SSF_TEXT_TRANSLATION_ENABLED:-0}
@@ -165,10 +166,10 @@ services:
     - MESSAGE_RATE_WINDOW_SECONDS=${MESSAGE_RATE_WINDOW_SECONDS:-10}
     - ENVIRONMENT=${ENVIRONMENT:-production}
     - DEVELOPMENT_CORS_ORIGINS=${DEVELOPMENT_CORS_ORIGINS:-http://localhost:5173,http://localhost:5174}
-    - KEYCLOAK_BASE_URL=${KEYCLOAK_BASE_URL:-https://auth.dialog.kassel.de}
+    - KEYCLOAK_BASE_URL=https://${SSF_AUTH_HOST:?required}
     - KEYCLOAK_AUDIENCE=${KEYCLOAK_AUDIENCE:-ssf-frontend}
     - KEYCLOAK_REQUIRED_ROLE=${KEYCLOAK_REQUIRED_ROLE:-ssf-user}
-    - STUDIO_RUNTIME_CONFIGURATION_BASE_URL=${STUDIO_RUNTIME_CONFIGURATION_BASE_URL:-https://studio.dialog.kassel.de}
+    - STUDIO_RUNTIME_CONFIGURATION_BASE_URL=${STUDIO_RUNTIME_CONFIGURATION_BASE_URL:-https://${SSF_STUDIO_HOST:?required}}
     - STUDIO_RUNTIME_TOKEN_URL=${STUDIO_RUNTIME_TOKEN_URL:?required}
     - STUDIO_RUNTIME_CLIENT_ID=${STUDIO_RUNTIME_CLIENT_ID:-ssf-runtime}
     - STUDIO_RUNTIME_AUDIENCE=${STUDIO_RUNTIME_AUDIENCE:-sva-studio-ssf-runtime}
@@ -244,7 +245,7 @@ services:
         condition: service_started
     labels:
     - traefik.enable=true
-    - traefik.http.routers.api_gateway.rule=Host(`ssf.smart-village.solutions`) || Host(`api.dialog.kassel.de`)
+    - traefik.http.routers.api_gateway.rule=Host(`${SSF_API_HOST:?required}`)
     - traefik.http.routers.api_gateway.entrypoints=websecure
     - traefik.http.routers.api_gateway.tls.certresolver=le
     - traefik.http.services.api_gateway.loadbalancer.server.port=8000
@@ -440,7 +441,7 @@ services:
       start_period: 20s
     pull_policy: never
   keycloak:
-    image: ssf-keycloak:prod-2681-5ebdcb0
+    image: ${SSF_KEYCLOAK_IMAGE:?required}
     command:
     - start
     - --optimized
@@ -455,7 +456,7 @@ services:
       KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?required}
       KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_BOOTSTRAP_ADMIN_USERNAME:?required}
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_BOOTSTRAP_ADMIN_PASSWORD:?required}
-      KC_HOSTNAME: https://auth.dialog.kassel.de
+      KC_HOSTNAME: https://${SSF_AUTH_HOST:?required}
       KC_PROXY_HEADERS: xforwarded
       KC_HTTP_ENABLED: 'true'
       KC_HEALTH_ENABLED: 'true'
@@ -473,7 +474,7 @@ services:
       start_period: 60s
     labels:
     - traefik.enable=true
-    - traefik.http.routers.keycloak.rule=Host(`auth.dialog.kassel.de`)
+    - traefik.http.routers.keycloak.rule=Host(`${SSF_AUTH_HOST:?required}`)
     - traefik.http.routers.keycloak.entrypoints=websecure
     - traefik.http.routers.keycloak.tls.certresolver=le
     - traefik.http.services.keycloak.loadbalancer.server.port=8080
@@ -483,13 +484,12 @@ services:
     - default
     labels:
     - traefik.enable=true
-    - traefik.http.routers.frontend.rule=Host(`dialog.kassel.de`)
+    - traefik.http.routers.frontend.rule=Host(`${SSF_FRONTEND_HOST:?required}`)
     - traefik.http.routers.frontend.entrypoints=websecure
     - traefik.http.routers.frontend.tls.certresolver=le
     - traefik.http.services.frontend.loadbalancer.server.port=8080
-    - traefik.docker.network=ssf-backend_default
     restart: unless-stopped
-    image: ssf-backend-frontend:prod-dashboard-ui-89f2c909
+    image: ${SSF_FRONTEND_IMAGE:?required}
     pull_policy: never
   prometheus:
     image: prom/prometheus@sha256:63805ebb8d2b3920190daf1cb14a60871b16fd38bed42b857a3182bc621f4996
@@ -499,18 +499,6 @@ services:
     - prometheus-data:/prometheus
     expose:
     - '9090'
-    labels:
-    - traefik.enable=true
-    - traefik.http.routers.prometheus.rule=Host(`prometheus-ssf.smart-village.solutions`)
-    - traefik.http.routers.prometheus.entrypoints=websecure
-    - traefik.http.routers.prometheus.tls=true
-    - traefik.http.routers.prometheus.tls.certresolver=le
-    - traefik.http.routers.prometheus.service=prometheus
-    - traefik.http.services.prometheus.loadbalancer.server.port=9090
-    - traefik.http.routers.prometheus-http.rule=Host(`prometheus-ssf.smart-village.solutions`)
-    - traefik.http.routers.prometheus-http.entrypoints=web
-    - traefik.http.routers.prometheus-http.middlewares=redirect-to-https
-    - traefik.http.middlewares.redirect-to-https.redirectscheme.scheme=https
     restart: unless-stopped
     pull_policy: never
   grafana:
@@ -531,18 +519,6 @@ services:
     - ../../monitoring/grafana:/var/lib/grafana
     - ../../monitoring/grafana-provisioning:/etc/grafana/provisioning:ro
     - ../../monitoring/grafana-dashboards:/var/lib/grafana/dashboards
-    labels:
-    - traefik.enable=true
-    - traefik.http.routers.grafana.rule=Host(`grafana-ssf.smart-village.solutions`)
-    - traefik.http.routers.grafana.entrypoints=websecure
-    - traefik.http.routers.grafana.tls=true
-    - traefik.http.routers.grafana.tls.certresolver=le
-    - traefik.http.routers.grafana.service=grafana
-    - traefik.http.services.grafana.loadbalancer.server.port=3000
-    - traefik.http.routers.grafana-http.rule=Host(`grafana-ssf.smart-village.solutions`)
-    - traefik.http.routers.grafana-http.entrypoints=web
-    - traefik.http.routers.grafana-http.middlewares=redirect-to-https
-    - traefik.http.middlewares.redirect-to-https.redirectscheme.scheme=https
     pull_policy: never
   dcgm_exporter:
     image: nvidia/dcgm-exporter@sha256:a1d913783fd185d78ed8b725334f75adc86eb594afe82961a73aa63c5d0ef423

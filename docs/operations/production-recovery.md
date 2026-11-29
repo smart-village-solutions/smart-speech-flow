@@ -1,8 +1,10 @@
 # Production recovery and backup runbook
 
 The production workload is defined only by
-`deploy/production/docker-compose.production.yml`. It uses the image references
-recorded in `deploy/production/known-good-images.lock`; do not use the root
+`deploy/production/docker-compose.production.yml`. It uses pinned backend
+image references and the frontend image selected by the
+[production installation configuration](runbooks/production-installation-configuration.md).
+The Kassel reference images are recorded in `deploy/production/known-good-images.lock`; do not use the root
 `docker-compose.yml` for recovery because it can contain unreleased upgrades.
 
 ## Install the recovery services
@@ -81,16 +83,14 @@ of the host or its storage.
 Before activating a new canonical definition, run:
 
 ```bash
-docker compose --env-file .env -f deploy/production/docker-compose.production.yml config --quiet
+./scripts/deploy-production.sh --check
 ./scripts/production-health-check.sh --timeout-seconds 300
 ```
 
 Make a verified backup first. Apply the reviewed canonical definition with:
 
 ```bash
-docker compose --project-name ssf-backend --env-file .env \
-  -f deploy/production/docker-compose.production.yml \
-  up --detach --no-build --pull never
+./scripts/deploy-production.sh --apply
 sudo systemctl restart ssf-production.service
 ```
 
