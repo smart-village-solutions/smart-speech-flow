@@ -49,26 +49,13 @@ function KeysContent({
 }: Readonly<{ fileEnabled: boolean; requestedVersion?: number; onUnlocked?: () => void }>) {
   const { t } = useTranslation();
   const owner = getAdminIdentity();
-  const { keyVault, recordingKeys } = useServices();
+  const { keyVault } = useServices();
   const [backup, setBackup] = useState<string | null>(null);
   const offerBackup = (passphrase: string) => {
     if (fileEnabled) setBackup(passphrase);
   };
   useEffect(() => keyVault.subscribe(() => setBackup(null)), [keyVault]);
-  const inventory = useKeyInventory(owner);
-  const [chosen, setChosen] = useState<number>();
-  const selected = requestedVersion ?? chosen ?? inventory.data?.activeVersion;
-  const binding = inventory.data?.versions.find(
-    (k) => k.version === selected && (k.state === 'active' || k.state === 'superseded')
-  );
-  const ownKey = useQuery({
-    queryKey: ['recording', 'versionBlob', owner?.tenantId, owner?.userSub, binding?.version],
-    queryFn: () => recordingKeys.version(binding!.version),
-    enabled: !!binding,
-    gcTime: 0,
-    staleTime: 0,
-    refetchOnWindowFocus: false,
-  });
+  const { inventory, selected, binding, ownKey, setChosen } = useSelectedKey(owner, requestedVersion);
   useVaultRevision();
   const unlocked = owner && binding ? keyVault.version(owner, binding.version) : null;
   if (
@@ -112,6 +99,25 @@ function KeysContent({
       )}
     </>
   );
+}
+
+function useSelectedKey(owner: KeyOwner | null, requestedVersion: number | undefined) {
+  const { recordingKeys } = useServices();
+  const inventory = useKeyInventory(owner);
+  const [chosen, setChosen] = useState<number>();
+  const selected = requestedVersion ?? chosen ?? inventory.data?.activeVersion;
+  const binding = inventory.data?.versions.find(
+    (k) => k.version === selected && (k.state === 'active' || k.state === 'superseded')
+  );
+  const ownKey = useQuery({
+    queryKey: ['recording', 'versionBlob', owner?.tenantId, owner?.userSub, binding?.version],
+    queryFn: () => recordingKeys.version(binding!.version),
+    enabled: !!binding,
+    gcTime: 0,
+    staleTime: 0,
+    refetchOnWindowFocus: false,
+  });
+  return { inventory, selected, binding, ownKey, setChosen };
 }
 
 function KeyVersionPicker({

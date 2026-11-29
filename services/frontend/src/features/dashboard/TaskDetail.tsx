@@ -3,6 +3,7 @@ import { UnlockSigningVersion } from './unlockSigningVersion';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import type { KeyOwner } from '@/core/crypto/archive-crypto.port';
 import { getAdminIdentity } from '@/app/auth/keycloak';
 import { useServices } from '@/app/providers/services';
 import type { KeyInventory } from '@/domain/recording/keyVersions';
@@ -178,34 +179,23 @@ function hasRequiredKeys(
   );
 }
 
-export function ProtectedDetail({
+function useProtectedTaskAccess({
   target,
-  onDone,
-  ...nav
-}: Readonly<{ target: TaskTarget; onDone: () => void } & StaffNav>) {
-  const { archive, reviews, keyVault } = useServices();
-  const { t } = useTranslation();
-  const owner = getAdminIdentity();
-  const inventory = useKeyInventory(owner);
-  useVaultRevision();
-  const [preferredVersion, setPreferredVersion] = useState<number>();
-  const [advertised, setAdvertised] = useState<number[]>([]);
-  const [signingVersion, setSigningVersion] = useState<number>();
-  const usableKeys = (inventory.data?.versions ?? []).filter(
-    (k) => k.state === 'active' || k.state === 'superseded'
-  );
-  const usableVersions = new Set(usableKeys.map((k) => k.version));
-  // A successful unlock must revalidate the chosen envelopes before mounting the viewer.
-  const heldVersions = owner
-    ? usableKeys.filter((k) => keyVault.version(owner, k.version)).map((k) => k.version)
-    : [];
-  const preferences = preferredArchiveVersions(
-    preferredVersion,
-    usableVersions,
-    advertised,
-    heldVersions
-  );
-  const access = useQuery({
+  owner,
+  preferences,
+  heldVersions,
+  vaultGeneration,
+  enabled,
+}: Readonly<{
+  target: TaskTarget;
+  owner: KeyOwner | null;
+  preferences: number[] | undefined;
+  heldVersions: number[];
+  vaultGeneration: number;
+  enabled: boolean;
+}>) {
+  const { archive, reviews } = useServices();
+  return useQuery({
     queryKey: [
       'dashboard',
       'access',
@@ -213,9 +203,9 @@ export function ProtectedDetail({
       target.id,
       preferences,
       heldVersions,
-      keyVault.generation(),
+      vaultGeneration,
     ],
-    enabled: !!owner && !!inventory.data,
+    enabled,
     gcTime: 0,
     staleTime: 0,
     queryFn: async () => {
@@ -246,6 +236,43 @@ export function ProtectedDetail({
         fingerprint: null,
       };
     },
+  });
+}
+
+export function ProtectedDetail({
+  target,
+  onDone,
+  ...nav
+}: Readonly<{ target: TaskTarget; onDone: () => void } & StaffNav>) {
+  const { keyVault } = useServices();
+  const { t } = useTranslation();
+  const owner = getAdminIdentity();
+  const inventory = useKeyInventory(owner);
+  useVaultRevision();
+  const [preferredVersion, setPreferredVersion] = useState<number>();
+  const [advertised, setAdvertised] = useState<number[]>([]);
+  const [signingVersion, setSigningVersion] = useState<number>();
+  const usableKeys = (inventory.data?.versions ?? []).filter(
+    (k) => k.state === 'active' || k.state === 'superseded'
+  );
+  const usableVersions = new Set(usableKeys.map((k) => k.version));
+  // A successful unlock must revalidate the chosen envelopes before mounting the viewer.
+  const heldVersions = owner
+    ? usableKeys.filter((k) => keyVault.version(owner, k.version)).map((k) => k.version)
+    : [];
+  const preferences = preferredArchiveVersions(
+    preferredVersion,
+    usableVersions,
+    advertised,
+    heldVersions
+  );
+  const access = useProtectedTaskAccess({
+    target,
+    owner,
+    preferences,
+    heldVersions,
+    vaultGeneration: keyVault.generation(),
+    enabled: !!owner && !!inventory.data,
   });
   const needs = access.data;
   if (!owner || inventory.isError || access.isError)

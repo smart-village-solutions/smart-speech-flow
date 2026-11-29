@@ -68,13 +68,12 @@ export function TaskWorkspace({
   onLocationChange?: (location: string) => void;
 }>) {
   const { resume } = useServices();
-  const { t } = useTranslation();
   const client = useQueryClient();
   const owner = JSON.stringify(getAdminIdentity());
   const [start] = useState(() => restore(owner === 'null' ? null : resume.take(), owner));
   const [target, setTarget] = useState<TaskTarget | null>(start.target);
   const [account, setAccount] = useState(start.account);
-  const [tab, setTab] = useState<'reviews' | 'conversations'>(start.tab);
+  const [tab, setTab] = useState<TaskTab>(start.tab);
   const [conversations, setConversations] = useState(start.conversations);
   const [reviews, setReviews] = useState(start.reviews);
   const canReview = useSyncExternalStore(subscribeToKeycloakAuthorization, () =>
@@ -132,22 +131,7 @@ export function TaskWorkspace({
         {...nav}
         onEnterSession={(id) => setTarget({ kind: 'session', id })}
         conversationView={!showReviews}
-        navigation={
-          canReview && (
-            <nav aria-label={t('admin.tasks.views')} className="flex flex-wrap gap-2">
-              {(['conversations', 'reviews'] as const).map((key) => (
-                <button
-                  key={key}
-                  className={actionStyle}
-                  aria-pressed={tab === key}
-                  onClick={() => setTab(key)}
-                >
-                  {t(`admin.tasks.${key}`)}
-                </button>
-              ))}
-            </nav>
-          )
-        }
+        navigation={canReview && <TaskTabs tab={tab} onChange={setTab} />}
       >
         {showReviews ? (
           <ReviewTable filters={reviews} onChange={setReviews} open={setTarget} />
@@ -156,6 +140,29 @@ export function TaskWorkspace({
         )}
       </AdminDashboardScreen>
     </TaskWorkspaceScreen>
+  );
+}
+
+type TaskTab = 'conversations' | 'reviews';
+
+function TaskTabs({
+  tab,
+  onChange,
+}: Readonly<{ tab: TaskTab; onChange: (tab: TaskTab) => void }>) {
+  const { t } = useTranslation();
+  return (
+    <nav aria-label={t('admin.tasks.views')} className="flex flex-wrap gap-2">
+      {(['conversations', 'reviews'] as const).map((key) => (
+        <button
+          key={key}
+          className={actionStyle}
+          aria-pressed={tab === key}
+          onClick={() => onChange(key)}
+        >
+          {t(`admin.tasks.${key}`)}
+        </button>
+      ))}
+    </nav>
   );
 }
 
