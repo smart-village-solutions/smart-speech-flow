@@ -219,6 +219,23 @@ html[data-brand='kassel'] .ssf-relief-text-send:disabled {
   scale: 1;
 }
 
+/* A visible accent-coloured edge gives the main dashboard action depth even
+   on light surfaces where the outer highlight blends into the background. */
+:where(html[data-brand]) .ssf-relief-action.ssf-relief-action-raised:enabled {
+  box-shadow:
+    inset 0 2px 2px #fff6,
+    inset 0 -2px 3px #0003,
+    0 6px 0 -2px color-mix(in srgb, var(--ac), #000 30%),
+    -4px -4px 8px var(--relief-light),
+    4px 8px 12px var(--relief-shadow);
+}
+
+:where(html[data-brand]) .ssf-relief-action.ssf-relief-action-raised:enabled:active {
+  box-shadow:
+    inset 0 4px 7px #0006,
+    inset 0 -2px 4px #fff5;
+}
+
 :where(html[data-brand]) .ssf-relief-language {
   box-shadow: var(--relief-quiet-shadow);
   transition-property: box-shadow, background-color, color;
