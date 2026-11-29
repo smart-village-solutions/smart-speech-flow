@@ -1,17 +1,18 @@
-import { useState } from 'react';
+import { UnlockSigningVersion } from '@/features/dashboard/unlockSigningVersion';
+import { useContext, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { getAdminIdentity, hasFreshStepUp } from '@/app/auth/keycloak';
+import { getAdminIdentity } from '@/app/auth/keycloak';
 import { useServices } from '@/app/providers/services';
 import type { UnlockedKeys } from '@/core/crypto/archive-crypto.port';
 import { equalBytes } from '@/core/crypto/bytes';
 import { displayFingerprint, fingerprint } from '@/core/crypto/transcript';
-import { AppError, knownServerCode } from '@/core/http/AppError';
+import { knownServerCode } from '@/core/http/AppError';
 import type { ReviewerCandidate } from '@/domain/archive/archive.types';
-import { useOwnKey } from '@/features/keys/useKeys';
+import { useKeyInventory } from '@/features/keys/useKeyInventory';
 import type { Opened } from './openConversation';
 
 type Ready = Extract<Opened, { status: 'ready' }>;
-type RequestStage = 'stepUp' | 'pick' | 'confirm';
+type RequestStage = 'pick' | 'confirm';
 
 const KNOWN = new Set([
   'NOT_A_REVIEWER',
@@ -24,10 +25,9 @@ const KNOWN = new Set([
   'DIRECTORY_UNAVAILABLE',
 ]);
 
-function requestError(mismatch: boolean, stage: RequestStage, error: unknown): string | null {
+function requestError(mismatch: boolean, error: unknown): string | null {
   if (mismatch) return 'FINGERPRINT_MISMATCH';
-  // The step-up prompt says it all; a FAILED line beside it would only confuse.
-  if (stage === 'stepUp' || error === null) return null;
+  if (error === null) return null;
   return knownServerCode(error, KNOWN, 'FAILED');
 }
 
@@ -51,10 +51,11 @@ export function useRequestVerification(
   unlocked: UnlockedKeys,
   onAssigned: () => void
 ) {
-  const { archive, archiveCrypto } = useServices();
-  const ownKey = useOwnKey();
+  const { keyVault, archive, archiveCrypto } = useServices();
+  const inventory = useKeyInventory(getAdminIdentity());
+  const unlockSigner = useContext(UnlockSigningVersion);
   const conversationId = state.opened.conversation.conversationId;
-  const [stage, setStage] = useState<RequestStage>(() => (hasFreshStepUp() ? 'pick' : 'stepUp'));
+  const [stage, setStage] = useState<RequestStage>('pick');
   const [picked, setPicked] = useState<ReviewerCandidate | null>(null);
   // Computed here from the keys the wraps are sealed to; what the server displays is not shown.
   const [checked, setChecked] = useState<string | null>(null);
@@ -62,16 +63,23 @@ export function useRequestVerification(
   const candidates = useQuery({
     queryKey: ['archive', 'reviewers', conversationId],
     queryFn: () => archive.reviewers(conversationId),
-    enabled: stage !== 'stepUp',
     staleTime: 0,
   });
 
   const assign = useMutation({
     mutationFn: async (reviewer: ReviewerCandidate) => {
       const identity = getAdminIdentity();
-      const keyVersion = ownKey.data?.keyVersion;
-      if (identity === null || keyVersion === undefined) throw new Error('no key');
+      const keyVersion = inventory.data?.activeVersion;
+      if (identity === null || keyVersion == null) throw new Error('no key');
+      const generation = keyVault.generation();
+      const versioned = state.opened.requiredKeyVersions !== undefined;
+      const signer = versioned ? keyVault.version(identity, keyVersion) : unlocked;
+      if (!signer) {
+        unlockSigner?.(keyVersion);
+        throw new Error('Active signing key is locked');
+      }
       const recipient = {
+        version: reviewer.keyVersion,
         sub: reviewer.sub,
         encPub: reviewer.encPub,
         fingerprint: reviewer.fingerprint,
@@ -86,8 +94,29 @@ export function useRequestVerification(
           recipientRef: identity.userSub,
           ...key.wrap,
         };
-        wraps.push(await archiveCrypto.rewrapFor(wrap, unlocked, state.signers, recipient));
+        const source =
+          wrap.recipientVersion === undefined
+            ? unlocked
+            : keyVault.version(identity, wrap.recipientVersion);
+        if (!source || generation !== keyVault.generation())
+          throw new Error('Source key unavailable');
+        wraps.push(
+          versioned
+            ? await archiveCrypto.rewrapFor(
+                wrap,
+                source,
+                state.signers,
+                recipient,
+                signer.sigPrivate
+              )
+            : await archiveCrypto.rewrapFor(wrap, source, state.signers, recipient)
+        );
       }
+      if (
+        generation !== keyVault.generation() ||
+        (versioned && keyVault.version(identity, keyVersion) !== signer)
+      )
+        throw new Error('Signing key changed');
       return archive.assign(conversationId, {
         keyVersion,
         reviewerSub: reviewer.sub,
@@ -96,9 +125,6 @@ export function useRequestVerification(
       });
     },
     onSuccess: onAssigned,
-    onError: (error) => {
-      if (error instanceof AppError && error.serverCode === 'STEP_UP_REQUIRED') setStage('stepUp');
-    },
   });
 
   return {
@@ -125,7 +151,7 @@ export function useRequestVerification(
     back: () => setStage('pick'),
     submit: () => picked && assign.mutate(picked),
     pending: assign.isPending,
-    error: requestError(mismatch, stage, assign.isError ? assign.error : null),
+    error: requestError(mismatch, assign.isError ? assign.error : null),
   };
 }
 

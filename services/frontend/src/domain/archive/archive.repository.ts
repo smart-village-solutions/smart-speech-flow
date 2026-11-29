@@ -1,3 +1,5 @@
+import { z } from 'zod';
+import { sized } from '@/domain/recovery/recovery.mapper';
 import type { AxiosInstance } from 'axios';
 import { type Bytes, toBase64Url } from '@/core/crypto/bytes';
 import { AppError } from '@/core/http/AppError';
@@ -53,7 +55,8 @@ export interface AmendmentPost {
 
 export interface ArchiveRepository {
   list(cursor?: ArchiveCursor): Promise<OwnConversation[]>;
-  open(conversationId: string): Promise<OpenedConversation>;
+  open(conversationId: string, preferredKeyVersions?: readonly number[]): Promise<OpenedConversation>;
+  gatewaySigners(): Promise<Map<string, Bytes>>;
   trust(tenantId: string): Promise<ArchiveTrust>;
   object(conversationId: string, entryId: string, objectType: string): Promise<Bytes>;
   amend(
@@ -63,7 +66,7 @@ export interface ArchiveRepository {
   reportIntegrity(conversationId: string, stage: IntegrityStage): Promise<void>;
   /** Reviewers eligible for this conversation, with their keys (spec §10.7). */
   reviewers(conversationId: string): Promise<ReviewerCandidate[]>;
-  /** Needs step-up; the wraps were made and signed in the browser. */
+  /** The wraps were made and signed in the browser. */
   assign(conversationId: string, post: Readonly<AssignPost>): Promise<VerificationRecord>;
 }
 
@@ -80,10 +83,25 @@ export function createArchiveRepository(http: AxiosInstance): ArchiveRepository 
       return toOwnConversations((await http.get<unknown>(BASE, { params })).data);
     },
 
-    async open(conversationId) {
-      return toOpened((await http.get<unknown>(`${BASE}/${conversationId}`)).data);
+    async open(conversationId, preferredKeyVersions) {
+      const params = new URLSearchParams();
+      for (const version of preferredKeyVersions ?? []) {
+        params.append('preferred_key_version', String(version));
+      }
+      return toOpened((await http.get<unknown>(`${BASE}/${conversationId}`, { params })).data);
     },
 
+    async gatewaySigners() {
+      const schema = z.object({
+        keys: z.array(z.object({ keyId: z.string().min(1), publicKey: sized(65) })).min(1),
+      });
+      const { keys } = schema.parse(
+        (await http.get<unknown>('/api/admin/recording/v2/gateway-signers')).data
+      );
+      if (new Set(keys.map((k) => k.keyId)).size !== keys.length)
+        throw new Error('Ambiguous verification key');
+      return new Map(keys.map((k) => [k.keyId, k.publicKey]));
+    },
     async trust(tenantId) {
       return toTrust((await http.get<unknown>(`${BASE}/trust`)).data, tenantId);
     },
