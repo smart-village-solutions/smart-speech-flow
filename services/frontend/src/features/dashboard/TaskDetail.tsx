@@ -133,14 +133,17 @@ function ArchiveKeyVersionChoice({
   alternatives,
   preferred,
   required,
+  signingVersion,
   onChange,
 }: Readonly<{
   alternatives: number[];
   preferred?: number;
   required: number[];
+  signingVersion?: number;
   onChange: (version: number) => void;
 }>) {
   const { t } = useTranslation();
+  if (alternatives.length <= 1 || signingVersion) return null;
   return (
     <label className="flex flex-wrap items-center gap-2">
       {t('admin.tasks.preferredKeyVersion')}
@@ -165,6 +168,22 @@ function nextLockedVersion(
 ) {
   const locked = required.filter((version) => !unlocked(version));
   return preferred !== undefined && locked.includes(preferred) ? preferred : locked[0];
+}
+
+function sameVersions(known: number[], incoming: number[]) {
+  return (
+    known.length === incoming.length && known.every((version, index) => version === incoming[index])
+  );
+}
+
+function unlockedAlternative(
+  locked: number | undefined,
+  preferred: number | undefined,
+  alternatives: number[],
+  unlocked: (version: number) => unknown
+) {
+  if (locked === undefined || preferred !== undefined) return undefined;
+  return [...alternatives].reverse().find(unlocked);
 }
 
 function hasRequiredKeys(
@@ -287,24 +306,23 @@ export function ProtectedDetail({
         <p role="status">{t('admin.tasks.loading')}</p>
       </StaffViewShell>
     );
-  if (
-    advertised.length !== needs.alternatives.length ||
-    advertised.some((v, i) => v !== needs.alternatives[i])
-  ) {
-    setAdvertised(needs.alternatives);
-  }
-  const alternatives = needs.alternatives.filter((v) => usableVersions.has(v));
+  if (!sameVersions(advertised, needs.alternatives)) setAdvertised(needs.alternatives);
+  const alternatives = needs.alternatives.filter((version) => usableVersions.has(version));
   const unlockedKey = (version: number) => keyVault.version(owner, version);
   const lockedVersion = nextLockedVersion(needs.versions, preferredVersion, unlockedKey);
-  if (lockedVersion !== undefined && preferredVersion === undefined) {
-    const held = [...alternatives].reverse().find(unlockedKey);
-    if (held !== undefined) setPreferredVersion(held);
-  }
-  const choice = alternatives.length > 1 && !signingVersion && (
+  const heldAlternative = unlockedAlternative(
+    lockedVersion,
+    preferredVersion,
+    alternatives,
+    unlockedKey
+  );
+  if (heldAlternative !== undefined) setPreferredVersion(heldAlternative);
+  const choice = (
     <ArchiveKeyVersionChoice
       alternatives={alternatives}
       preferred={preferredVersion}
       required={needs.versions}
+      signingVersion={signingVersion}
       onChange={setPreferredVersion}
     />
   );
