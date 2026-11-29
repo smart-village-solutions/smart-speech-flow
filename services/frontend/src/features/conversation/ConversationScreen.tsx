@@ -1,5 +1,4 @@
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { useBrand } from '@/app/providers/brand';
 import { useFeedback } from '@/app/providers/feedback';
 import { guestOrigin } from '@/domain/feedback/feedbackOrigin';
 import { useGuestContent } from '@/features/content/useGuestContent';
@@ -22,10 +21,8 @@ function GuestConversation({ sessionId }: Readonly<{ sessionId: string }>) {
   const { openFeedback } = useFeedback();
   const navigate = useNavigate();
   const location = useLocation();
-  const guided = useBrand().brand === 'ssf';
-  const screen = useConversationScreen(sessionId, 'customer', guided);
+  const screen = useConversationScreen(sessionId, 'customer', true);
   const atEntry =
-    guided &&
     !screen.state.ended &&
     !screen.isTyping &&
     screen.recorder.phase === 'idle' &&
@@ -65,17 +62,15 @@ function GuestConversation({ sessionId }: Readonly<{ sessionId: string }>) {
       recordingBand={band.view !== null}
       guestEntry={atEntry && <GuestConversationEntry welcome={welcome} />}
       guestControls={
-        guided ? (
-          <>
-            <GuestEntryGuidance guidance={guidance} bottom={screen.bottom} />
-            <GuestRecordingComposer
-              screen={screen}
-              pulse={guidance.pulse}
-              onMic={() => takeTurn(screen.toggleMic)}
-              onKeyboard={() => takeTurn(screen.toggleKeyboard)}
-            />
-          </>
-        ) : undefined
+        <>
+          <GuestEntryGuidance guidance={guidance} bottom={screen.bottom} />
+          <GuestRecordingComposer
+            screen={screen}
+            pulse={guidance.pulse}
+            onMic={() => takeTurn(screen.toggleMic)}
+            onKeyboard={() => takeTurn(screen.toggleKeyboard)}
+          />
+        </>
       }
       header={
         <AppHeader

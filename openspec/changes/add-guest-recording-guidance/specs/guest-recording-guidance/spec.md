@@ -2,7 +2,7 @@
 
 ### Requirement: Spoken welcome for the guest
 
-The SSF guest interface SHALL enable the guest to start the conversation after choosing a language. It SHALL offer a short welcome with readable text, a stop action during playback, and a way to play it on demand. Automatic playback SHALL be attempted once after the guest explicitly starts the session, when a clip in the selected language is available.
+The SSF and KasselDIALOG guest interfaces SHALL enable the guest to start the conversation after choosing a language. It SHALL offer a short welcome with readable text, a stop action during playback, and a way to play it on demand. Automatic playback SHALL be attempted once after the guest explicitly starts the session, when a clip in the selected language is available.
 
 #### Scenario: Guest starts while the welcome is playing
 
@@ -16,7 +16,7 @@ The SSF guest interface SHALL enable the guest to start the conversation after c
 
 ### Requirement: Progressive first-use guidance
 
-The SSF guest interface SHALL identify recording and typing with visible labels and keep the controls in fixed positions as hints appear. It SHALL offer help after three and six seconds of waiting and honor reduced-motion preferences. During the first voice contribution, the send hint SHALL appear at most once after approximately 2.5 seconds without detected speech following speech activity.
+The SSF and KasselDIALOG guest interfaces SHALL identify recording and typing with visible labels and keep the controls in fixed positions as hints appear. It SHALL offer help after three and six seconds of waiting and honor reduced-motion preferences. During the first voice contribution, the send hint SHALL appear at most once after approximately 2.5 seconds without detected speech following speech activity.
 
 #### Scenario: Guest pauses after speaking
 
@@ -25,7 +25,7 @@ The SSF guest interface SHALL identify recording and typing with visible labels 
 
 ### Requirement: Visible countdown before automatic send
 
-In the last three seconds of an SSF guest voice recording the screen SHALL show a 3–2–1 countdown. Stop and send and discard SHALL stay available in the foreground. At the 20-second limit, a valid recording SHALL be submitted automatically.
+In the last three seconds of a guest voice recording in SSF or KasselDIALOG the screen SHALL show a 3–2–1 countdown. Stop and send and discard SHALL stay available in the foreground. At the 20-second limit, a valid recording SHALL be submitted automatically.
 
 #### Scenario: Manual stop and time limit coincide
 

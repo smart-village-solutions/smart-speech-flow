@@ -1,7 +1,6 @@
 import { useId } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { useBrand } from '@/app/providers/brand';
 import { guestWelcomeClip } from '@/features/conversation/useGuestWelcome';
 import { useFeedback } from '@/app/providers/feedback';
 import { guestOrigin } from '@/domain/feedback/feedbackOrigin';
@@ -21,9 +20,8 @@ export function ConsentScreen() {
   const { sessionId, language, ready, legalInformation, start, goBack, goHome } =
     useConsentScreen();
 
-  const { brand } = useBrand();
   const audioNoticeId = useId();
-  const hasWelcome = brand === 'ssf' && guestWelcomeClip(language?.code) !== null;
+  const hasWelcome = guestWelcomeClip(language?.code) !== null;
 
   return (
     <ScreenShell guestRelief>

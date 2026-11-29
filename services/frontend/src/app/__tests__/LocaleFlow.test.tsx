@@ -61,6 +61,17 @@ describe('the language the customer sees', () => {
     expect(document.documentElement.lang).toBe('tr');
   });
 
+  it('describes the spoken welcome before the Kassel guest starts', async () => {
+    renderWithProviders(<AppRoutes />, {
+      brand: 'kassel',
+      route: `/s/${SESSION_ID}/info/en`,
+      services: { session: sessionService(sessionIn('en', 'pending')) },
+    });
+
+    const start = await screen.findByRole('button', { name: 'Get started' });
+    expect(start).toHaveAccessibleDescription('You’ll hear a brief welcome next.');
+  });
+
   it('follows the session language on the conversation screen, which carries no code in its url', async () => {
     renderWithProviders(<AppRoutes />, {
       route: `/s/${SESSION_ID}/live`,

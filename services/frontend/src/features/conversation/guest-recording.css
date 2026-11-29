@@ -7,6 +7,11 @@
   --guest-floating-shadow: 0 7px 13px -2px #0a283324, 0 25px 37px -8px #0a28333b;
 }
 
+html[data-brand='kassel']:not(.dark) {
+  --guest-floating-shadow: 0 7px 13px -2px var(--relief-edge-shadow),
+    0 25px 37px -8px var(--relief-shadow);
+}
+
 :root.dark {
   --guest-countdown-scrim: rgb(7 10 11 / 68%);
   --guest-floating-surface: var(--surface-card);
@@ -77,6 +82,10 @@
 
 .guest-recording-primary:enabled:hover {
   background: var(--ac-hover);
+}
+
+html[data-brand='kassel'] .guest-recording-primary:enabled:hover {
+  background: var(--focus-visible-on-light);
 }
 
 .guest-recording-meter {

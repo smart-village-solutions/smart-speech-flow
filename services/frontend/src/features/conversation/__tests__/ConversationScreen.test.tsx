@@ -92,8 +92,8 @@ describe('ConversationScreen', () => {
     expect(socket).not.toHaveBeenCalled();
   });
 
-  it('offers the record and keyboard controls', async () => {
-    renderWithProviders(tree(), { route });
+  it.each(['ssf', 'kassel'] as const)('offers the record and keyboard controls in %s', async (brand) => {
+    renderWithProviders(tree(), { route, brand });
 
     expect(await screen.findByRole('button', { name: 'Start recording' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Write' })).toBeInTheDocument();
