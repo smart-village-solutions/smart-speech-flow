@@ -1,0 +1,279 @@
+/* Shared depths for the SSF application, including dialogs rendered in portals.
+   Labels, focus rings, and status colours retain their existing tokens. */
+html[data-brand] {
+  --relief-panel-shadow:
+    -3px -3px 7px var(--relief-edge-light),
+    4px 5px 11px var(--relief-edge-shadow);
+  --relief-quiet-shadow:
+    -2px -2px 4px var(--relief-light),
+    2px 2px 5px var(--relief-edge-shadow);
+  --relief-field-shadow:
+    inset 2px 3px 6px var(--relief-inset-shadow),
+    inset -2px -2px 5px var(--relief-inset-light);
+}
+
+:where(html[data-brand]) .ssf-relief-panel {
+  box-shadow: var(--relief-panel-shadow);
+  color-scheme: light;
+}
+
+/* Portalled dialogs do not inherit the screen shell's native control scheme. */
+:where(html.dark[data-brand]) .ssf-relief-panel {
+  color-scheme: dark;
+}
+
+:where(html[data-brand]) :where([data-screen-shell], .ssf-relief-panel) input:is(
+  [type='checkbox'],
+  [type='radio']
+) {
+  accent-color: var(--ac);
+}
+
+:where(html[data-brand]) :is(
+  .ssf-relief-field,
+  [data-screen-shell] select:not([multiple]),
+  [role='dialog'] select:not([multiple])
+) {
+  box-shadow: var(--relief-field-shadow);
+}
+
+:where(html[data-brand]) :is(
+  .ssf-relief-button,
+  .ssf-relief-secondary,
+  :where([data-screen-shell] nav) button[aria-pressed]
+):not(:disabled, [aria-disabled='true']) {
+  box-shadow: var(--relief-quiet-shadow);
+  transition-property: box-shadow, background-color, border-color, color, opacity;
+}
+
+:where(html[data-brand]) :is(
+  .ssf-relief-button,
+  .ssf-relief-secondary,
+  :where([data-screen-shell] nav) button[aria-pressed]
+):is(:active, [aria-pressed='true'], [aria-expanded='true']):not(:disabled, [aria-disabled='true']) {
+  box-shadow: var(--relief-field-shadow);
+}
+
+/* Rows keep a quieter surface than standalone actions in dense lists. */
+:where(html[data-brand]) .ssf-relief-row:enabled:hover {
+  box-shadow: inset 0 0 0 1px var(--border-card);
+}
+
+:where(html[data-brand]) .ssf-relief-row:enabled:active {
+  box-shadow: var(--relief-field-shadow);
+}
+
+:where(html[data-brand]) header[data-dark-surface='false'] {
+  --relief-quiet-shadow: -2px -2px 4px #fff, 2px 2px 5px #25262a27;
+}
+
+/* Relief geometry is shared. Each brand supplies its own light and shadow
+   colours while the existing surface and action tokens provide the fills. */
+html[data-brand='ssf'] {
+  --relief-shadow: #0a283357;
+  --relief-light: #fffffff2;
+  --relief-edge-shadow: #56697245;
+  --relief-edge-light: #ffffffeb;
+  --relief-inset-shadow: #0a283357;
+  --relief-inset-light: #ffffffe0;
+  --relief-tray-border: #b8c4ca;
+  --relief-playback-border: #b8c4ca;
+}
+
+html.dark[data-brand='ssf'] {
+  --relief-shadow: #000c12cc;
+  --relief-light: #6bacbf4d;
+  --relief-edge-shadow: #05202cb8;
+  --relief-edge-light: #8fd0e152;
+  --relief-inset-shadow: #000c12de;
+  --relief-inset-light: #77aec24d;
+  --relief-tray-border: #134356;
+  --relief-playback-border: #badce8;
+}
+
+html[data-brand='kassel'] {
+  --relief-shadow: #25262a40;
+  --relief-light: #fff;
+  --relief-edge-shadow: #36373c36;
+  --relief-edge-light: #ffffffeb;
+  --relief-inset-shadow: #25262a40;
+  --relief-inset-light: #fffffff2;
+  --relief-tray-border: var(--border-card);
+  --relief-playback-border: var(--border-play);
+}
+
+html.dark[data-brand='kassel'] {
+  --relief-shadow: #000b;
+  --relief-light: #ffffff24;
+  --relief-edge-shadow: #0009;
+  --relief-edge-light: #ffffff35;
+  --relief-inset-shadow: #0009;
+  --relief-inset-light: #ffffff2b;
+}
+
+:where(html[data-brand]) .ssf-relief-tray {
+  isolation: isolate;
+}
+
+:where(html[data-brand]) .ssf-relief-tray::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: -13px;
+  left: 50%;
+  inline-size: 174px;
+  block-size: 90px;
+  transform: translateX(-50%);
+  border: 1px solid var(--relief-tray-border);
+  border-radius: 45px;
+  background: var(--surface-page);
+  pointer-events: none;
+}
+
+:where(html[data-brand]) .ssf-relief-tray::before,
+:where(html[data-brand]) .ssf-relief-input {
+  box-shadow:
+    inset 5px 6px 11px var(--relief-inset-shadow),
+    inset -4px -5px 10px var(--relief-inset-light);
+}
+
+:where(html[data-brand]) .ssf-relief-control {
+  --relief-button-shadow: var(--relief-edge-shadow);
+  --relief-button-light: var(--relief-edge-light);
+  --relief-pressed-shadow: var(--relief-inset-shadow);
+  --relief-pressed-light: var(--relief-inset-light);
+  box-shadow:
+    -8px -8px 13px var(--relief-light),
+    8px 8px 13px var(--relief-shadow),
+    inset -2px -3px 7px var(--relief-button-shadow),
+    inset 2px 3px 7px var(--relief-button-light);
+  transition-property: box-shadow, background-color, border-color, color, opacity;
+}
+
+html[data-brand='ssf'] .ssf-relief-control.ssf-relief-accent {
+  --relief-button-shadow: #8e3f124f;
+  --relief-button-light: #fff3da96;
+  --relief-pressed-shadow: #883a129e;
+  --relief-pressed-light: #ffe5bda1;
+}
+
+html[data-brand='kassel'] .ssf-relief-control.ssf-relief-accent {
+  --relief-button-shadow: #102c5070;
+  --relief-button-light: #b4d7ff66;
+  --relief-pressed-shadow: #102c50a0;
+  --relief-pressed-light: #b4d7ff70;
+}
+
+html[data-brand='kassel'] .ssf-relief-text-send {
+  border-color: var(--ac);
+  background-color: var(--ac);
+}
+
+html[data-brand='kassel'] .ssf-relief-text-send:enabled:hover {
+  background-color: var(--focus-visible-on-light);
+}
+
+html[data-brand='kassel'] .ssf-relief-text-send:disabled {
+  background-color: var(--ac-60);
+}
+
+:where(html[data-brand]) .ssf-relief-playback {
+  background: var(--surface-card);
+  border-color: var(--relief-playback-border);
+  box-shadow:
+    -4px -4px 8px var(--relief-light),
+    4px 4px 7px var(--relief-shadow),
+    inset -2px -3px 4px var(--relief-edge-shadow),
+    inset 2px 3px 4px var(--relief-edge-light);
+  transition-property: box-shadow, color;
+}
+
+:where(html[data-brand]) .ssf-relief-control:enabled:active {
+  scale: 1;
+  box-shadow:
+    inset 5px 6px 11px var(--relief-pressed-shadow),
+    inset -4px -5px 10px var(--relief-pressed-light);
+}
+
+:where(html[data-brand]) .ssf-relief-playback:active {
+  box-shadow:
+    inset 3px 4px 6px var(--relief-inset-shadow),
+    inset -3px -4px 6px var(--relief-inset-light);
+}
+
+:where(html[data-brand]) .ssf-relief-code {
+  box-shadow: var(--relief-field-shadow);
+}
+
+:where(html[data-brand]) :is(.ssf-relief-action, .ssf-relief-button.bg-accent):enabled {
+  box-shadow:
+    -4px -4px 8px var(--relief-light),
+    4px 4px 8px var(--relief-shadow);
+  transition-property: box-shadow, background-color, border-color, color, opacity;
+}
+
+:where(html[data-brand]) :is(.ssf-relief-action, .ssf-relief-button.bg-accent):enabled:active {
+  box-shadow:
+    inset 3px 4px 7px var(--relief-shadow),
+    inset -2px -2px 5px var(--relief-edge-light);
+  scale: 1;
+}
+
+/* A visible accent-coloured edge gives the main dashboard action depth even
+   on light surfaces where the outer highlight blends into the background. */
+:where(html[data-brand]) .ssf-relief-action.ssf-relief-action-raised:enabled {
+  box-shadow:
+    inset 0 2px 2px #fff6,
+    inset 0 -2px 3px #0003,
+    0 6px 0 -2px color-mix(in srgb, var(--ac), #000 30%),
+    -4px -4px 8px var(--relief-light),
+    4px 8px 12px var(--relief-shadow);
+}
+
+:where(html[data-brand]) .ssf-relief-action.ssf-relief-action-raised:enabled:active {
+  box-shadow:
+    inset 0 4px 7px #0006,
+    inset 0 -2px 4px #fff5;
+}
+
+:where(html[data-brand]) .ssf-relief-language {
+  box-shadow: var(--relief-quiet-shadow);
+  transition-property: box-shadow, background-color, color;
+}
+
+:where(html[data-brand]) .ssf-relief-language:active {
+  box-shadow:
+    inset 3px 4px 7px var(--relief-inset-shadow),
+    inset -2px -2px 5px var(--relief-inset-light);
+}
+
+:where(html[data-brand]) :is(.ssf-relief-control, .ssf-relief-playback, .ssf-relief-language):focus-visible {
+  outline: 3px solid var(--focus-visible);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(html[data-brand]) :is(.ssf-relief-button, .ssf-relief-action, .ssf-relief-secondary) {
+    transition: none;
+  }
+
+  :where(html[data-brand]) :is(
+    .ssf-relief-control,
+    .ssf-relief-playback,
+    .ssf-relief-code,
+    .ssf-relief-action,
+    .ssf-relief-language
+  ) {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  :where(html[data-brand]) :is(.ssf-relief-button, .ssf-relief-action, .ssf-relief-secondary) {
+    border: 1px solid ButtonText;
+  }
+
+  :where(html[data-brand]) :is(.ssf-relief-control, .ssf-relief-playback, .ssf-relief-action, .ssf-relief-language) {
+    border: 1px solid ButtonText;
+  }
+}

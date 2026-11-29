@@ -6,6 +6,7 @@ import { TypingDots } from './TypingDots';
 
 interface MessageBubbleProps {
   message: ChatMessage;
+  showDelivery?: boolean;
 }
 
 /**
@@ -17,7 +18,7 @@ interface MessageBubbleProps {
  * playback; the bubble only needs to know whether there is any, to give itself a
  * width and to space the text above it.
  */
-export function MessageBubble({ message }: Readonly<MessageBubbleProps>) {
+export function MessageBubble({ message, showDelivery = false }: Readonly<MessageBubbleProps>) {
   const { t } = useTranslation();
 
   const isOwn = message.origin === 'self';
@@ -53,7 +54,14 @@ export function MessageBubble({ message }: Readonly<MessageBubbleProps>) {
       )}
     >
       {isPending ? (
-        <TypingDots />
+        <>
+          <TypingDots />
+          {showDelivery && (
+            <span className="sr-only" role="status">
+              {t('guestGuide.sending')}
+            </span>
+          )}
+        </>
       ) : (
         <p className={cn('text-body leading-chat text-fg-chat', hasAudio && 'mb-4')}>
           {message.text}
@@ -66,6 +74,10 @@ export function MessageBubble({ message }: Readonly<MessageBubbleProps>) {
         <p data-testid="failed-message" className="text-meta text-fg-status-alert">
           {t('conversation.notSent')}
         </p>
+      )}
+
+      {showDelivery && isOwn && message.state === 'sent' && (
+        <p className="mt-1 text-meta text-fg-muted">{t('guestGuide.sent')}</p>
       )}
 
       {hasAudio && <BubblePlayer messageId={message.id} audioUrl={message.audioUrl as string} />}

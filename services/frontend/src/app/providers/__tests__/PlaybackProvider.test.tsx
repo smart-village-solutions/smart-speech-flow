@@ -10,7 +10,7 @@ import { createFakeAudioOutput } from '@/test/fakeAudioOutput';
 import type { ClipLoader } from '@/core/audio/clips';
 
 function Probe() {
-  const { playingId, progress, paused, enqueue, playNow, pause, resume, hold, release } =
+  const { playingId, progress, paused, enqueue, playNow, pause, resume, hold, release, dismiss } =
     usePlayback();
 
   return (
@@ -29,6 +29,9 @@ function Probe() {
       </button>
       <button type="button" onClick={() => playNow('c', '/c.wav')}>
         play c
+      </button>
+      <button type="button" onClick={() => dismiss('a')}>
+        dismiss a
       </button>
       <button type="button" onClick={pause}>
         pause
@@ -124,6 +127,19 @@ describe('PlaybackProvider', () => {
 
     await player.end();
 
+    expect(player.played).toEqual(['/a.wav', '/b.wav']);
+    expect(playing()).toBe('b');
+  });
+
+  it('dismisses only the introductory clip and advances to the queued conversation audio', async () => {
+    const player = setup();
+    await click('enqueue a');
+    await player.started();
+    await click('enqueue b');
+
+    await click('dismiss a');
+
+    expect(player.stop).toHaveBeenCalled();
     expect(player.played).toEqual(['/a.wav', '/b.wav']);
     expect(playing()).toBe('b');
   });

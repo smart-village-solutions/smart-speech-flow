@@ -84,7 +84,7 @@ export function TenantLoginScreen() {
                 <li key={tenant.id}>
                   <Link
                     to={`/login/${encodeURIComponent(tenant.id)}`}
-                    className="focus-ring flex w-full rounded-row border border-border-card bg-surface-card px-4 py-3 text-item font-medium leading-tight tracking-item text-fg-strong transition-colors duration-150 hover:bg-surface-row-hover active:bg-surface-row-active"
+                    className="ssf-relief-secondary focus-ring flex w-full rounded-row border border-border-card bg-surface-card px-4 py-3 text-item font-medium leading-tight tracking-item text-fg-strong transition-colors duration-150 hover:bg-surface-row-hover active:bg-surface-row-active"
                   >
                     {tenant.displayName}
                   </Link>

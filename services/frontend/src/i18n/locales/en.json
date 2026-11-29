@@ -1,6 +1,6 @@
 {
   "app": {
-    "name": "KasselDIALOG"
+    "name": "Smart Speech Flow"
   },
   "header": {
     "back": "Back",
@@ -41,6 +41,39 @@
     "reconnecting": "Reconnecting…",
     "ended": "This conversation has ended.",
     "timeoutWarning": "This conversation will end at {{time}}."
+  },
+  "guestGuide": {
+    "begin": "Start the conversation",
+    "interpreter": "Automatic interpreter",
+    "welcome": "Hello, I’m your automatic interpreter. Tap “Start recording” and tell us how we can help you.",
+    "audioNotice": "You’ll hear a brief welcome next.",
+    "listen": "Listen to the welcome",
+    "stopWelcome": "Stop the welcome",
+    "welcomePlaying": "Playing the welcome …",
+    "welcomeBlocked": "Audio could not start automatically.",
+    "startHint": "Start recording here to use the automatic interpreter.",
+    "help": "How it works",
+    "closeHelp": "Close help",
+    "stepStart": "Tap “Start recording”.",
+    "stepSpeak": "Speak as you normally would.",
+    "stepSend": "Send when you are ready or wait for the countdown.",
+    "translation": "Your message will be translated and read aloud.",
+    "start": "Start recording",
+    "write": "Write",
+    "activating": "Opening the microphone",
+    "permission": "Allow microphone access if the browser asks.",
+    "wait": "Please wait …",
+    "active": "Recording in progress",
+    "secondsLeft": "sec left",
+    "stopSend": "Stop and send",
+    "discard": "Discard",
+    "pauseHint": "Finished speaking? Tap “Stop and send”.",
+    "countdownLabel": "Seconds until automatic sending",
+    "countdownLabelSingle": "Second until automatic sending",
+    "countdownAnnouncement": "Recording ends in three seconds and will be sent automatically.",
+    "finishSentence": "Finish your sentence if you can.",
+    "sending": "Sending …",
+    "sent": "Sent"
   },
   "recording": {
     "label": "Recording",
@@ -175,6 +208,23 @@
       "intro": "$t(app.name) provides a virtual real-time interpreter. Start a new conversation to speak with someone in another language straight away — no waiting and no prior setup.",
       "newSession": "Start a new conversation"
     },
+    "usage": {
+      "title": "Conversation minutes",
+      "period": "Last 30 days",
+      "personal": "Me",
+      "organisation": "Organisation",
+      "organisationShort": "Org.",
+      "server": "Server",
+      "total": "Total",
+      "language": "Language",
+      "showLanguages": "Show by language",
+      "hideLanguages": "Hide languages",
+      "definition": "Includes conversation pauses",
+      "coverage": "Complete measurement since {{date}} · Period not yet fully covered",
+      "loading": "Loading conversation minutes …",
+      "unavailable": "Conversation minutes are temporarily unavailable",
+      "empty": "No conversation minutes recorded yet"
+    },
     "load": {
       "title": "System load",
       "ok": "Sufficient capacity available",
@@ -235,6 +285,15 @@
       "backToDashboard": "Back to the overview"
     },
     "keys": {
+      "files": {
+        "title": "Back up passphrase",
+        "warning": "The TXT file contains your passphrase in plaintext. Store it privately, for example in a password manager or on a securely stored USB drive. Do not leave it in the Downloads folder on a shared computer. The file does not back up keys or recordings.",
+        "download": "Download TXT file",
+        "skip": "Not now",
+        "downloadFailed": "The file could not be downloaded. Please try again.",
+        "import": "Load passphrase from TXT file",
+        "importFailed": "This file is not a valid passphrase backup or is too large."
+      },
       "title": "Archive keys",
       "intro": "Your personal keys open recorded conversations. They are protected by a passphrase that only you know; SSF never sees it and cannot reset it. Recording works without them.",
       "stepUpTitle": "Confirm your identity",

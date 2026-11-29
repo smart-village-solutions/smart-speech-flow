@@ -116,9 +116,12 @@ export function AdminUserMenu({
       <IconButton
         label={t('admin.menu.open')}
         onClick={() => (open ? close() : setOpen(true))}
+        aria-expanded={open}
         className={cn(
-          '[--focus-visible:var(--focus-visible-on-light)]',
-          open ? 'bg-black/8 !text-black' : 'text-black/50 hover:bg-black/8 hover:text-black'
+          'group-data-[dark-surface=false]/header:[--focus-visible:var(--focus-visible-on-light)]',
+          open
+            ? 'bg-black/8 text-black group-data-[dark-surface=true]/header:bg-surface-card group-data-[dark-surface=true]/header:text-fg-strong'
+            : 'text-black/50 hover:bg-black/8 hover:text-black group-data-[dark-surface=true]/header:text-fg-link group-data-[dark-surface=true]/header:hover:bg-surface-card group-data-[dark-surface=true]/header:hover:text-fg-strong'
         )}
       >
         <User size={16} strokeWidth={2} />

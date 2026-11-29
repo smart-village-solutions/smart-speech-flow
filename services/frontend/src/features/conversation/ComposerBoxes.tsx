@@ -95,7 +95,7 @@ function DraftBox({
     <div
       ref={sourceRef}
       data-dismiss-keep=""
-      className="mx-bubble-inset max-w-bubble rounded-bubble-self border border-border-card bg-surface-card shadow-xl"
+      className="ssf-relief-input mx-bubble-inset max-w-bubble rounded-bubble-self border border-border-card bg-surface-card shadow-xl"
     >
       <Textarea
         ref={composerRef}

@@ -23,6 +23,7 @@ vi.mock('@/utils/AudioRecorderWithWAVConversion', () => ({
   AudioRecorderWithWAVConversion: class {
     startRecording = mocks.startRecording;
     stopRecording = mocks.stopRecording;
+    discardRecording = vi.fn();
     getStream = () => null;
 
     constructor(config: RecorderConfig) {
@@ -65,7 +66,7 @@ describe('ConversationScreen when a recording held no speech', () => {
       }
     );
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Record' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Start recording' }));
     act(() => {
       mocks.capturedConfig?.onDataAvailable(new Blob(['wav']));
     });

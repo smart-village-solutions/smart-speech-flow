@@ -1,6 +1,6 @@
 {
   "app": {
-    "name": "KasselDIALOG"
+    "name": "Smart Speech Flow"
   },
   "header": {
     "back": "返回",
@@ -41,6 +41,39 @@
     "reconnecting": "正在重新连接…",
     "ended": "此对话已结束。",
     "timeoutWarning": "此对话将于 {{time}} 结束。"
+  },
+  "guestGuide": {
+    "begin": "开始对话",
+    "interpreter": "自动口译员",
+    "welcome": "您好，我是您的自动口译员。请点击“开始录音”，告诉我们您需要什么帮助。",
+    "audioNotice": "接下来会播放一段简短的问候。",
+    "listen": "播放问候",
+    "stopWelcome": "停止播放问候",
+    "welcomePlaying": "正在播放问候…",
+    "welcomeBlocked": "无法自动播放声音。",
+    "startHint": "在这里开始录音，即可使用自动口译。",
+    "help": "使用方法",
+    "closeHelp": "关闭帮助",
+    "stepStart": "点击“开始录音”。",
+    "stepSpeak": "像平时一样说话。",
+    "stepSend": "说完后发送，也可以等到倒计时结束。",
+    "translation": "您的消息将被翻译并朗读。",
+    "start": "开始录音",
+    "write": "打字",
+    "activating": "正在启用麦克风",
+    "permission": "如果浏览器询问，请允许使用麦克风。",
+    "wait": "请稍候…",
+    "active": "正在录音",
+    "secondsLeft": "秒剩余",
+    "stopSend": "停止并发送",
+    "discard": "删除录音",
+    "pauseHint": "说完了吗？请点击“停止并发送”。",
+    "countdownLabel": "距离自动发送",
+    "countdownLabelSingle": "距离自动发送",
+    "countdownAnnouncement": "录音将在三秒后停止并自动发送。",
+    "finishSentence": "如果可以，请说完这句话。",
+    "sending": "正在发送…",
+    "sent": "已发送"
   },
   "recording": {
     "label": "正在录音",

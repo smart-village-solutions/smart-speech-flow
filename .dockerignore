@@ -2,6 +2,7 @@
 .env
 .env.*
 deploy/production/production.env
+services/frontend/branding/local/
 __pycache__/
 *.pyc
 *.pkl

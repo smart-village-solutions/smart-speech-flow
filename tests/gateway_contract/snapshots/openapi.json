@@ -1590,6 +1590,22 @@
         "title": "InstallationContentResponse",
         "type": "object"
       },
+      "LanguagesResponse": {
+        "properties": {
+          "languages": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Languages",
+            "type": "array"
+          }
+        },
+        "required": [
+          "languages"
+        ],
+        "title": "LanguagesResponse",
+        "type": "object"
+      },
       "LegalInformation": {
         "properties": {
           "locale": {
@@ -2594,6 +2610,45 @@
         "title": "TelemetryProbeResponse",
         "type": "object"
       },
+      "TranslationItem": {
+        "properties": {
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "TranslationItem",
+        "type": "object"
+      },
+      "TranslationResponse": {
+        "properties": {
+          "source_lang": {
+            "title": "Source Lang",
+            "type": "string"
+          },
+          "target_lang": {
+            "title": "Target Lang",
+            "type": "string"
+          },
+          "translations": {
+            "items": {
+              "$ref": "#/components/schemas/TranslationItem"
+            },
+            "title": "Translations",
+            "type": "array"
+          }
+        },
+        "required": [
+          "translations",
+          "source_lang",
+          "target_lang"
+        ],
+        "title": "TranslationResponse",
+        "type": "object"
+      },
       "UnprovidedGuestContent": {
         "properties": {
           "legalInformation": {
@@ -2653,6 +2708,67 @@
           "stage"
         ],
         "title": "UnrecoverableItem",
+        "type": "object"
+      },
+      "UsageReport": {
+        "properties": {
+          "complete": {
+            "title": "Complete",
+            "type": "boolean"
+          },
+          "coverage_start": {
+            "format": "date-time",
+            "title": "Coverage Start",
+            "type": "string"
+          },
+          "organisation": {
+            "$ref": "#/components/schemas/UsageScope"
+          },
+          "personal": {
+            "$ref": "#/components/schemas/UsageScope"
+          },
+          "server": {
+            "$ref": "#/components/schemas/UsageScope"
+          },
+          "window_end": {
+            "format": "date-time",
+            "title": "Window End",
+            "type": "string"
+          },
+          "window_start": {
+            "format": "date-time",
+            "title": "Window Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "window_start",
+          "window_end",
+          "coverage_start",
+          "complete",
+          "personal",
+          "organisation",
+          "server"
+        ],
+        "title": "UsageReport",
+        "type": "object"
+      },
+      "UsageScope": {
+        "properties": {
+          "by_language": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "By Language",
+            "type": "object"
+          },
+          "total_seconds": {
+            "default": 0,
+            "title": "Total Seconds",
+            "type": "number"
+          }
+        },
+        "title": "UsageScope",
         "type": "object"
       },
       "ValidationError": {
@@ -2828,11 +2944,18 @@
         "title": "IntegrityBody",
         "type": "object"
       }
+    },
+    "securitySchemes": {
+      "TextTranslationApiKey": {
+        "in": "header",
+        "name": "X-API-Key",
+        "type": "apiKey"
+      }
     }
   },
   "info": {
     "description": "\n    Echtzeit-Sprachverarbeitung und Übersetzung mit WebSocket-Unterstützung.\n\n    ## Session Workflow\n\n    1. **Admin** erstellt Session via `/api/admin/session/create`\n    2. **Customer** aktiviert Session via `/api/customer/session/activate`\n    3. Beide beziehen ein kurzlebiges Realtime-Ticket und verbinden sich über\n       ihren rollenspezifischen WebSocket-Endpunkt\n    4. Nachrichten werden bidirektional übersetzt und zugestellt\n\n    ## Connection Types\n\n    - `admin`: Deutschsprachiger Mitarbeiter (administrative staff member)\n    - `customer`: Mehrsprachiger Kunde/Bürger (multilingual end-user/citizen)\n\n    ## WebSocket Architecture\n\n    Das System verwendet einen zentralen **WebSocketManager** als Singleton:\n    - Eine Instanz verwaltet alle Verbindungen\n    - Dependency Injection via `get_websocket_manager()`\n    - Differenzierte Broadcasts (Admin ≠ Customer Nachricht)\n    - Prometheus Metrics für Monitoring\n    ",
-    "title": "KasselDIALOG API Gateway",
+    "title": "Smart Speech Flow API Gateway",
     "version": "1.1.0"
   },
   "openapi": "3.1.0",
@@ -4183,6 +4306,32 @@
           }
         },
         "summary": "Extend Retention",
+        "tags": [
+          "recording"
+        ]
+      }
+    },
+    "/api/admin/recording/key-policy": {
+      "get": {
+        "description": "Offer local passphrase files only when the current trusted policy enables them.",
+        "operationId": "key_policy_api_admin_recording_key_policy_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "boolean"
+                  },
+                  "title": "Response Key Policy Api Admin Recording Key Policy Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Key Policy",
         "tags": [
           "recording"
         ]
@@ -6370,6 +6519,31 @@
         ]
       }
     },
+    "/api/admin/usage": {
+      "get": {
+        "operationId": "get_conversation_usage_api_admin_usage_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsageReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "503": {
+            "description": "Conversation usage unavailable"
+          }
+        },
+        "summary": "Conversation minutes and language totals for the last thirty days",
+        "tags": [
+          "admin",
+          "admin"
+        ]
+      }
+    },
     "/api/content/installation": {
       "get": {
         "description": "Branding, legal links, start page and login texts, and the installation form.",
@@ -8171,6 +8345,147 @@
         "summary": "Lookup Link",
         "tags": [
           "recording"
+        ]
+      }
+    },
+    "/api/v1/languages": {
+      "get": {
+        "operationId": "languages_api_v1_languages_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LanguagesResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "description": "Malformed JSON"
+          },
+          "401": {
+            "description": "Missing or invalid X-API-Key (INVALID_API_KEY)"
+          },
+          "404": {
+            "description": "Feature disabled"
+          },
+          "413": {
+            "description": "Request exceeds limits"
+          },
+          "422": {
+            "description": "Invalid fields or unsupported languages"
+          },
+          "429": {
+            "description": "Caller rate limit"
+          },
+          "502": {
+            "description": "Unusable upstream result"
+          },
+          "503": {
+            "description": "Translation unavailable or busy"
+          },
+          "504": {
+            "description": "Total deadline exceeded"
+          }
+        },
+        "security": [
+          {
+            "TextTranslationApiKey": []
+          }
+        ],
+        "summary": "Languages",
+        "tags": [
+          "text-translation"
+        ]
+      }
+    },
+    "/api/v1/translate": {
+      "post": {
+        "operationId": "translate_api_v1_translate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "source_lang": {
+                    "title": "Source Lang",
+                    "type": "string"
+                  },
+                  "target_lang": {
+                    "title": "Target Lang",
+                    "type": "string"
+                  },
+                  "text": {
+                    "description": "1–10 nonblank strings, at most 5,000 Unicode code points in total.",
+                    "items": {
+                      "type": "string"
+                    },
+                    "title": "Text",
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "text",
+                  "source_lang",
+                  "target_lang"
+                ],
+                "title": "TranslationRequest",
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TranslationResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "description": "Malformed JSON"
+          },
+          "401": {
+            "description": "Missing or invalid X-API-Key (INVALID_API_KEY)"
+          },
+          "404": {
+            "description": "Feature disabled"
+          },
+          "413": {
+            "description": "Request exceeds limits"
+          },
+          "422": {
+            "description": "Invalid fields or unsupported languages"
+          },
+          "429": {
+            "description": "Caller rate limit"
+          },
+          "502": {
+            "description": "Unusable upstream result"
+          },
+          "503": {
+            "description": "Translation unavailable or busy"
+          },
+          "504": {
+            "description": "Total deadline exceeded"
+          }
+        },
+        "security": [
+          {
+            "TextTranslationApiKey": []
+          }
+        ],
+        "summary": "Translate",
+        "tags": [
+          "text-translation"
         ]
       }
     },

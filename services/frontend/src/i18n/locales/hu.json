@@ -1,6 +1,6 @@
 {
   "app": {
-    "name": "KasselDIALOG"
+    "name": "Smart Speech Flow"
   },
   "header": {
     "back": "Vissza",
@@ -41,6 +41,39 @@
     "reconnecting": "Újracsatlakozás…",
     "ended": "Ez a beszélgetés véget ért.",
     "timeoutWarning": "Ez a beszélgetés ekkor ér véget: {{time}}."
+  },
+  "guestGuide": {
+    "begin": "Kezdje el a beszélgetést",
+    "interpreter": "Automatikus tolmács",
+    "welcome": "Üdvözlöm, én vagyok az automatikus tolmácsa. Koppintson a „Felvétel indítása” gombra, és mondja el, miben segíthetünk.",
+    "audioNotice": "Most egy rövid üdvözlést fog hallani.",
+    "listen": "Üdvözlés meghallgatása",
+    "stopWelcome": "Üdvözlés leállítása",
+    "welcomePlaying": "Az üdvözlés lejátszása…",
+    "welcomeBlocked": "A hang nem indult el automatikusan.",
+    "startHint": "Indítsa el itt a felvételt az automatikus tolmács használatához.",
+    "help": "Hogyan működik?",
+    "closeHelp": "Súgó bezárása",
+    "stepStart": "Koppintson a „Felvétel indítása” gombra.",
+    "stepSpeak": "Beszéljen úgy, ahogy szokott.",
+    "stepSend": "Küldje el az üzenetet, vagy várja meg a visszaszámlálást.",
+    "translation": "Az üzenetet lefordítjuk és felolvassuk.",
+    "start": "Felvétel indítása",
+    "write": "Írás",
+    "activating": "A mikrofon bekapcsolása",
+    "permission": "Engedélyezze a mikrofon használatát, ha a böngésző kéri.",
+    "wait": "Kérjük, várjon…",
+    "active": "Felvétel folyamatban",
+    "secondsLeft": "mp van hátra",
+    "stopSend": "Leállítás és küldés",
+    "discard": "Felvétel törlése",
+    "pauseHint": "Befejezte? Koppintson a „Leállítás és küldés” gombra.",
+    "countdownLabel": "Az automatikus küldésig",
+    "countdownLabelSingle": "Az automatikus küldésig",
+    "countdownAnnouncement": "A felvétel három másodperc múlva véget ér, és automatikusan elküldjük.",
+    "finishSentence": "Ha lehet, fejezze be a mondatot.",
+    "sending": "Küldés…",
+    "sent": "Elküldve"
   },
   "recording": {
     "label": "Felvétel folyamatban",

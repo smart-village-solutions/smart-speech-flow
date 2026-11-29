@@ -12,7 +12,7 @@ from tests.compose_documents import DEVELOPMENT_COMPOSE, load_compose
 DEVELOPMENT_REALM_PATH = Path("deploy/production/keycloak/ssf-realm.json")
 DOCKERIGNORE_PATH = Path(".dockerignore")
 KEYCLOAK_DOCKERFILE = Path("services/keycloak/Dockerfile")
-FRONTEND_ASSETS = Path("services/frontend/public/assets")
+FRONTEND_ASSETS = Path("services/frontend/branding/kassel/public/assets")
 
 
 def _theme_file(image: str, relative_path: str) -> bytes:
@@ -39,7 +39,9 @@ def _theme_file(image: str, relative_path: str) -> bytes:
 def test_development_compose_imports_only_the_local_realm_fixture():
     keycloak = load_compose(DEVELOPMENT_COMPOSE)["services"]["keycloak"]
 
-    assert keycloak["build"] == {"context": ".", "dockerfile": "services/keycloak/Dockerfile"}
+    assert keycloak["build"] == {
+        "context": ".", "dockerfile": "services/keycloak/Dockerfile", "target": "kassel"
+    }
     assert "--import-realm" in keycloak["command"]
     assert keycloak["volumes"] == [
         "./deploy/production/keycloak/ssf-realm.json:/opt/keycloak/data/import/ssf-realm.json:ro"
@@ -83,14 +85,22 @@ def test_keycloak_image_provides_the_kasseldialog_login_branding():
     """The shipped Keycloak image must carry the frontend's approved branding."""
     image = "ssf-keycloak-kasseldialog-theme-test"
     subprocess.run(
-        ["docker", "build", "--file", str(KEYCLOAK_DOCKERFILE), "--tag", image, "."],
+        [
+            "docker", "build", "--file", str(KEYCLOAK_DOCKERFILE),
+            "--target", "kassel", "--tag", image, ".",
+        ],
         check=True,
     )
 
     try:
         theme_properties = _theme_file(image, "theme.properties")
-        assert b"parent=keycloak" in theme_properties
-        assert b"styles=css/theme.css css/login.css" in theme_properties
+        assert b"parent=keycloak.v2" in theme_properties
+        assert b"styles=css/styles.css css/theme.css css/login-relief.css css/login.css" in (
+            theme_properties
+        )
+        assert _theme_file(image, "resources/css/login-relief.css") == (
+            Path("services/keycloak/login-relief.css")
+        ).read_bytes()
         assert _theme_file(image, "resources/css/theme.css") == (
             Path("services/frontend/src/ui/styles/theme.css")
         ).read_bytes()
@@ -107,15 +117,10 @@ def test_keycloak_image_provides_the_kasseldialog_login_branding():
             Path("services/frontend/public/fonts/Inter-Variable.woff2")
         ).read_bytes()
         stylesheet = _theme_file(image, "resources/css/login.css")
-        assert b"html.login-pf,\nhtml.login-pf body" in stylesheet
-        assert b"background-image: none" in stylesheet
-        assert (
-            b".login-pf-page {\n  width: 100%;\n  margin: 0;\n  padding-top: 0;\n}"
-            in stylesheet
-        )
+        assert b"--login-accent: #2464a5;" in stylesheet
+        assert b"--login-accent-text: #ffffff;" in stylesheet
         assert b"max-width: 800px;" in stylesheet
         assert b"background-position: center top;" in stylesheet
-        assert b".login-pf-page > .card-pf" in stylesheet
         assert b"--footer-content-width: calc(100% - 40px);" in stylesheet
         assert b"--footer-logo-gap: 16px;" in stylesheet
         assert b"@media (min-width: 640px)" in stylesheet

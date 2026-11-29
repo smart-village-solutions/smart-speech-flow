@@ -1,6 +1,6 @@
 {
   "app": {
-    "name": "KasselDIALOG"
+    "name": "Smart Speech Flow"
   },
   "header": {
     "back": "Geri",
@@ -41,6 +41,39 @@
     "reconnecting": "Yeniden bağlanılıyor…",
     "ended": "Bu görüşme sona erdi.",
     "timeoutWarning": "Bu görüşmenin bitiş saati: {{time}}."
+  },
+  "guestGuide": {
+    "begin": "Görüşmeyi başlatın",
+    "interpreter": "Otomatik tercüman",
+    "welcome": "Merhaba, ben otomatik tercümanınızım. “Kaydı başlat” düğmesine dokunun ve size nasıl yardımcı olabileceğimizi söyleyin.",
+    "audioNotice": "Birazdan kısa bir karşılama duyacaksınız.",
+    "listen": "Karşılamayı dinle",
+    "stopWelcome": "Karşılamayı durdur",
+    "welcomePlaying": "Karşılama oynatılıyor…",
+    "welcomeBlocked": "Ses otomatik olarak başlatılamadı.",
+    "startHint": "Otomatik tercümanı kullanmak için kaydı burada başlatın.",
+    "help": "Nasıl çalışır?",
+    "closeHelp": "Yardımı kapat",
+    "stepStart": "“Kaydı başlat” düğmesine dokunun.",
+    "stepSpeak": "Her zamanki gibi konuşun.",
+    "stepSend": "Hazır olduğunuzda gönderin veya geri sayımı bekleyin.",
+    "translation": "Mesajınız çevrilip sesli okunacak.",
+    "start": "Kaydı başlat",
+    "write": "Yaz",
+    "activating": "Mikrofon açılıyor",
+    "permission": "Tarayıcı isterse mikrofon erişimine izin verin.",
+    "wait": "Lütfen bekleyin…",
+    "active": "Kayıt sürüyor",
+    "secondsLeft": "sn kaldı",
+    "stopSend": "Durdur ve gönder",
+    "discard": "Sil",
+    "pauseHint": "Bitirdiniz mi? “Durdur ve gönder” düğmesine dokunun.",
+    "countdownLabel": "Otomatik gönderime kalan süre",
+    "countdownLabelSingle": "Otomatik gönderime kalan süre",
+    "countdownAnnouncement": "Kayıt üç saniye sonra sona erecek ve otomatik olarak gönderilecek.",
+    "finishSentence": "Mümkünse cümlenizi tamamlayın.",
+    "sending": "Gönderiliyor…",
+    "sent": "Gönderildi"
   },
   "recording": {
     "label": "Kayıt yapılıyor",

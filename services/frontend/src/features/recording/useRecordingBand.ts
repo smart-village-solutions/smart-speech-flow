@@ -2,7 +2,7 @@ import type { RealtimeStatus } from '@/core/realtime/realtime.port';
 import type { ClientRole } from '@/core/roles';
 import type { RecordingStatusCopy } from '@/domain/content/content.types';
 import type { RecordingSlice } from './recording.slice';
-import { bandView, isLive, type BandView } from './recordingBand';
+import { bandView, isLive, type BandView } from './recording-band-state';
 import { useNow } from './useNow';
 
 export interface RecordingBandState {

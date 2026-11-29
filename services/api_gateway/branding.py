@@ -2,4 +2,4 @@
 
 import os
 
-DISPLAY_NAME = os.environ.get("SSF_DISPLAY_NAME", "KasselDIALOG")
+DISPLAY_NAME = os.environ.get("SSF_DISPLAY_NAME", "").strip() or "Smart Speech Flow"
