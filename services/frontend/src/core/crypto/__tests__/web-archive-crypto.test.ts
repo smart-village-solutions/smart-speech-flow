@@ -161,22 +161,32 @@ it('opens a V2 wrap and rejects recipient-version substitution or a missing vers
 it('verifies and opens the shared Gateway transfer vector with the recipient private key', async () => {
   const { readFileSync } = await import('node:fs');
   const { join } = await import('node:path');
-  const { fromBase64Url } = await import('@/core/crypto/bytes');
+  const { fromBase64Url, toBase64Url } = await import('@/core/crypto/bytes');
   const vector = JSON.parse(
     readFileSync(
       join(import.meta.dirname, '../../../../../../tests/fixtures/recording/lifecycle_v2.json'),
       'utf8'
     )
   );
+  const point = fromBase64Url(vector.targetEncPub);
+  // The independently generated vector uses a public, one-byte test scalar.
+  const scalar = new Uint8Array(32);
+  scalar[31] = vector.targetTestScalar;
   const keys = {
     encPrivate: await crypto.subtle.importKey(
-      'pkcs8',
-      fromBase64Url(vector.targetPrivateKeyPkcs8),
+      'jwk',
+      {
+        kty: 'EC',
+        crv: 'P-256',
+        x: toBase64Url(point.subarray(1, 33)),
+        y: toBase64Url(point.subarray(33, 65)),
+        d: toBase64Url(scalar),
+      },
       { name: 'ECDH', namedCurve: 'P-256' },
       false,
       ['deriveBits']
     ),
-    encPub: fromBase64Url(vector.targetEncPub),
+    encPub: point,
     fingerprint: fromBase64Url(vector.targetFingerprint),
   } as UnlockedKeys;
   const archive = createWebArchiveCrypto();

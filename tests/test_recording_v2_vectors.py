@@ -5,7 +5,6 @@ import json
 from pathlib import Path
 
 import pytest
-from cryptography.hazmat.primitives.serialization import load_der_private_key
 
 from services.api_gateway.recording.conversation_keys import ConversationKey, Recipient, wrap_key
 from services.api_gateway.recording.crypto import ecies, tags
@@ -47,8 +46,8 @@ def test_vector_decrypt_verify_and_rewrap():
         )
         == org["fingerprint"]
     )
-    org_private = load_der_private_key(from_b64url(V["organisationPrivateKeyPkcs8"]), None)
-    user_private = load_der_private_key(from_b64url(V["targetPrivateKeyPkcs8"]), None)
+    org_private = ref.private_key(V["organisationTestScalar"])
+    user_private = ref.private_key(V["targetTestScalar"])
 
     def opened(field, tag, key, context):
         sealed = ecies.Sealed.from_json(json.dumps(V[field]), expected_type=tag)

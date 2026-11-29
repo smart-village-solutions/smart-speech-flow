@@ -18,7 +18,7 @@ vi.mock('@/app/auth/keycloak', async (importOriginal) => ({
   getAdminIdentity: vi.fn(),
 }));
 
-const STRONG = 'kanne wolke ferne tisch blau';
+const STRONG = crypto.randomUUID();
 const keys = {
   encPub: new Uint8Array(65),
   sigPub: new Uint8Array(65),
