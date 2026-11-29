@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState } from 'react';
+import type { PlaybackQueue } from '@/core/audio/playback-queue';
 import type { ClipLoader } from '@/core/audio/clips';
 import { WAVE_HEIGHTS } from '@/core/audio/waveform';
 
@@ -14,7 +15,9 @@ export interface PlaybackContextValue {
   /** Autoplay an arriving message; waits its turn if something is playing. */
   enqueue: (id: string, url: string) => void;
   /** Play now, from the beginning, interrupting whatever is playing. */
-  playNow: (id: string, url: string) => void;
+  playNow: PlaybackQueue['playNow'];
+  /** Stop or remove a specific clip while preserving other queued audio. */
+  dismiss: PlaybackQueue['dismiss'];
   /** Silence now and drop anything waiting — used on leaving the conversation. */
   stop: () => void;
   /** Hold the clip where it is; the waveform stays put. */
