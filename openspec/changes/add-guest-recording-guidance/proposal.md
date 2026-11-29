@@ -12,7 +12,7 @@ Tablet guests need to know when they can speak and how a voice message ends. The
 
 ## Impact
 
-This change affects the SSF-branded guest frontend and reuses the existing conversation, playback and upload contracts. The staff interface and installation-specific branding remain compatible.
+This change affects the SSF and KasselDIALOG guest frontends and reuses the existing conversation, playback and upload contracts. The staff interface and installation-specific branding remain compatible.
 
 ## Pilot audio
 
