@@ -29,7 +29,7 @@ function MicButton({
       onClick={onClick}
       className={cn(
         CONTROL,
-        'shadow-lg transition-all duration-200',
+        'ssf-relief-control ssf-relief-accent shadow-lg transition-all duration-200',
         recording ? 'bg-recording hover:bg-recording-hover' : 'bg-accent',
         disabled && 'cursor-not-allowed opacity-40'
       )}
@@ -70,7 +70,8 @@ function KeyboardButton({
       onClick={onClick}
       className={cn(
         CONTROL,
-        'border-2 transition-all duration-150',
+        'ssf-relief-control border-2 transition-all duration-150',
+        typing && 'ssf-relief-accent ssf-relief-text-send',
         keyboardSkin(typing, hasDraft)
       )}
     >
@@ -96,7 +97,7 @@ export function ComposerControls({
   return (
     <div
       data-dismiss-keep=""
-      className="absolute inset-x-0 flex justify-center gap-5 transition-[bottom] duration-300"
+      className="ssf-relief-tray absolute inset-x-0 flex justify-center gap-5 transition-[bottom] duration-300"
       style={{ bottom }}
     >
       <MicButton

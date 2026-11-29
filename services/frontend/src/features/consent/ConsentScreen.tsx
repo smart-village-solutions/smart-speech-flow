@@ -19,7 +19,7 @@ export function ConsentScreen() {
     useConsentScreen();
 
   return (
-    <ScreenShell>
+    <ScreenShell guestRelief>
       <AppHeader
         onBack={goBack}
         onHome={goHome}
@@ -39,7 +39,7 @@ export function ConsentScreen() {
               <ConsentProse />
 
               <Button
-                className="mt-10 bg-accent text-accent-on"
+                className="ssf-relief-action mt-10 bg-accent text-accent-on"
                 disabled={start.isPending}
                 onClick={() => start.mutate()}
               >

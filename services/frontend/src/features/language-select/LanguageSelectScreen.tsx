@@ -26,7 +26,7 @@ export function LanguageSelectScreen() {
   const prefetchContent = usePrefetchGuestContent(sessionId);
 
   return (
-    <ScreenShell>
+    <ScreenShell guestRelief>
       <AppHeader
         onBack={() => void navigate('/')}
         onHome={() => void navigate('/')}
@@ -49,7 +49,7 @@ export function LanguageSelectScreen() {
               <Button
                 variant="compact"
                 onClick={() => void languages.refetch()}
-                className="bg-accent text-accent-on"
+                className="ssf-relief-action bg-accent text-accent-on"
               >
                 {t('language.retry')}
               </Button>
@@ -70,7 +70,7 @@ export function LanguageSelectScreen() {
                         prefetchContent(language.code);
                         void navigate(`/s/${sessionId}/info/${language.code}`);
                       }}
-                      className="flex w-full items-center gap-6 rounded-row px-4 py-2 transition-colors duration-150 hover:bg-surface-row-hover active:bg-surface-row-active"
+                      className="ssf-relief-language flex w-full items-center gap-6 rounded-row px-4 py-2 transition-colors duration-150 hover:bg-surface-row-hover active:bg-surface-row-active"
                     >
                       <FlagAvatar language={language} iconUrl={language.iconUrl} />
                       <span className="flex-1 text-start">
