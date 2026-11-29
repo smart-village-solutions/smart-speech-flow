@@ -20,22 +20,13 @@ export function GuestRecordingComposer({
   onKeyboard: () => void;
 }>) {
   const { t, i18n } = useTranslation();
-  const { recorder, isRecording, isTyping, canCompose, hasDraft, state } = screen;
+  const { recorder, isRecording, state } = screen;
   const starting = recorder.phase === 'starting';
   const stopping = recorder.phase === 'stopping';
   const recordingPanel = (isRecording || stopping) && screen.flight === null;
   const countdown = Math.max(1, Math.ceil(RECORDING_SECONDS - recorder.elapsedSeconds));
   const showCountdown = isRecording && !state.ended && countdown <= COUNTDOWN_SECONDS;
   const number = new Intl.NumberFormat(i18n.language);
-  const startLabel =
-    state.errorKey === 'conversation.micDenied' ? t('conversation.retry') : t('guestGuide.start');
-  const micLabel = isRecording
-    ? t('guestGuide.stopSend')
-    : starting || stopping
-      ? t('guestGuide.wait')
-      : startLabel;
-  const micUnavailable = !isRecording && state.errorKey === 'conversation.micDenied';
-
   const phaseStatus =
     recorder.phase === 'idle'
       ? ''
@@ -70,92 +61,139 @@ export function GuestRecordingComposer({
         style={{ bottom: `calc(${screen.bottom} - var(--guest-control-inset))` }}
       >
         {(starting || recordingPanel) && (
-          <div ref={recordingPanel ? screen.sourceRef : undefined} className="pb-4">
-            <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-              <p className="flex items-center gap-2 font-semibold" aria-hidden="true">
-                {isRecording && (
-                  <span className="size-2.5 rounded-full bg-accent" aria-hidden="true" />
-                )}
-                {phaseStatus}
-              </p>
-              {isRecording && !showCountdown && (
-                <span aria-hidden="true" className="text-note text-fg-muted">
-                  {number.format(countdown)} {t('guestGuide.secondsLeft')}
-                </span>
-              )}
-            </div>
-            {starting && (
-              <p className="mt-1 text-note text-fg-muted">{t('guestGuide.permission')}</p>
-            )}
-            {recordingPanel && (
-              <div className="guest-recording-meter mt-2" aria-hidden="true">
-                <Waveform
-                  activeBars={recorder.levels.length}
-                  barColorClass="bg-fg-strong"
-                  heights={recorder.levels}
-                />
-              </div>
-            )}
-            {isRecording && recorder.speechPause && !showCountdown && (
-              <p className="mt-2 flex items-center gap-2 text-note text-fg-muted">
-                {t('guestGuide.pauseHint')}
-              </p>
-            )}
-          </div>
+          <RecordingStatus
+            screen={screen}
+            recordingPanel={recordingPanel}
+            starting={starting}
+            phaseStatus={phaseStatus}
+            secondsLeft={showCountdown ? undefined : number.format(countdown)}
+          />
         )}
         <div className="guest-recording-actions">
-          <button
-            type="button"
-            className={cn(
-              'ssf-relief-control guest-recording-action',
-              !micUnavailable && 'guest-recording-primary ssf-relief-accent',
-              pulse && 'guest-recording-pulse'
-            )}
-            disabled={
-              state.ended || (!isRecording && (!canCompose || isTyping || starting || stopping))
-            }
-            onKeyDown={(event) => {
-              if (event.repeat && (event.key === 'Enter' || event.key === ' ')) {
-                event.preventDefault();
-              }
-            }}
-            onClick={onMic}
-          >
-            {isRecording ? (
-              <SendHorizontal aria-hidden="true" size={22} />
-            ) : (
-              <Mic aria-hidden="true" size={22} />
-            )}
-            {micLabel}
-          </button>
-          <button
-            type="button"
-            className={cn(
-              'ssf-relief-control guest-recording-action',
-              (micUnavailable || isTyping) && 'guest-recording-primary ssf-relief-accent'
-            )}
-            disabled={
-              state.ended || stopping || (isTyping ? !hasDraft || !canCompose : !canCompose)
-            }
-            onClick={isRecording ? screen.discardRecording : onKeyboard}
-          >
-            {isRecording ? (
-              <Trash2 aria-hidden="true" size={21} />
-            ) : isTyping ? (
-              <SendHorizontal aria-hidden="true" size={22} />
-            ) : (
-              <Keyboard aria-hidden="true" size={22} />
-            )}
-            {t(
-              isRecording
-                ? 'guestGuide.discard'
-                : isTyping
-                  ? 'conversation.sendText'
-                  : 'guestGuide.write'
-            )}
-          </button>
+          <MicrophoneAction screen={screen} pulse={pulse} onMic={onMic} />
+          <KeyboardAction screen={screen} onKeyboard={onKeyboard} />
         </div>
       </div>
     </>
+  );
+}
+
+function RecordingStatus({
+  screen,
+  recordingPanel,
+  starting,
+  phaseStatus,
+  secondsLeft,
+}: Readonly<{
+  screen: ConversationScreenState;
+  recordingPanel: boolean;
+  starting: boolean;
+  phaseStatus: string;
+  secondsLeft?: string;
+}>) {
+  const { t } = useTranslation();
+  const { isRecording, recorder } = screen;
+  return (
+    <div ref={recordingPanel ? screen.sourceRef : undefined} className="pb-4">
+      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+        <p className="flex items-center gap-2 font-semibold" aria-hidden="true">
+          {isRecording && (
+            <span className="size-2.5 rounded-full bg-accent" aria-hidden="true" />
+          )}
+          {phaseStatus}
+        </p>
+        {isRecording && secondsLeft !== undefined && (
+          <span aria-hidden="true" className="text-note text-fg-muted">
+            {secondsLeft} {t('guestGuide.secondsLeft')}
+          </span>
+        )}
+      </div>
+      {starting && (
+        <p className="mt-1 text-note text-fg-muted">{t('guestGuide.permission')}</p>
+      )}
+      {recordingPanel && (
+        <div className="guest-recording-meter mt-2" aria-hidden="true">
+          <Waveform
+            activeBars={recorder.levels.length}
+            barColorClass="bg-fg-strong"
+            heights={recorder.levels}
+          />
+        </div>
+      )}
+      {isRecording && recorder.speechPause && secondsLeft !== undefined && (
+        <p className="mt-2 flex items-center gap-2 text-note text-fg-muted">
+          {t('guestGuide.pauseHint')}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function MicrophoneAction({
+  screen,
+  pulse,
+  onMic,
+}: Readonly<{ screen: ConversationScreenState; pulse: boolean; onMic: () => void }>) {
+  const { t } = useTranslation();
+  const { canCompose, isRecording, isTyping, recorder, state } = screen;
+  const transitioning = recorder.phase === 'starting' || recorder.phase === 'stopping';
+  const blocked = !canCompose || isTyping || transitioning;
+  const micDenied = state.errorKey === 'conversation.micDenied';
+  let label = micDenied ? t('conversation.retry') : t('guestGuide.start');
+  if (transitioning) label = t('guestGuide.wait');
+  if (isRecording) label = t('guestGuide.stopSend');
+
+  return (
+    <button
+      type="button"
+      className={cn(
+        'ssf-relief-control guest-recording-action',
+        (isRecording || !micDenied) && 'guest-recording-primary ssf-relief-accent',
+        pulse && 'guest-recording-pulse'
+      )}
+      disabled={state.ended || (!isRecording && blocked)}
+      onKeyDown={(event) => {
+        if (event.repeat && (event.key === 'Enter' || event.key === ' ')) {
+          event.preventDefault();
+        }
+      }}
+      onClick={onMic}
+    >
+      {isRecording ? (
+        <SendHorizontal aria-hidden="true" size={22} />
+      ) : (
+        <Mic aria-hidden="true" size={22} />
+      )}
+      {label}
+    </button>
+  );
+}
+
+function KeyboardAction({
+  screen,
+  onKeyboard,
+}: Readonly<{ screen: ConversationScreenState; onKeyboard: () => void }>) {
+  const { t } = useTranslation();
+  const { canCompose, hasDraft, isRecording, isTyping, recorder, state } = screen;
+  const micUnavailable = !isRecording && state.errorKey === 'conversation.micDenied';
+  const disabled = state.ended || recorder.phase === 'stopping' || !canCompose;
+  let label = t('guestGuide.write');
+  if (isTyping) label = t('conversation.sendText');
+  if (isRecording) label = t('guestGuide.discard');
+  const Icon = isRecording ? Trash2 : isTyping ? SendHorizontal : Keyboard;
+
+  return (
+    <button
+      type="button"
+      className={cn(
+        'ssf-relief-control guest-recording-action',
+        (micUnavailable || isTyping) && 'guest-recording-primary ssf-relief-accent'
+      )}
+      disabled={disabled || (isTyping && !hasDraft)}
+      onClick={isRecording ? screen.discardRecording : onKeyboard}
+    >
+      <Icon aria-hidden="true" size={isTyping && !isRecording ? 22 : 21} />
+      {label}
+    </button>
   );
 }

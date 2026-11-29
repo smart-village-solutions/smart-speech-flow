@@ -67,6 +67,66 @@ function openMeter(
   }
 }
 
+function watchForSpeechPause(enabled: boolean, onPause: () => void) {
+  let detect = enabled ? createSpeechPauseDetector() : null;
+
+  return (level: number, now: number) => {
+    if (detect?.(level, now)) {
+      detect = null;
+      onPause();
+    }
+  };
+}
+
+function startRecordingTick({
+  maxMs,
+  detectPause,
+  readLevel,
+  onElapsed,
+  onPause,
+  onBar,
+}: {
+  maxMs: number;
+  detectPause: boolean;
+  readLevel: () => number | undefined;
+  onElapsed: (elapsedMs: number) => void;
+  onPause: () => void;
+  onBar: (height: number) => void;
+}) {
+  const startedAt = performance.now();
+  const collect = createBarCollector(Math.max(1, Math.round(maxMs / BAR_COUNT / TICK_MS)));
+  const observePause = watchForSpeechPause(detectPause, onPause);
+
+  return setInterval(() => {
+    const now = performance.now();
+    onElapsed(Math.min(maxMs, Math.round(now - startedAt)));
+    const level = readLevel();
+    if (level === undefined) return;
+    observePause(level, now);
+    const bar = collect(level);
+    if (bar !== null) onBar(bar);
+  }, TICK_MS);
+}
+
+function useRecordingMonitor() {
+  const tickRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const meterRef = useRef<LevelMeter | null>(null);
+
+  const clearTick = useCallback(() => {
+    if (tickRef.current !== null) {
+      clearInterval(tickRef.current);
+      tickRef.current = null;
+    }
+  }, []);
+
+  const closeMeter = useCallback(() => {
+    meterRef.current?.close();
+    meterRef.current = null;
+  }, []);
+
+  return { tickRef, meterRef, clearTick, closeMeter };
+}
+
 export function useAudioRecorder(options: UseAudioRecorderOptions): AudioRecorderState {
   const {
     onComplete,
@@ -82,9 +142,7 @@ export function useAudioRecorder(options: UseAudioRecorderOptions): AudioRecorde
   const [elapsedMs, setElapsedMs] = useState(0);
 
   const recorderRef = useRef<AudioRecorderWithWAVConversion | null>(null);
-  const tickRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const meterRef = useRef<LevelMeter | null>(null);
-  const collectRef = useRef<((level: number) => number | null) | null>(null);
+  const { tickRef, meterRef, clearTick, closeMeter } = useRecordingMonitor();
   // Held together in one ref so a new callback identity never restarts a
   // recording in progress; they are always replaced as a pair.
   const handlersRef = useRef({ onComplete, onError });
@@ -92,19 +150,6 @@ export function useAudioRecorder(options: UseAudioRecorderOptions): AudioRecorde
   useEffect(() => {
     handlersRef.current = { onComplete, onError };
   });
-
-  const clearTick = useCallback(() => {
-    if (tickRef.current !== null) {
-      clearInterval(tickRef.current);
-      tickRef.current = null;
-    }
-  }, []);
-
-  const closeMeter = useCallback(() => {
-    meterRef.current?.close();
-    meterRef.current = null;
-    collectRef.current = null;
-  }, []);
 
   const reset = useCallback(() => {
     clearTick();
@@ -153,27 +198,17 @@ export function useAudioRecorder(options: UseAudioRecorderOptions): AudioRecorde
     setLevels([]);
 
     meterRef.current = openMeter(() => recorder.getStream(), createLevelMeter);
-    collectRef.current = createBarCollector(
-      Math.max(1, Math.round((maxSeconds * 1000) / BAR_COUNT / TICK_MS))
-    );
-    const startedAt = performance.now();
-    let pauseDetector = detectPause ? createSpeechPauseDetector() : null;
-
-    tickRef.current = setInterval(() => {
-      const now = performance.now();
-      setElapsedMs(Math.min(maxSeconds * 1000, Math.round(now - startedAt)));
-
-      const level = meterRef.current?.read();
-      if (level === undefined) return;
-      if (pauseDetector?.(level, now)) {
-        pauseDetector = null;
-        setSpeechPause(true);
-      }
-      const bar = collectRef.current?.(level);
-      if (bar == null) return;
-      setLevels((previous) => (previous.length >= BAR_COUNT ? previous : [...previous, bar]));
-    }, TICK_MS);
-  }, [clearTick, closeMeter, createLevelMeter, detectPause, maxSeconds, reset]);
+    tickRef.current = startRecordingTick({
+      maxMs: maxSeconds * 1000,
+      detectPause,
+      readLevel: () => meterRef.current?.read(),
+      onElapsed: setElapsedMs,
+      onPause: () => setSpeechPause(true),
+      onBar: (bar) => {
+        setLevels((previous) => (previous.length >= BAR_COUNT ? previous : [...previous, bar]));
+      },
+    });
+  }, [clearTick, closeMeter, createLevelMeter, detectPause, maxSeconds, meterRef, reset, tickRef]);
 
   const stop = useCallback(() => {
     clearTick();
