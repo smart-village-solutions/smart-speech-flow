@@ -207,8 +207,8 @@ async def test_an_open_groups_stored_types_and_merges_wraps_by_key():
         {"head_seq": 2, "head_hash": b"\x02" * 32, "tsa_token": b"\x30\x00"},
     ]
     wraps = [
-        _wrap(KEY_2, 2, "recovery"),
-        _wrap(KEY_1, 1, "recovery"),
+        _wrap(KEY_2, 2, "organisation"),
+        _wrap(KEY_1, 1, "organisation"),
         _wrap(KEY_1, 1, "user", "alice"),
     ]
     repository, connection = access(
@@ -242,11 +242,12 @@ async def test_openable_says_whether_the_rule_holds():
     assert audited(connection) == 0
 
 
-async def test_the_supervisor_branch_requires_wraps_the_supervisor_made():
+async def test_archive_read_requires_a_usable_owner_or_transfer_grant():
     """A reviewer grant is assigner-made, so it never opens a recovered conversation (§10.7)."""
     repository, connection = access({})
     await repository.openable(TENANT, "sam", CONVERSATION, NOW, supervisor=True)
-    assert "w.creator_ref <> $1" in connection.calls[-1]
+    assert "g.reason IN ('owner','transfer')" in connection.calls[-1]
+    assert "g.key_version=w.recipient_version" in connection.calls[-1]
 
 
 async def test_an_object_is_located_by_its_listed_type():
@@ -359,3 +360,31 @@ async def test_a_database_that_cannot_answer_is_storage_unavailable():
     repository = PostgresArchiveAccess(ScriptedPool(None))
     with pytest.raises(RecordingStorageUnavailable):
         await repository.openable(TENANT, "alice", CONVERSATION, NOW)
+
+
+def test_archive_prefers_the_requested_wrap_per_epoch_with_a_usable_fallback():
+    from services.api_gateway.recording.archive_access_repository import _keys
+
+    def row(key, epoch, version):
+        return {
+            "key_id": key,
+            "epoch": epoch,
+            "recipient_kind": "user",
+            "recipient_ref": "alice",
+            "blob": "wrap",
+            "creator_ref": "gateway",
+            "creator_signature": b"sig",
+            "recipient_version": version,
+            "recipient_fingerprint": bytes(32),
+        }
+
+    rows = [row("second", 2, 2), row("first", 1, 3), row("second", 2, 3), row("first", 1, 1)]
+    for preference, versions in [
+        ((), [3, 3]),
+        ((1,), [1, 3]),
+        ((2,), [3, 2]),
+        ((1, 2), [1, 2]),
+        ((3, 2, 1), [3, 3]),
+        ((8, 1, 2), [1, 2]),
+    ]:
+        assert [k.wrap.recipient_version for k in _keys(rows, "alice", preference)] == versions

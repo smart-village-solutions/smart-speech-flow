@@ -459,14 +459,25 @@ class RedisTenantSessionStore:
         from .session_models import Session
 
         sessions: list[Session] = []
-        async for name in self.redis.scan_iter(match=f"{self.namespace}:v2:tenant:*:session:*"):
+        prefix = f"{self.namespace}:v2:tenant:"
+        async for name in self.redis.scan_iter(match=f"{prefix}*:session:*"):
+            record_key = name.decode() if isinstance(name, bytes) else name
+            # Sequence counters and recording state share the base key plus a suffix.
+            parts = record_key.removeprefix(prefix).split(":")
+            if len(parts) != 3 or parts[1] != "session":
+                continue
             raw = await self.redis.get(name)
             if raw is None:
                 continue
             try:
-                session = Session.from_dict(json.loads(raw))
+                payload = json.loads(raw)
+                if not isinstance(payload, dict):
+                    raise ValueError
+                session = Session.from_dict(payload)
+                if session_key(self.namespace, session.key) != record_key:
+                    raise ValueError
             except (KeyError, TypeError, ValueError):
-                continue
+                raise SessionStoreConsistencyError("invalid retained session record") from None
             verified = await self.load(session.key)
             if verified is not None:
                 sessions.append(verified)

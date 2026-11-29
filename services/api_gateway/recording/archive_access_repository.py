@@ -38,7 +38,7 @@ from .verification_model import (
     verification_from_row,
 )
 from .verification_sql import openable as _openable
-from .verification_sql import readable, reviewing
+from .verification_sql import readable, reviewing, usable_grant
 
 
 def _own(sub: str, now: str) -> str:
@@ -162,6 +162,7 @@ class OpenedConversation:
     stamps: tuple[StampRow, ...]
     keys: tuple[KeyAccess, ...]
     verifications: tuple[VerificationResult, ...] = ()
+    available_key_versions: tuple[int, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -187,14 +188,28 @@ def _window(row: Any) -> WindowRow:
     )
 
 
-def _keys(rows: list[Any], sub: str) -> tuple[KeyAccess, ...]:
+def _keys(
+    rows: list[Any], sub: str, preferred_key_versions: tuple[int, ...] = ()
+) -> tuple[KeyAccess, ...]:
+    # Earlier preferences win for each epoch. Unlisted usable versions fall back
+    # to the highest version. The caller can only rank wraps authorized by SQL.
+    priority = {
+        version: rank for rank, version in enumerate(reversed(preferred_key_versions), start=1)
+    }
     by_key: dict[str, dict[str, Any]] = {}
     for row in rows:
         key_id = str(row["key_id"])
-        item = by_key.setdefault(key_id, {"epoch": row["epoch"], "wrap": None, "recovery": False})
-        if row["recipient_kind"] == "recovery":
+        item = by_key.setdefault(
+            key_id, {"epoch": row["epoch"], "wrap": None, "recovery": False, "rank": (0, -1)}
+        )
+        if row["recipient_kind"] == "organisation":
             item["recovery"] = True
         elif row["recipient_ref"] == sub:
+            version = row.get("recipient_version", 0)
+            rank = (priority.get(version, 0), version)
+            if rank <= item["rank"]:
+                continue
+            item["rank"] = rank
             item["wrap"] = KeyWrap(
                 key_id=key_id,
                 recipient_kind="user",
@@ -202,6 +217,8 @@ def _keys(rows: list[Any], sub: str) -> tuple[KeyAccess, ...]:
                 blob=row["blob"],
                 creator_ref=row["creator_ref"],
                 creator_signature=bytes(row["creator_signature"]),
+                recipient_version=version,
+                recipient_fingerprint=row.get("recipient_fingerprint"),
             )
     return tuple(
         KeyAccess(key_id, item["epoch"], item["wrap"], item["recovery"])
@@ -264,6 +281,7 @@ class PostgresArchiveAccess:
         now: datetime,
         *,
         supervisor: bool = False,
+        preferred_key_versions: tuple[int, ...] = (),
     ) -> OpenedConversation | None:
         async def work(connection: asyncpg.Connection) -> OpenedConversation | None:
             row = await connection.fetchrow(_ONE, sub, now, conversation_id, supervisor)
@@ -273,7 +291,13 @@ class PostgresArchiveAccess:
                     AuditEvent(tenant_id, sub, "recording.archive.not_found", conversation_id, now),
                 )
                 return None
-            opened = await read_conversation(connection, row, sub, with_records=True)
+            opened = await read_conversation(
+                connection,
+                row,
+                sub,
+                with_records=True,
+                preferred_key_versions=preferred_key_versions,
+            )
             await append_audit(
                 connection,
                 AuditEvent(tenant_id, sub, "recording.archive.opened", conversation_id, now),
@@ -322,7 +346,13 @@ class PostgresArchiveAccess:
                 f" WHERE e.conversation_id = $3 AND e.entry_id = $4"
                 f" AND ({_openable('$1', '$2', '$6')} OR {reviewing('$1', '$2', '$7')})"
                 " AND EXISTS (SELECT 1 FROM key_wraps w WHERE w.tenant_id = e.tenant_id"
-                "  AND w.key_id = e.key_id AND w.recipient_kind = 'user' AND w.recipient_ref = $1)",
+                "  AND w.key_id=e.key_id AND "
+                + usable_grant(
+                    "$1",
+                    "g.reason IN ('owner','transfer') OR ($7 AND g.reason='review' AND EXISTS (SELECT 1 FROM verifications v "
+                    "WHERE v.verification_id=g.grant_ref AND v.reviewer_sub=g.user_sub AND v.status IN ('awaiting','in_review')))",
+                )
+                + ")",
                 sub,
                 now,
                 conversation_id,
@@ -379,7 +409,9 @@ class PostgresArchiveAccess:
                 "SELECT count(DISTINCT w.recipient_kind) = 2 FROM key_wraps w"
                 " JOIN conversation_keys k ON k.tenant_id = w.tenant_id AND k.key_id = w.key_id"
                 " WHERE k.key_id = $1 AND k.conversation_id = $2"
-                " AND (w.recipient_kind = 'recovery' OR w.recipient_ref = $3)",
+                " AND (w.recipient_kind = 'organisation' OR "
+                + usable_grant("$3", "g.reason='owner'")
+                + ")",
                 key_id,
                 conversation_id,
                 sub,
@@ -482,7 +514,13 @@ async def read_records(
 
 
 async def read_conversation(
-    connection: asyncpg.Connection, row: Any, sub: str, *, with_records: bool = False
+    connection: asyncpg.Connection,
+    row: Any,
+    sub: str,
+    *,
+    with_records: bool = False,
+    review_id: str | None = None,
+    preferred_key_versions: tuple[int, ...] = (),
 ) -> OpenedConversation:
     conversation_id = row["conversation_id"]
     windows = await connection.fetch(
@@ -502,13 +540,19 @@ async def read_conversation(
         " ORDER BY head_seq",
         conversation_id,
     )
+    reason = (
+        "(($3::uuid IS NULL AND g.reason IN ('owner','transfer')) OR "
+        "(g.reason='review' AND g.grant_ref=$3))"
+    )
     wraps = await connection.fetch(
-        "SELECT k.key_id, k.epoch, w.recipient_kind, w.recipient_ref, w.blob, w.creator_ref,"
-        " w.creator_signature FROM conversation_keys k JOIN key_wraps w"
-        " ON w.tenant_id = k.tenant_id AND w.key_id = k.key_id"
-        " WHERE k.conversation_id = $1 AND (w.recipient_kind = 'recovery' OR w.recipient_ref = $2)",
+        "SELECT k.key_id,k.epoch,w.recipient_kind,w.recipient_ref,w.blob,w.creator_ref,"
+        "w.creator_signature,w.recipient_version,w.recipient_fingerprint FROM conversation_keys k JOIN key_wraps w "
+        "ON w.tenant_id=k.tenant_id AND w.key_id=k.key_id WHERE k.conversation_id=$1 "
+        f"AND (w.recipient_kind='organisation' OR {usable_grant('$2', reason)}) "
+        "ORDER BY k.epoch,w.recipient_version",
         conversation_id,
         sub,
+        review_id,
     )
     types: dict[str, set[str]] = {}
     for item in stored:
@@ -533,6 +577,17 @@ async def read_conversation(
             )
             for item in stamps
         ),
-        keys=_keys(list(wraps), sub),
+        keys=_keys(list(wraps), sub, preferred_key_versions),
+        available_key_versions=tuple(
+            sorted(
+                {
+                    row["recipient_version"]
+                    for row in wraps
+                    if row["recipient_kind"] == "user"
+                    and row["recipient_ref"] == sub
+                    and row.get("recipient_version")
+                }
+            )
+        ),
         verifications=await read_records(connection, conversation_id) if with_records else (),
     )
