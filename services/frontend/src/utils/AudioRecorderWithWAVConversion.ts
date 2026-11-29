@@ -232,6 +232,8 @@ export class AudioRecorderWithWAVConversion {
   }
 
   /** Release the microphone without converting or forwarding the recording. */
+  // Fallow misses this method when called through the nullable recorder ref in useAudioRecorder.
+  // fallow-ignore-next-line unused-class-member
   discardRecording(): void {
     this.discarded = true;
     if (this.mediaRecorder) {
