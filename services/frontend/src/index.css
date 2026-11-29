@@ -1,4 +1,5 @@
 @import './ui/styles/tokens.css';
+@import './ui/styles/control-relief.css';
 
 /* Tailwind v3's preflight set `cursor: pointer` on buttons; v4 dropped it in
    favour of the browser default, which is the arrow. Every button in the app

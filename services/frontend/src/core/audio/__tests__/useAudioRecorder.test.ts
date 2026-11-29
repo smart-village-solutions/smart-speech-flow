@@ -11,6 +11,7 @@ interface RecorderConfig {
 const mocks = vi.hoisted(() => ({
   startRecording: vi.fn(),
   stopRecording: vi.fn(),
+  discardRecording: vi.fn(),
   getStream: vi.fn(() => ({}) as MediaStream),
   capturedConfig: null as RecorderConfig | null,
 }));
@@ -19,6 +20,7 @@ vi.mock('@/utils/AudioRecorderWithWAVConversion', () => ({
   AudioRecorderWithWAVConversion: class {
     startRecording = mocks.startRecording;
     stopRecording = mocks.stopRecording;
+    discardRecording = mocks.discardRecording;
     getStream = mocks.getStream;
 
     constructor(config: RecorderConfig) {
@@ -36,7 +38,7 @@ function config(): RecorderConfig {
 
 beforeEach(() => {
   mocks.capturedConfig = null;
-  vi.useFakeTimers();
+  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'performance'] });
 });
 
 afterEach(() => {
@@ -203,6 +205,46 @@ describe('useAudioRecorder', () => {
     });
 
     expect(mocks.stopRecording).toHaveBeenCalled();
+  });
+
+  it('cancels a pending permission request and ignores any late recorder callback', async () => {
+    let grant!: () => void;
+    mocks.startRecording.mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          grant = resolve;
+        })
+    );
+    const onComplete = vi.fn();
+    const onError = vi.fn();
+    const { result } = renderHook(() => useAudioRecorder({ onComplete, onError }));
+
+    act(() => {
+      void result.current.start();
+      void result.current.start();
+    });
+    expect(result.current.phase).toBe('starting');
+    const recorder = config();
+    act(() => result.current.discard());
+    await act(async () => grant());
+    act(() => recorder.onDataAvailable(new Blob(['late'])));
+    expect(mocks.discardRecording).toHaveBeenCalled();
+    expect(onComplete).not.toHaveBeenCalled();
+    expect(onError).not.toHaveBeenCalled();
+    expect(result.current.phase).toBe('idle');
+  });
+
+  it('submits at most once when finalization callbacks arrive twice', async () => {
+    const onComplete = vi.fn();
+    const { result } = renderHook(() => useAudioRecorder({ onComplete, onError: vi.fn() }));
+    await act(async () => result.current.start());
+    const recorder = config();
+    const wav = new Blob(['wav']);
+    act(() => {
+      recorder.onDataAvailable(wav);
+      recorder.onDataAvailable(wav);
+    });
+    expect(onComplete).toHaveBeenCalledExactlyOnceWith(wav);
   });
 
   describe('live input levels', () => {

@@ -27,13 +27,10 @@ const FOCUS_DELAY_MS = 50;
  */
 export function useComposer(deps: ComposerDeps) {
   const [draft, setDraft] = useState('');
-  const canCompose = !deps.sending && !deps.ended;
+  const canCompose = !deps.sending && !deps.ended && deps.recorder.phase !== 'stopping';
 
   const { dispatch } = deps;
-  const close = useCallback(
-    () => dispatch({ type: 'composer/mode', mode: 'idle' }),
-    [dispatch]
-  );
+  const close = useCallback(() => dispatch({ type: 'composer/mode', mode: 'idle' }), [dispatch]);
 
   // A tap outside puts the composer away, which is what frees the mic again.
   // The draft is kept, so reopening the keyboard picks up where it left off.
@@ -62,6 +59,8 @@ export function useComposer(deps: ComposerDeps) {
       return;
     }
 
+    if (!canCompose || deps.isTyping || deps.recorder.phase !== 'idle') return;
+
     deps.dispatch({ type: 'composer/mode', mode: 'recording' });
     void deps.recorder.start();
   };
@@ -71,6 +70,9 @@ export function useComposer(deps: ComposerDeps) {
       submitDraft();
       return;
     }
+
+    if (!canCompose || deps.isRecording) return;
+    if (deps.recorder.phase === 'starting') deps.recorder.discard();
 
     deps.dispatch({ type: 'composer/mode', mode: 'typing' });
     window.setTimeout(() => deps.composerRef.current?.focus(), FOCUS_DELAY_MS);

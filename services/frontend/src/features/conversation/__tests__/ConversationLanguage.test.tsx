@@ -55,7 +55,7 @@ describe('the conversation follows the guest language', () => {
         createRealtime: () => wire.transport,
       },
     });
-    await screen.findByRole('button', { name: 'Record' });
+    await screen.findByRole('button', { name: 'Start recording' });
     await waitFor(() => expect(reads.count).toBe(1));
 
     language.current = 'tr';
@@ -97,7 +97,7 @@ describe('the conversation follows the guest language', () => {
       },
     });
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Open keyboard' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Write' }));
     await userEvent.type(screen.getByPlaceholderText('Type your message…'), 'hello');
     await userEvent.click(screen.getByRole('button', { name: 'Send text' }));
     // The refusal re-reads the session, which now holds Turkish; the screen follows it.

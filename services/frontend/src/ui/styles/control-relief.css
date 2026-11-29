@@ -1,0 +1,146 @@
+/* Effect values from SSF Relief in Figma. The existing surface and action
+   tokens own the paint colours in both colour schemes. */
+html[data-brand='ssf'] {
+  --relief-shadow: #0a283357;
+  --relief-light: #fffffff2;
+  --relief-edge-shadow: #56697245;
+  --relief-edge-light: #ffffffeb;
+  --relief-inset-shadow: #0a283357;
+  --relief-inset-light: #ffffffe0;
+  --relief-tray-border: #b8c4ca;
+  --relief-playback-border: #b8c4ca;
+}
+
+html.dark[data-brand='ssf'] {
+  --relief-shadow: #000c12cc;
+  --relief-light: #6bacbf4d;
+  --relief-edge-shadow: #05202cb8;
+  --relief-edge-light: #8fd0e152;
+  --relief-inset-shadow: #000c12de;
+  --relief-inset-light: #77aec24d;
+  --relief-tray-border: #134356;
+  --relief-playback-border: #badce8;
+}
+
+html[data-brand='ssf'] .ssf-relief-tray {
+  isolation: isolate;
+}
+
+html[data-brand='ssf'] .ssf-relief-tray::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: -13px;
+  left: 50%;
+  inline-size: 174px;
+  block-size: 90px;
+  transform: translateX(-50%);
+  border: 1px solid var(--relief-tray-border);
+  border-radius: 45px;
+  background: var(--surface-page);
+  pointer-events: none;
+}
+
+html[data-brand='ssf'] .ssf-relief-tray::before,
+html[data-brand='ssf'] .ssf-relief-input {
+  box-shadow:
+    inset 5px 6px 11px var(--relief-inset-shadow),
+    inset -4px -5px 10px var(--relief-inset-light);
+}
+
+html[data-brand='ssf'] .ssf-relief-control {
+  --relief-button-shadow: var(--relief-edge-shadow);
+  --relief-button-light: var(--relief-edge-light);
+  --relief-pressed-shadow: var(--relief-inset-shadow);
+  --relief-pressed-light: var(--relief-inset-light);
+  box-shadow:
+    -8px -8px 13px var(--relief-light),
+    8px 8px 13px var(--relief-shadow),
+    inset -2px -3px 7px var(--relief-button-shadow),
+    inset 2px 3px 7px var(--relief-button-light);
+  transition-property: box-shadow, background-color, border-color, color, opacity;
+}
+
+html[data-brand='ssf'] .ssf-relief-control.ssf-relief-accent {
+  --relief-button-shadow: #8e3f124f;
+  --relief-button-light: #fff3da96;
+  --relief-pressed-shadow: #883a129e;
+  --relief-pressed-light: #ffe5bda1;
+}
+
+html[data-brand='ssf'] .ssf-relief-playback {
+  background: var(--surface-card);
+  border-color: var(--relief-playback-border);
+  box-shadow:
+    -4px -4px 8px var(--relief-light),
+    4px 4px 7px var(--relief-shadow),
+    inset -2px -3px 4px var(--relief-edge-shadow),
+    inset 2px 3px 4px var(--relief-edge-light);
+  transition-property: box-shadow, color;
+}
+
+html[data-brand='ssf'] .ssf-relief-control:enabled:active {
+  scale: 1;
+  box-shadow:
+    inset 5px 6px 11px var(--relief-pressed-shadow),
+    inset -4px -5px 10px var(--relief-pressed-light);
+}
+
+html[data-brand='ssf'] .ssf-relief-playback:active {
+  box-shadow:
+    inset 3px 4px 6px var(--relief-inset-shadow),
+    inset -3px -4px 6px var(--relief-inset-light);
+}
+
+html[data-brand='ssf'] .ssf-relief-code {
+  box-shadow:
+    inset 2px 3px 6px var(--relief-inset-shadow),
+    inset -2px -2px 5px var(--relief-inset-light);
+}
+
+html[data-brand='ssf'] .ssf-relief-action:enabled {
+  box-shadow:
+    -4px -4px 8px var(--relief-light),
+    4px 4px 8px var(--relief-shadow);
+  transition-property: box-shadow, background-color, border-color, color, opacity;
+}
+
+html[data-brand='ssf'] .ssf-relief-action:enabled:active {
+  box-shadow:
+    inset 3px 4px 7px var(--relief-shadow),
+    inset -2px -2px 5px var(--relief-edge-light);
+  scale: 1;
+}
+
+html[data-brand='ssf'] .ssf-relief-language {
+  transition-property: box-shadow, background-color, color;
+}
+
+html[data-brand='ssf'] .ssf-relief-language:active {
+  box-shadow:
+    inset 3px 4px 7px var(--relief-inset-shadow),
+    inset -2px -2px 5px var(--relief-inset-light);
+}
+
+html[data-brand='ssf'] :is(.ssf-relief-control, .ssf-relief-playback, .ssf-relief-language):focus-visible {
+  outline: 3px solid var(--focus-visible);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-brand='ssf'] :is(
+    .ssf-relief-control,
+    .ssf-relief-playback,
+    .ssf-relief-code,
+    .ssf-relief-action,
+    .ssf-relief-language
+  ) {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  html[data-brand='ssf'] :is(.ssf-relief-control, .ssf-relief-playback, .ssf-relief-action, .ssf-relief-language) {
+    border: 1px solid ButtonText;
+  }
+}

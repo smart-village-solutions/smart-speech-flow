@@ -23,6 +23,7 @@ vi.mock('@/utils/AudioRecorderWithWAVConversion', () => ({
   AudioRecorderWithWAVConversion: class {
     startRecording = mocks.startRecording;
     stopRecording = mocks.stopRecording;
+    discardRecording = vi.fn();
     getStream = () => null;
 
     constructor(config: RecorderConfig) {
@@ -86,7 +87,7 @@ describe('ConversationScreen audio while recording', () => {
   it('does not upload a recording handed over after the conversation ended', async () => {
     const { wire, sendAudio } = setup();
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Record' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Start recording' }));
     await wire.receive({ role: 'session_terminated', type: 'session_terminated' });
     await finishRecording();
 
@@ -96,7 +97,7 @@ describe('ConversationScreen audio while recording', () => {
   it('keeps an arriving message silent while the microphone is open', async () => {
     const { player, wire } = setup();
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Record' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Start recording' }));
     await wire.receive(peerAudioEvent);
 
     expect(player.played).toEqual([]);
@@ -105,7 +106,7 @@ describe('ConversationScreen audio while recording', () => {
   it('plays what arrived once the recording is handed over', async () => {
     const { player, wire } = setup();
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Record' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Start recording' }));
     await wire.receive(peerAudioEvent);
     await finishRecording();
 
@@ -123,12 +124,12 @@ describe('ConversationScreen audio while recording', () => {
       stoppedBeforeMicrophone = player.stop.mock.calls.length > 0;
     });
 
-    await screen.findByRole('button', { name: 'Record' });
+    await screen.findByRole('button', { name: 'Start recording' });
     await wire.receive(peerAudioEvent);
     await player.started();
     player.stop.mockClear();
 
-    await userEvent.click(screen.getByRole('button', { name: 'Record' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Start recording' }));
 
     expect(stoppedBeforeMicrophone).toBe(true);
   });
@@ -139,7 +140,7 @@ describe('ConversationScreen audio while recording', () => {
       mocks.capturedConfig?.onError(new Error('NotAllowedError'));
     });
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Record' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Start recording' }));
     await wire.receive(peerAudioEvent);
 
     expect(player.played).toEqual([
@@ -150,12 +151,12 @@ describe('ConversationScreen audio while recording', () => {
   it('silences a clip already playing when recording starts, and replays it after', async () => {
     const { player, wire } = setup();
 
-    await screen.findByRole('button', { name: 'Record' });
+    await screen.findByRole('button', { name: 'Start recording' });
     await wire.receive(peerAudioEvent);
     await player.started();
     await player.progress(0.5);
 
-    await userEvent.click(screen.getByRole('button', { name: 'Record' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Start recording' }));
 
     expect(player.stop).toHaveBeenCalled();
 
@@ -170,7 +171,7 @@ describe('ConversationScreen audio while recording', () => {
   it('resumes playback when the microphone is refused', async () => {
     const { player, wire } = setup();
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Record' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Start recording' }));
     await wire.receive(peerAudioEvent);
 
     await act(async () => {

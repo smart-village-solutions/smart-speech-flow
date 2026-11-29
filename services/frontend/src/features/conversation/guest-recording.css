@@ -1,0 +1,226 @@
+:root {
+  --guest-control-height: 68px;
+  --guest-control-inset: clamp(14px, 3.25vw, 25px);
+  --guest-control-width: min(672px, 100% - 36px);
+  --guest-countdown-scrim: rgb(32 32 32 / 68%);
+  --guest-floating-surface: white;
+  --guest-floating-shadow: 0 7px 13px -2px #0a283324, 0 25px 37px -8px #0a28333b;
+}
+
+:root.dark {
+  --guest-countdown-scrim: rgb(7 10 11 / 68%);
+  --guest-floating-surface: var(--surface-card);
+  --guest-floating-shadow: 0 8px 16px -3px #0008, 0 24px 40px -8px #000a;
+}
+
+.guest-recording-composer {
+  position: absolute;
+  z-index: 31;
+  inset-inline: 0;
+  margin-inline: auto;
+  inline-size: var(--guest-control-width);
+  padding: var(--guest-control-inset) clamp(12px, 6.25vw, 48px);
+  border: 1px solid var(--relief-tray-border);
+  border-radius: 34px;
+  background: var(--surface-page);
+  box-shadow:
+    -7px -7px 13px var(--relief-light),
+    7px 7px 13px var(--relief-shadow),
+    inset -2px -3px 7px var(--relief-edge-shadow),
+    inset 2px 3px 7px var(--relief-edge-light);
+}
+
+.guest-recording-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1.42fr) minmax(0, 1fr);
+  gap: clamp(10px, 6vw, 46px);
+}
+
+.guest-recording-action,
+.guest-guide-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1.5px solid var(--fg-link);
+  border-radius: 999px;
+  background: var(--surface-card);
+  color: var(--fg-strong);
+  font-weight: 600;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.guest-recording-action {
+  position: relative;
+  min-block-size: var(--guest-control-height);
+  padding: 8px clamp(6px, 2vw, 16px);
+  font-size: clamp(16px, 2.8vw, 22px);
+  line-height: 1.12;
+}
+
+.guest-recording-action svg,
+.guest-guide-button svg {
+  flex: 0 0 auto;
+}
+
+.guest-recording-action:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.guest-recording-primary {
+  border-color: var(--ac);
+  background: var(--ac);
+  color: var(--ac-on);
+}
+
+.guest-recording-primary:enabled:hover {
+  background: var(--ac-hover);
+}
+
+.guest-recording-meter {
+  padding: 4px 10px;
+  border: 1px solid var(--border-card);
+  border-radius: 999px;
+  background: var(--surface-card);
+}
+
+.guest-recording-countdown {
+  position: fixed;
+  z-index: 30;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px 16px max(150px, 14dvh);
+  background: var(--guest-countdown-scrim);
+  color: white;
+  text-align: center;
+  pointer-events: none;
+}
+
+.guest-countdown-number {
+  font-size: clamp(64px, 15dvh, 142px);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.guest-countdown-label {
+  margin-top: 14px;
+  font-size: clamp(19px, 4vw, 30px);
+  font-weight: 600;
+}
+
+.guest-floating-card {
+  inline-size: min(620px, 100% - 48px);
+  padding: clamp(14px, 4vw, 26px);
+  border-radius: 20px;
+  background: var(--guest-floating-surface);
+  box-shadow: var(--guest-floating-shadow);
+}
+
+.guest-welcome-card {
+  margin-block-end: 24px;
+}
+
+.guest-floating-title {
+  font-size: clamp(19px, 3vw, 24px);
+}
+
+.guest-guide-button:focus-visible {
+  outline: 3px solid var(--fg-link);
+  outline-offset: 3px;
+}
+
+.guest-entry-guidance {
+  position: absolute;
+  z-index: 12;
+  inset-inline: 0;
+  margin-inline: auto;
+  max-block-size: min(42dvh, 440px);
+  overflow-y: auto;
+  animation: guest-guidance-arrive 220ms ease-out both;
+}
+
+.guest-guide-button {
+  display: inline-flex;
+  min-block-size: 44px;
+  padding: 7px 14px;
+}
+
+.guest-guide-reveal {
+  animation: guest-guidance-arrive 220ms ease-out both;
+}
+
+.guest-guide-expansion {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 260ms ease-in-out,
+    opacity 220ms ease-out;
+}
+
+.guest-guide-expansion[data-open='true'] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.guest-recording-pulse::after {
+  position: absolute;
+  inset: -3px;
+  border: 2px solid var(--ac);
+  border-radius: inherit;
+  pointer-events: none;
+  content: '';
+  opacity: 0;
+  animation: guest-mic-halo 850ms ease-out 120ms 1;
+}
+
+@keyframes guest-mic-halo {
+  0% {
+    opacity: 0;
+    scale: 1;
+  }
+  45% {
+    opacity: 0.75;
+  }
+  100% {
+    opacity: 0;
+    scale: 1.08;
+  }
+}
+
+@keyframes guest-guidance-arrive {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@media (max-width: 480px) {
+  .guest-recording-composer {
+    padding-inline: 12px;
+  }
+
+  .guest-recording-actions {
+    gap: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .guest-recording-pulse::after,
+  .guest-guide-reveal,
+  .guest-entry-guidance {
+    animation: none;
+  }
+
+  .guest-guide-expansion {
+    transition: none;
+  }
+}

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { RecordingStatus } from '@/domain/recording/recordingSession.types';
 import { initialRecording, recordingReducer, type RecordingSlice } from '../recording.slice';
-import { bandView, elapsed, isLive, LIVENESS_MS } from '../recordingBand';
+import { bandView, elapsed, isLive, LIVENESS_MS } from '../recording-band-state';
 import { recordingEvents } from '../recordingEvents';
 
 const status = (phase: RecordingStatus['phase'], extra: Partial<RecordingStatus> = {}) => ({

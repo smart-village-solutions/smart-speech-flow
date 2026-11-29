@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useRef, type RefObject } from 'react';
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import { usePlayback } from '@/app/providers/playback';
 import type { ClientRole } from '@/core/roles';
 import { useAudioRecorder } from '@/core/audio/useAudioRecorder';
 import type { ChatMessage } from '@/domain/message/message.types';
+import { rememberGuestMilestone, sawGuestMilestone } from './guest-entry-memory';
 import { hasConversationStatus } from './conversation.status';
 import { useComposer } from './useComposer';
 import { useConversation } from './useConversation';
@@ -25,7 +26,10 @@ function useScrollToLatest(ref: RefObject<HTMLDivElement | null>, messages: Chat
  * recorder, the player and the send flight meet; holding that in the component
  * made it the largest file in the feature.
  */
-export function useConversationScreen(sessionId: string, role: ClientRole) {
+export function useConversationScreen(sessionId: string, role: ClientRole, guided = false) {
+  const [firstVoice, setFirstVoice] = useState(
+    () => guided && !sawGuestMilestone(sessionId, 'firstVoice')
+  );
   const playback = usePlayback();
   const languages = useSessionLanguages(sessionId, role);
   const chatRef = useRef<HTMLDivElement | null>(null);
@@ -45,8 +49,16 @@ export function useConversationScreen(sessionId: string, role: ClientRole) {
   // is mirrored into a ref after each commit.
   const bottomRef = useLatestRef(bottom);
 
+  const finishFirstVoice = () => {
+    if (!guided) return;
+    rememberGuestMilestone(sessionId, 'firstVoice');
+    setFirstVoice(false);
+  };
+
   const recorder = useAudioRecorder({
+    detectPause: firstVoice,
     onComplete: (wav) => {
+      finishFirstVoice();
       launch('recording', bottomRef.current);
       void sendAudio(wav);
     },
@@ -61,11 +73,24 @@ export function useConversationScreen(sessionId: string, role: ClientRole) {
   // a clip still sounding keeps the iOS audio session in playback, which can
   // stop WebKit switching to play-and-record for the recording.
   const startRecording = recorder.start;
-  const { hold } = playback;
+  const { hold, release } = playback;
   const holdThenRecord = useCallback(() => {
     hold();
     return startRecording();
   }, [hold, startRecording]);
+
+  const discard = recorder.discard;
+  const discardRecording = () => {
+    if (recorder.speechPause) finishFirstVoice();
+    discard();
+    release();
+  };
+  useEffect(() => {
+    if (state.ended && recorder.phase !== 'idle') {
+      discard();
+      release();
+    }
+  }, [discard, recorder.phase, release, state.ended]);
 
   const isTyping = state.composer === 'typing';
   const isRecording = recorder.phase === 'recording';
@@ -78,7 +103,7 @@ export function useConversationScreen(sessionId: string, role: ClientRole) {
     ended: state.ended,
     isTyping,
     isRecording,
-    recorder: { ...recorder, start: holdThenRecord },
+    recorder: { ...recorder, start: holdThenRecord, discard: discardRecording },
     composerRef,
     bottom,
     dispatch,
@@ -91,6 +116,7 @@ export function useConversationScreen(sessionId: string, role: ClientRole) {
     state,
     dispatch,
     recorder,
+    discardRecording,
     retryLast,
     flight,
     chatRef,
