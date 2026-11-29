@@ -136,7 +136,7 @@ describe('FeedbackSheet', () => {
     open();
 
     expect(
-      screen.getByText('Your answers are used only to improve KasselDIALOG.')
+      screen.getByText('Your answers are used only to improve Smart Speech Flow.')
     ).toBeInTheDocument();
     expect(
       screen.getByText(

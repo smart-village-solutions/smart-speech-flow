@@ -5,4 +5,6 @@ export interface BrandDefinition {
   id: BrandId;
   /** Shown while Studio's installation content is unavailable. */
   legal: LegalLinks;
+  logo: string | null;
+  footerLogos: ReadonlyArray<{ url: string; alternativeText: string }>;
 }

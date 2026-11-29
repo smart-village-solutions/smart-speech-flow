@@ -53,9 +53,9 @@ describe('AccessCodeScreen', () => {
 
     const header = screen.getByRole('banner');
     expect(header).toHaveClass('bg-white');
-    expect(screen.getByRole('img', { name: 'KasselDIALOG' })).toHaveAttribute(
+    expect(screen.getByRole('img', { name: 'Logo KasselDIALOG' })).toHaveAttribute(
       'src',
-      '/assets/Logo.png'
+      'https://dialog.kassel.de/assets/Logo.png'
     );
     expect(screen.getByRole('heading', { name: 'Code eingeben' }).parentElement).toHaveClass(
       'pt-content-top'
@@ -161,8 +161,8 @@ describe('AccessCodeScreen', () => {
     );
   });
 
-  it('keeps both funding logos side by side in the start-page footer', async () => {
-    await renderSettled();
+  it('keeps both funding logos side by side in the Kassel start-page footer', async () => {
+    await renderSettled({ brand: 'kassel' });
 
     const funding = screen.getByRole('img', { name: 'Fördermittelgeber' });
     const city = screen.getByRole('img', { name: 'Stadt Kassel' });

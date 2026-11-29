@@ -29,7 +29,7 @@ describe('BrandProvider', () => {
       </I18nProvider>
     );
 
-    expect(screen.getByRole('button')).toHaveTextContent('ssf:KasselDIALOG:no imprint');
+    expect(screen.getByRole('button')).toHaveTextContent('ssf:Smart Speech Flow:no imprint');
     expect(document.documentElement).toHaveAttribute('data-brand', 'ssf');
   });
 
@@ -45,7 +45,7 @@ describe('BrandProvider', () => {
     await userEvent.click(screen.getByRole('button'));
 
     expect(screen.getByRole('button')).toHaveTextContent(
-      'kassel:KasselDIALOG:https://www.kassel.de/impressum.php'
+      'kassel:Smart Speech Flow:no imprint'
     );
     expect(document.documentElement).toHaveAttribute('data-brand', 'kassel');
   });

@@ -6,6 +6,8 @@ import { useTheme } from '@/app/providers/theme';
 import { useBrand } from '@/app/providers/brand';
 import { cn } from '@/lib/cn';
 import { BrandLogo } from '@/ui/patterns/BrandLogo';
+import { usePublicContent } from '@/features/content/usePublicContent';
+import type { ContentMedia } from '@/domain/content/content.types';
 
 interface AppHeaderProps {
   onBack: () => void;
@@ -15,6 +17,36 @@ interface AppHeaderProps {
   showNavigation?: boolean;
   /** The admin header puts its user menu here, after the theme toggle. */
   trailing?: ReactNode;
+  tenantLogo?: ContentMedia | null;
+}
+
+function HeaderLogo({
+  tenantLogo,
+  darkSurface,
+}: Readonly<{ tenantLogo?: ContentMedia | null; darkSurface: boolean }>) {
+  const { displayName, logo } = useBrand();
+  const installationLogo = usePublicContent().content?.branding.logo;
+  const studioLogo = tenantLogo ?? installationLogo;
+  const logoUrl = studioLogo?.url ?? logo;
+
+  if (logoUrl) {
+    return (
+      <img
+        src={logoUrl}
+        alt={studioLogo?.alternativeText || displayName}
+        className="h-full w-full object-contain"
+      />
+    );
+  }
+
+  return (
+    <BrandLogo
+      className={cn(
+        'h-[60px] w-[139px] self-center md:h-[72px] md:w-[167px]',
+        darkSurface ? 'text-fg-strong' : 'text-black'
+      )}
+    />
+  );
 }
 
 export function AppHeader({
@@ -23,6 +55,7 @@ export function AppHeader({
   onFeedback,
   showNavigation = true,
   trailing,
+  tenantLogo,
 }: Readonly<AppHeaderProps>) {
   const { t } = useTranslation();
   const { brand } = useBrand();
@@ -69,20 +102,7 @@ export function AppHeader({
         </div>
 
         <div className="order-1 flex h-header-logo w-full flex-none justify-center group-data-[keyboard=open]/shell:hidden md:order-2 md:h-full md:flex-1">
-          {brand === 'kassel' ? (
-            <img
-              src="/assets/Logo.png"
-              alt={t('app.name')}
-              className="h-full w-full object-contain"
-            />
-          ) : (
-            <BrandLogo
-              className={cn(
-                'h-[60px] w-[139px] self-center md:h-[72px] md:w-[167px]',
-                darkHeader ? 'text-fg-strong' : 'text-black'
-              )}
-            />
-          )}
+          <HeaderLogo tenantLogo={tenantLogo} darkSurface={darkHeader} />
         </div>
 
         <div className="order-3 flex flex-1 items-center justify-end gap-3 sm:gap-6 md:flex-none">

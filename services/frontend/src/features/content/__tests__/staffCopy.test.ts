@@ -8,9 +8,9 @@ const t = createI18n('de').t;
 const studio = toStaffContent(staffContentBodyWith({ marked: true }));
 
 const bundled = {
-  headline: 'Willkommen bei KasselDIALOG',
+  headline: 'Willkommen bei Smart Speech Flow',
   introHtml:
-    '<p>KasselDIALOG stellt einen virtuellen Echtzeit-Dolmetscher bereit. Starten Sie ein neues Gespräch, um sofort mit einer anderssprachigen Person zu kommunizieren — ohne Wartezeit und ohne Vorkenntnisse.</p>',
+    '<p>Smart Speech Flow stellt einen virtuellen Echtzeit-Dolmetscher bereit. Starten Sie ein neues Gespräch, um sofort mit einer anderssprachigen Person zu kommunizieren — ohne Wartezeit und ohne Vorkenntnisse.</p>',
   callToAction: 'Neues Gespräch starten',
   load: {
     headline: 'Systemauslastung',

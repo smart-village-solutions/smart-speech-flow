@@ -1,5 +1,6 @@
 import { createContext, useContext } from 'react';
 import type { BrandId } from '@/app/config/env';
+import type { BrandDefinition } from '@/domain/brand/brand.types';
 import type { LegalLinks } from '@/domain/content/content.types';
 
 export interface BrandContextValue {
@@ -7,6 +8,8 @@ export interface BrandContextValue {
   displayName: string;
   /** The active brand's bundled legal links, the fallback for Studio's. */
   legal: LegalLinks;
+  logo: string | null;
+  footerLogos: BrandDefinition['footerLogos'];
   toggleBrand: () => void;
 }
 
