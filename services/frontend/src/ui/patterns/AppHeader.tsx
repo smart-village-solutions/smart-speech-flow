@@ -43,7 +43,7 @@ export function AppHeader({
       className="group/header fixed inset-x-0 top-0 z-20 border-b border-black/10 bg-white shadow-[0_2px_6px_rgba(0,0,0,0.08)] data-[dark-surface=true]:border-border-card data-[dark-surface=true]:bg-surface-page"
     >
       <div className="mx-auto flex h-header max-w-app flex-wrap content-start items-center px-5 md:flex-nowrap">
-        <div className="order-2 flex flex-1 items-center gap-6 md:order-1 md:flex-none">
+        <div className="order-2 flex flex-1 items-center gap-3 sm:gap-6 md:order-1 md:flex-none">
           {showNavigation && (
             <>
               <button
@@ -85,7 +85,7 @@ export function AppHeader({
           )}
         </div>
 
-        <div className="order-3 flex flex-1 items-center justify-end gap-6 md:flex-none">
+        <div className="order-3 flex flex-1 items-center justify-end gap-3 sm:gap-6 md:flex-none">
           <IconButton label={t('header.feedback')} onClick={onFeedback} className={iconTone}>
             <Lightbulb size={18} strokeWidth={2} />
           </IconButton>
