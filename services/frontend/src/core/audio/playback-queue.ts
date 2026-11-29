@@ -19,7 +19,8 @@ export interface PlaybackQueue {
   getState: () => PlaybackState;
   subscribe: (listener: () => void) => () => void;
   enqueue: (id: string, url: string) => void;
-  playNow: (id: string, url: string) => void;
+  playNow: (id: string, url: string, options?: { manualRetry?: boolean }) => void;
+  dismiss: (id: string) => void;
   /** Retry browser-blocked audio after the output was unlocked by a gesture. */
   retryBlocked: () => void;
   /** Silence now and drop anything waiting. */
@@ -52,6 +53,7 @@ export interface PlaybackQueue {
 interface Clip {
   id: string;
   url: string;
+  manualRetry?: boolean;
 }
 
 type Playing = Omit<PlaybackState, 'completedIds'>;
@@ -335,7 +337,7 @@ export function createPlaybackQueue(
         return;
       }
 
-      if (held || blocked) {
+      if (held || (blocked && !playing?.manualRetry)) {
         queue.push({ id, url });
         return;
       }
@@ -354,7 +356,8 @@ export function createPlaybackQueue(
       queue.push({ id, url });
     },
 
-    playNow(id, url) {
+    playNow(id, url, options) {
+      const clip = { id, url, manualRetry: options?.manualRetry };
       const queued = queue.findIndex((clip) => clip.id === id);
       if (queued !== -1) {
         queue.splice(queued, 1);
@@ -362,16 +365,27 @@ export function createPlaybackQueue(
 
       // A tap during recording is honoured, just not out loud yet.
       if (held) {
-        queue.unshift({ id, url });
+        queue.unshift(clip);
         return;
       }
 
       player.stop();
-      start({ id, url });
+      start(clip);
+    },
+
+    dismiss(id) {
+      const queued = queue.findIndex((clip) => clip.id === id);
+      if (queued !== -1) queue.splice(queued, 1);
+      if (playing?.id !== id) return;
+
+      generation += 1;
+      audible = false;
+      player.stop();
+      advance();
     },
 
     retryBlocked() {
-      if (!blocked || playing === null || preparedUrl === null || held) {
+      if (!blocked || playing === null || playing.manualRetry || preparedUrl === null || held) {
         return;
       }
       blocked = false;

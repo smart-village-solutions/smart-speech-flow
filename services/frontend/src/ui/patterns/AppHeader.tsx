@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { IconButton } from '@/ui/primitives/IconButton';
 import { useTheme } from '@/app/providers/theme';
 import { useBrand } from '@/app/providers/brand';
+import { cn } from '@/lib/cn';
 import { BrandLogo } from '@/ui/patterns/BrandLogo';
 
 interface AppHeaderProps {
@@ -12,6 +13,7 @@ interface AppHeaderProps {
   onFeedback: () => void;
   /** The start page has no meaningful previous page or home destination. */
   showNavigation?: boolean;
+  darkSurface?: boolean;
   /** The admin header puts its user menu here, after the theme toggle. */
   trailing?: ReactNode;
 }
@@ -21,11 +23,16 @@ export function AppHeader({
   onHome,
   onFeedback,
   showNavigation = true,
+  darkSurface = false,
   trailing,
 }: Readonly<AppHeaderProps>) {
   const { t } = useTranslation();
   const { brand } = useBrand();
   const { theme, toggleTheme } = useTheme();
+  const darkHeader = darkSurface && brand === 'ssf' && theme === 'dark';
+  const iconTone = darkHeader
+    ? 'text-fg-link hover:bg-surface-card hover:text-fg-strong'
+    : 'text-black/50 hover:bg-black/8 hover:text-black [--focus-visible:var(--focus-visible-on-light)]';
 
   return (
     // z-20, above the z-10 the status overlays use. `fixed` with a z-index makes
@@ -33,7 +40,10 @@ export function AppHeader({
     // header and cannot lift it over a sibling: at an equal z-10 the overlay won
     // on document order alone, and painted straight over the open menu. The
     // header's z is therefore what decides it, not the menu's.
-    <header className="fixed inset-x-0 top-0 z-20 border-b border-black/10 bg-white shadow-[0_2px_6px_rgba(0,0,0,0.08)]">
+    <header
+      data-dark-surface={darkHeader ? 'true' : undefined}
+      className="fixed inset-x-0 top-0 z-20 border-b border-black/10 bg-white shadow-[0_2px_6px_rgba(0,0,0,0.08)] data-[dark-surface=true]:border-border-card data-[dark-surface=true]:bg-surface-page"
+    >
       <div className="mx-auto flex h-header max-w-app flex-wrap content-start items-center px-5 md:flex-nowrap">
         <div className="order-2 flex flex-1 items-center gap-6 md:order-1 md:flex-none">
           {showNavigation && (
@@ -42,17 +52,18 @@ export function AppHeader({
                 type="button"
                 onClick={onBack}
                 aria-label={t('header.back')}
-                className="hit-target relative flex items-center gap-1.5 text-black/60 transition-colors duration-150 hover:text-black [--focus-visible:var(--focus-visible-on-light)]"
+                className={cn(
+                  'hit-target relative flex items-center gap-1.5 transition-colors duration-150',
+                  darkHeader
+                    ? 'text-fg-link hover:text-fg-strong'
+                    : 'text-black/60 hover:text-black [--focus-visible:var(--focus-visible-on-light)]'
+                )}
               >
                 <ArrowLeft size={17} strokeWidth={2.5} className="rtl:-scale-x-100" />
                 <span className="text-note font-medium tracking-back">{t('header.back')}</span>
               </button>
 
-              <IconButton
-                label={t('header.home')}
-                onClick={onHome}
-                className="text-black/50 hover:bg-black/8 hover:text-black [--focus-visible:var(--focus-visible-on-light)]"
-              >
+              <IconButton label={t('header.home')} onClick={onHome} className={iconTone}>
                 <Home size={17} strokeWidth={2} />
               </IconButton>
             </>
@@ -67,24 +78,21 @@ export function AppHeader({
               className="h-full w-full object-contain"
             />
           ) : (
-            <BrandLogo className="h-[60px] w-[139px] self-center text-black md:h-[72px] md:w-[167px]" />
+            <BrandLogo
+              className={cn(
+                'h-[60px] w-[139px] self-center md:h-[72px] md:w-[167px]',
+                darkHeader ? 'text-fg-strong' : 'text-black'
+              )}
+            />
           )}
         </div>
 
         <div className="order-3 flex flex-1 items-center justify-end gap-6 md:flex-none">
-          <IconButton
-            label={t('header.feedback')}
-            onClick={onFeedback}
-            className="text-black/50 hover:bg-black/8 hover:text-black [--focus-visible:var(--focus-visible-on-light)]"
-          >
+          <IconButton label={t('header.feedback')} onClick={onFeedback} className={iconTone}>
             <Lightbulb size={18} strokeWidth={2} />
           </IconButton>
 
-          <IconButton
-            label={t('header.theme')}
-            onClick={toggleTheme}
-            className="text-black/50 hover:bg-black/8 hover:text-black [--focus-visible:var(--focus-visible-on-light)]"
-          >
+          <IconButton label={t('header.theme')} onClick={toggleTheme} className={iconTone}>
             {theme === 'dark' ? (
               <Sun size={18} strokeWidth={2} />
             ) : (

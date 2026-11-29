@@ -92,6 +92,7 @@ export function PlaybackProvider({
       ...state,
       enqueue: queue.enqueue,
       playNow: queue.playNow,
+      dismiss: queue.dismiss,
       stop: queue.stop,
       pause: queue.pause,
       resume: queue.resume,

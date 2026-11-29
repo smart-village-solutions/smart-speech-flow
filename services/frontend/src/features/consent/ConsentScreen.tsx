@@ -1,5 +1,7 @@
+import { useId } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { guestWelcomeClip } from '@/features/conversation/useGuestWelcome';
 import { useFeedback } from '@/app/providers/feedback';
 import { guestOrigin } from '@/domain/feedback/feedbackOrigin';
 import { AppError } from '@/core/http/AppError';
@@ -17,6 +19,9 @@ export function ConsentScreen() {
   const { openFeedback } = useFeedback();
   const { sessionId, language, ready, legalInformation, start, goBack, goHome } =
     useConsentScreen();
+
+  const audioNoticeId = useId();
+  const hasWelcome = guestWelcomeClip(language?.code) !== null;
 
   return (
     <ScreenShell guestRelief>
@@ -40,12 +45,19 @@ export function ConsentScreen() {
 
               <Button
                 className="ssf-relief-action mt-10 bg-accent text-accent-on"
+                aria-describedby={hasWelcome ? audioNoticeId : undefined}
                 disabled={start.isPending}
                 onClick={() => start.mutate()}
               >
                 {t('consent.getStarted')}
                 <ArrowRight size={16} strokeWidth={2.5} />
               </Button>
+
+              {hasWelcome && (
+                <p id={audioNoticeId} className="mt-3 text-note text-fg-muted">
+                  {t('guestGuide.audioNotice')}
+                </p>
+              )}
 
               {start.isError && (
                 <p role="alert" className="mt-4 text-center text-note text-fg-muted">
