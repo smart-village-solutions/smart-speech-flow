@@ -26,7 +26,7 @@ export function LanguageSelectScreen() {
   const prefetchContent = usePrefetchGuestContent(sessionId);
 
   return (
-    <ScreenShell>
+    <ScreenShell guestRelief>
       <AppHeader
         onBack={() => void navigate('/')}
         onHome={() => void navigate('/')}

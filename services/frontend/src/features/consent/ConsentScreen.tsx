@@ -19,7 +19,7 @@ export function ConsentScreen() {
     useConsentScreen();
 
   return (
-    <ScreenShell>
+    <ScreenShell guestRelief>
       <AppHeader
         onBack={goBack}
         onHome={goHome}

@@ -73,7 +73,7 @@ function KeyboardButton({
       className={cn(
         CONTROL,
         'ssf-relief-control border-2 transition-all duration-150',
-        typing && 'ssf-relief-accent',
+        typing && 'ssf-relief-accent ssf-relief-text-send',
         keyboardSkin(typing, hasDraft)
       )}
     >

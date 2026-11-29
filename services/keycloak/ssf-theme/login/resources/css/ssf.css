@@ -14,57 +14,23 @@
 
 html.login-pf {
   color-scheme: light dark;
-  --ssf-font: 'Hanken Grotesk', 'Noto Sans Arabic', system-ui, sans-serif;
-  --ssf-page: light-dark(#ddedf3, #0a2833);
-  --ssf-card: light-dark(#f0f7f9, #134356);
-  --ssf-field: light-dark(#f0f7f9, #123745);
-  --ssf-text: light-dark(#0a2833, #f0f7f9);
-  --ssf-link: light-dark(#1d6480, #badce8);
-  --ssf-border: light-dark(#b8c4ca, #3d7186);
-  --ssf-field-border: light-dark(#566972, #83c1d8);
-  --ssf-focus: light-dark(#1d6480, #83c1d8);
-  --ssf-error: light-dark(#a3232c, #ffa8a8);
-  --ssf-accent: #f58224;
-  --ssf-accent-hover: #ff9b4e;
-  --ssf-accent-text: #0a2833;
-  --ssf-shadow: light-dark(#0a283357, #000c12cc);
-  --ssf-highlight: light-dark(#fffffff2, #6bacbf4d);
-}
-
-.login-pf #keycloak-bg,
-.login-pf .pf-v5-c-login {
-  color: var(--ssf-text);
-  background: var(--ssf-page);
-  font-family: var(--ssf-font);
-}
-
-.login-pf .pf-v5-c-login {
-  align-items: start;
-  padding: 0;
-}
-
-.login-pf .pf-v5-c-login__container {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-areas:
-    'header'
-    'main'
-    'footer';
-  inline-size: 100%;
-  max-inline-size: none;
-  align-content: start;
-  margin: 0;
-  padding: 0;
-}
-
-#kc-header.pf-v5-c-login__header {
-  display: grid;
-  place-items: center;
-  min-block-size: 112px;
-  margin: 0;
-  padding: 20px;
-  border-block-end: 1px solid var(--ssf-border);
-  background: var(--ssf-card);
+  --login-font: 'Hanken Grotesk', 'Noto Sans Arabic', system-ui, sans-serif;
+  --login-page: light-dark(#ddedf3, #0a2833);
+  --login-card: light-dark(#f0f7f9, #134356);
+  --login-field: light-dark(#f0f7f9, #123745);
+  --login-text: light-dark(#0a2833, #f0f7f9);
+  --login-link: light-dark(#1d6480, #badce8);
+  --login-border: light-dark(#b8c4ca, #3d7186);
+  --login-field-border: light-dark(#566972, #83c1d8);
+  --login-focus: light-dark(#1d6480, #83c1d8);
+  --login-error: light-dark(#a3232c, #ffa8a8);
+  --login-accent: #f58224;
+  --login-accent-hover: #ff9b4e;
+  --login-accent-text: #0a2833;
+  --login-pressed-shadow: #68300b75;
+  --login-pressed-light: #fff3da96;
+  --login-shadow: light-dark(#0a283357, #000c12cc);
+  --login-highlight: light-dark(#fffffff2, #6bacbf4d);
 }
 
 #kc-header-wrapper {
@@ -78,146 +44,9 @@ html.login-pf {
   display: block;
   inline-size: clamp(139px, 22vw, 167px);
   aspect-ratio: 106.566 / 46;
-  background: var(--ssf-text);
+  background: var(--login-text);
   mask: url('../img/ssf-logo.svg') center / contain no-repeat;
   content: '';
-}
-
-.login-pf .pf-v5-c-login__main,
-.login-pf .pf-v5-c-login__footer {
-  inline-size: min(calc(100% - 32px), 460px);
-  justify-self: center;
-}
-
-.login-pf .pf-v5-c-login__main {
-  margin-block: clamp(24px, 6vh, 56px);
-  border: 1px solid var(--ssf-border);
-  border-radius: 20px;
-  color: var(--ssf-text);
-  background: var(--ssf-card);
-}
-
-.login-pf .pf-v5-c-login__main-header {
-  border-block-start: 0;
-}
-
-.login-pf :is(.pf-v5-c-title, .pf-v5-c-form__label, .pf-v5-c-check__label) {
-  color: var(--ssf-text);
-  font-family: var(--ssf-font);
-}
-
-.login-pf .pf-v5-c-login__main a {
-  color: var(--ssf-link);
-  text-underline-offset: 0.18em;
-}
-
-.login-pf .pf-v5-c-form-control {
-  --pf-v5-c-form-control--BackgroundColor: var(--ssf-field);
-  --pf-v5-c-form-control--Color: var(--ssf-text);
-  min-block-size: 44px;
-  border: 1px solid var(--ssf-field-border);
-  border-radius: 8px;
-  background-color: var(--ssf-field);
-  box-shadow:
-    inset 2px 3px 6px var(--ssf-shadow),
-    inset -2px -2px 5px var(--ssf-highlight);
-}
-
-.login-pf .pf-v5-c-form-control::before,
-.login-pf .pf-v5-c-form-control::after {
-  border: 0;
-}
-
-.login-pf .pf-v5-c-form-control.pf-m-error {
-  border-color: var(--ssf-error);
-}
-
-.login-pf .pf-v5-c-form-control :is(input, select, textarea) {
-  color: var(--ssf-text);
-  font-family: var(--ssf-font);
-}
-
-/* Leave room inside credential fields for password-manager controls. */
-.login-pf .pf-v5-c-form-control input:is(
-  [autocomplete='username'],
-  [autocomplete='current-password'],
-  [autocomplete='new-password']
-) {
-  padding-inline-end: 3rem;
-}
-
-@media (forced-colors: none) {
-  .login-pf .pf-v5-c-form-control input:autofill {
-    -webkit-text-fill-color: var(--ssf-text);
-    border-radius: inherit;
-    box-shadow: inset 0 0 0 4rem color-mix(in srgb, var(--ssf-field), var(--ssf-link) 8%);
-  }
-}
-
-.login-pf .pf-v5-c-input-group .pf-v5-c-form-control {
-  border-start-end-radius: 0;
-  border-end-end-radius: 0;
-}
-
-.login-pf .pf-v5-c-input-group .pf-v5-c-button.pf-m-control {
-  min-inline-size: 44px;
-  border: 1px solid var(--ssf-field-border);
-  border-inline-start: 0;
-  border-start-end-radius: 8px;
-  border-end-end-radius: 8px;
-  color: var(--ssf-text);
-  background: var(--ssf-field);
-}
-
-.login-pf .pf-v5-c-login__main .pf-v5-c-button.pf-m-secondary::after {
-  border-color: var(--ssf-field-border);
-}
-
-.login-pf .pf-v5-c-login__main .pf-v5-c-button.pf-m-primary {
-  min-block-size: 44px;
-  border: 1px solid transparent;
-  border-radius: 999px;
-  background: var(--ssf-accent);
-  color: var(--ssf-accent-text);
-  font-family: var(--ssf-font);
-  font-weight: 600;
-  box-shadow:
-    -4px -4px 8px var(--ssf-highlight),
-    4px 4px 8px var(--ssf-shadow);
-  transition: box-shadow 150ms, background-color 150ms;
-}
-
-.login-pf .pf-v5-c-login__main .pf-v5-c-button.pf-m-primary:enabled:hover {
-  background: var(--ssf-accent-hover);
-}
-
-.login-pf .pf-v5-c-login__main .pf-v5-c-button.pf-m-primary:enabled:active {
-  box-shadow: inset 3px 4px 7px #68300b75, inset -2px -2px 5px #fff3da96;
-}
-
-.login-pf .pf-v5-c-login__main .pf-v5-c-button.pf-m-primary:disabled {
-  opacity: 0.5;
-  box-shadow: none;
-}
-
-.login-pf :is(a, button, input, select, textarea):focus-visible {
-  outline: 2px solid var(--ssf-focus);
-  outline-offset: 2px;
-}
-
-.login-pf .pf-v5-c-form-control:has(:focus-visible) {
-  outline: 2px solid var(--ssf-focus);
-  outline-offset: 2px;
-}
-
-.login-pf .pf-v5-c-form-control :focus-visible {
-  outline: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .login-pf .pf-v5-c-login__main .pf-v5-c-button.pf-m-primary {
-    transition: none;
-  }
 }
 
 @media (forced-colors: active) {
@@ -227,9 +56,5 @@ html.login-pf {
 
   #kc-header-wrapper::before {
     display: none;
-  }
-
-  .login-pf .pf-v5-c-login__main .pf-v5-c-button.pf-m-primary {
-    border-color: ButtonText;
   }
 }

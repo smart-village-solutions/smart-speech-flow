@@ -1,0 +1,180 @@
+/* Shared layout and controls for the Keycloak PatternFly 5 login themes. */
+
+.login-pf #keycloak-bg,
+.login-pf .pf-v5-c-login {
+  color: var(--login-text);
+  background: var(--login-page);
+  font-family: var(--login-font);
+}
+
+.login-pf .pf-v5-c-login {
+  align-items: start;
+  padding: 0;
+}
+
+.login-pf .pf-v5-c-login__container {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    'header'
+    'main'
+    'footer';
+  inline-size: 100%;
+  max-inline-size: none;
+  align-content: start;
+  margin: 0;
+  padding: 0;
+}
+
+#kc-header.pf-v5-c-login__header {
+  display: grid;
+  place-items: center;
+  min-block-size: 112px;
+  margin: 0;
+  padding: 20px;
+  border-block-end: 1px solid var(--login-border);
+  background: var(--login-card);
+}
+
+.login-pf .pf-v5-c-login__main,
+.login-pf .pf-v5-c-login__footer {
+  inline-size: min(calc(100% - 32px), 460px);
+  justify-self: center;
+}
+
+.login-pf .pf-v5-c-login__main {
+  margin-block: clamp(24px, 6vh, 56px);
+  border: 1px solid var(--login-border);
+  border-radius: 20px;
+  color: var(--login-text);
+  background: var(--login-card);
+}
+
+.login-pf .pf-v5-c-login__main-header {
+  border-block-start: 0;
+}
+
+.login-pf :is(.pf-v5-c-title, .pf-v5-c-form__label, .pf-v5-c-check__label) {
+  color: var(--login-text);
+  font-family: var(--login-font);
+}
+
+.login-pf .pf-v5-c-login__main a {
+  color: var(--login-link);
+  text-underline-offset: 0.18em;
+}
+
+.login-pf .pf-v5-c-form-control {
+  --pf-v5-c-form-control--BackgroundColor: var(--login-field);
+  --pf-v5-c-form-control--Color: var(--login-text);
+  min-block-size: 44px;
+  border: 1px solid var(--login-field-border);
+  border-radius: 8px;
+  background-color: var(--login-field);
+  box-shadow:
+    inset 2px 3px 6px var(--login-shadow),
+    inset -2px -2px 5px var(--login-highlight);
+}
+
+.login-pf .pf-v5-c-form-control::before,
+.login-pf .pf-v5-c-form-control::after {
+  border: 0;
+}
+
+.login-pf .pf-v5-c-form-control.pf-m-error {
+  border-color: var(--login-error);
+}
+
+.login-pf .pf-v5-c-form-control :is(input, select, textarea) {
+  color: var(--login-text);
+  font-family: var(--login-font);
+}
+
+/* Leave room inside credential fields for password-manager controls. */
+.login-pf .pf-v5-c-form-control input:is(
+  [autocomplete='username'],
+  [autocomplete='current-password'],
+  [autocomplete='new-password']
+) {
+  padding-inline-end: 3rem;
+}
+
+@media (forced-colors: none) {
+  .login-pf .pf-v5-c-form-control input:autofill {
+    -webkit-text-fill-color: var(--login-text);
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 4rem color-mix(in srgb, var(--login-field), var(--login-link) 8%);
+  }
+}
+
+.login-pf .pf-v5-c-input-group .pf-v5-c-form-control {
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+
+.login-pf .pf-v5-c-input-group .pf-v5-c-button.pf-m-control {
+  min-inline-size: 44px;
+  border: 1px solid var(--login-field-border);
+  border-inline-start: 0;
+  border-start-end-radius: 8px;
+  border-end-end-radius: 8px;
+  color: var(--login-text);
+  background: var(--login-field);
+}
+
+.login-pf .pf-v5-c-login__main .pf-v5-c-button.pf-m-secondary::after {
+  border-color: var(--login-field-border);
+}
+
+.login-pf .pf-v5-c-login__main .pf-v5-c-button.pf-m-primary {
+  min-block-size: 44px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: var(--login-accent);
+  color: var(--login-accent-text);
+  font-family: var(--login-font);
+  font-weight: 600;
+  box-shadow:
+    -4px -4px 8px var(--login-highlight),
+    4px 4px 8px var(--login-shadow);
+  transition: box-shadow 150ms, background-color 150ms;
+}
+
+.login-pf .pf-v5-c-login__main .pf-v5-c-button.pf-m-primary:enabled:hover {
+  background: var(--login-accent-hover);
+}
+
+.login-pf .pf-v5-c-login__main .pf-v5-c-button.pf-m-primary:enabled:active {
+  box-shadow: inset 3px 4px 7px var(--login-pressed-shadow), inset -2px -2px 5px var(--login-pressed-light);
+}
+
+.login-pf .pf-v5-c-login__main .pf-v5-c-button.pf-m-primary:disabled {
+  opacity: 0.5;
+  box-shadow: none;
+}
+
+.login-pf :is(a, button, input, select, textarea):focus-visible {
+  outline: 2px solid var(--login-focus);
+  outline-offset: 2px;
+}
+
+.login-pf .pf-v5-c-form-control:has(:focus-visible) {
+  outline: 2px solid var(--login-focus);
+  outline-offset: 2px;
+}
+
+.login-pf .pf-v5-c-form-control :focus-visible {
+  outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login-pf .pf-v5-c-login__main .pf-v5-c-button.pf-m-primary {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .login-pf .pf-v5-c-login__main .pf-v5-c-button.pf-m-primary {
+    border-color: ButtonText;
+  }
+}

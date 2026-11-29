@@ -19,6 +19,7 @@ export function ConversationScreen() {
 
   return (
     <ConversationSurface
+      guestRelief
       screen={screen}
       information={content?.legalInformation}
       contentTop="var(--spacing-content-top)"

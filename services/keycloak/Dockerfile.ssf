@@ -11,6 +11,7 @@ RUN node --input-type=module -e '\
 
 FROM ${KEYCLOAK_BASE_IMAGE}
 COPY services/keycloak/ssf-theme /opt/keycloak/themes/ssf/
+COPY services/keycloak/login-relief.css /opt/keycloak/themes/ssf/login/resources/css/login-relief.css
 COPY --from=logo /tmp/ssf-logo.svg /opt/keycloak/themes/ssf/login/resources/img/ssf-logo.svg
 COPY services/frontend/public/fonts/HankenGrotesk-* \
      services/frontend/public/fonts/NotoSansArabic-* \

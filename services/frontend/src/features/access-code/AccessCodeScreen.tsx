@@ -65,7 +65,7 @@ export function AccessCodeScreen() {
   const isComplete = normalized.length === CODE_LENGTH;
 
   return (
-    <ScreenShell>
+    <ScreenShell guestRelief>
       <AppHeader
         onBack={() => void navigate('/')}
         onHome={() => void navigate('/')}

@@ -1,5 +1,5 @@
-/* Effect values from SSF Relief in Figma. The existing surface and action
-   tokens own the paint colours in both colour schemes. */
+/* Relief geometry is shared. Each brand supplies its own light and shadow
+   colours while the existing surface and action tokens provide the fills. */
 html[data-brand='ssf'] {
   --relief-shadow: #0a283357;
   --relief-light: #fffffff2;
@@ -22,11 +22,31 @@ html.dark[data-brand='ssf'] {
   --relief-playback-border: #badce8;
 }
 
-html[data-brand='ssf'] .ssf-relief-tray {
+html[data-brand='kassel'] {
+  --relief-shadow: #25262a40;
+  --relief-light: #fff;
+  --relief-edge-shadow: #36373c36;
+  --relief-edge-light: #ffffffeb;
+  --relief-inset-shadow: #25262a40;
+  --relief-inset-light: #fffffff2;
+  --relief-tray-border: var(--border-card);
+  --relief-playback-border: var(--border-play);
+}
+
+html.dark[data-brand='kassel'] {
+  --relief-shadow: #000b;
+  --relief-light: #ffffff24;
+  --relief-edge-shadow: #0009;
+  --relief-edge-light: #ffffff35;
+  --relief-inset-shadow: #0009;
+  --relief-inset-light: #ffffff2b;
+}
+
+:is(html[data-brand='ssf'], html[data-brand='kassel'] [data-guest-relief]) .ssf-relief-tray {
   isolation: isolate;
 }
 
-html[data-brand='ssf'] .ssf-relief-tray::before {
+:is(html[data-brand='ssf'], html[data-brand='kassel'] [data-guest-relief]) .ssf-relief-tray::before {
   content: '';
   position: absolute;
   z-index: -1;
@@ -41,14 +61,14 @@ html[data-brand='ssf'] .ssf-relief-tray::before {
   pointer-events: none;
 }
 
-html[data-brand='ssf'] .ssf-relief-tray::before,
-html[data-brand='ssf'] .ssf-relief-input {
+:is(html[data-brand='ssf'], html[data-brand='kassel'] [data-guest-relief]) .ssf-relief-tray::before,
+:is(html[data-brand='ssf'], html[data-brand='kassel'] [data-guest-relief]) .ssf-relief-input {
   box-shadow:
     inset 5px 6px 11px var(--relief-inset-shadow),
     inset -4px -5px 10px var(--relief-inset-light);
 }
 
-html[data-brand='ssf'] .ssf-relief-control {
+:is(html[data-brand='ssf'], html[data-brand='kassel'] [data-guest-relief]) .ssf-relief-control {
   --relief-button-shadow: var(--relief-edge-shadow);
   --relief-button-light: var(--relief-edge-light);
   --relief-pressed-shadow: var(--relief-inset-shadow);
@@ -68,7 +88,27 @@ html[data-brand='ssf'] .ssf-relief-control.ssf-relief-accent {
   --relief-pressed-light: #ffe5bda1;
 }
 
-html[data-brand='ssf'] .ssf-relief-playback {
+html[data-brand='kassel'] [data-guest-relief] .ssf-relief-control.ssf-relief-accent {
+  --relief-button-shadow: #102c5070;
+  --relief-button-light: #b4d7ff66;
+  --relief-pressed-shadow: #102c50a0;
+  --relief-pressed-light: #b4d7ff70;
+}
+
+html[data-brand='kassel'] [data-guest-relief] .ssf-relief-text-send {
+  border-color: var(--ac);
+  background-color: var(--ac);
+}
+
+html[data-brand='kassel'] [data-guest-relief] .ssf-relief-text-send:enabled:hover {
+  background-color: var(--focus-visible-on-light);
+}
+
+html[data-brand='kassel'] [data-guest-relief] .ssf-relief-text-send:disabled {
+  background-color: var(--ac-60);
+}
+
+:is(html[data-brand='ssf'], html[data-brand='kassel'] [data-guest-relief]) .ssf-relief-playback {
   background: var(--surface-card);
   border-color: var(--relief-playback-border);
   box-shadow:
@@ -79,56 +119,56 @@ html[data-brand='ssf'] .ssf-relief-playback {
   transition-property: box-shadow, color;
 }
 
-html[data-brand='ssf'] .ssf-relief-control:enabled:active {
+:is(html[data-brand='ssf'], html[data-brand='kassel'] [data-guest-relief]) .ssf-relief-control:enabled:active {
   scale: 1;
   box-shadow:
     inset 5px 6px 11px var(--relief-pressed-shadow),
     inset -4px -5px 10px var(--relief-pressed-light);
 }
 
-html[data-brand='ssf'] .ssf-relief-playback:active {
+:is(html[data-brand='ssf'], html[data-brand='kassel'] [data-guest-relief]) .ssf-relief-playback:active {
   box-shadow:
     inset 3px 4px 6px var(--relief-inset-shadow),
     inset -3px -4px 6px var(--relief-inset-light);
 }
 
-html[data-brand='ssf'] .ssf-relief-code {
+:is(html[data-brand='ssf'], html[data-brand='kassel'] [data-guest-relief]) .ssf-relief-code {
   box-shadow:
     inset 2px 3px 6px var(--relief-inset-shadow),
     inset -2px -2px 5px var(--relief-inset-light);
 }
 
-html[data-brand='ssf'] .ssf-relief-action:enabled {
+:is(html[data-brand='ssf'], html[data-brand='kassel'] [data-guest-relief]) .ssf-relief-action:enabled {
   box-shadow:
     -4px -4px 8px var(--relief-light),
     4px 4px 8px var(--relief-shadow);
   transition-property: box-shadow, background-color, border-color, color, opacity;
 }
 
-html[data-brand='ssf'] .ssf-relief-action:enabled:active {
+:is(html[data-brand='ssf'], html[data-brand='kassel'] [data-guest-relief]) .ssf-relief-action:enabled:active {
   box-shadow:
     inset 3px 4px 7px var(--relief-shadow),
     inset -2px -2px 5px var(--relief-edge-light);
   scale: 1;
 }
 
-html[data-brand='ssf'] .ssf-relief-language {
+:is(html[data-brand='ssf'], html[data-brand='kassel'] [data-guest-relief]) .ssf-relief-language {
   transition-property: box-shadow, background-color, color;
 }
 
-html[data-brand='ssf'] .ssf-relief-language:active {
+:is(html[data-brand='ssf'], html[data-brand='kassel'] [data-guest-relief]) .ssf-relief-language:active {
   box-shadow:
     inset 3px 4px 7px var(--relief-inset-shadow),
     inset -2px -2px 5px var(--relief-inset-light);
 }
 
-html[data-brand='ssf'] :is(.ssf-relief-control, .ssf-relief-playback, .ssf-relief-language):focus-visible {
+:is(html[data-brand='ssf'], html[data-brand='kassel'] [data-guest-relief]) :is(.ssf-relief-control, .ssf-relief-playback, .ssf-relief-language):focus-visible {
   outline: 3px solid var(--focus-visible);
   outline-offset: 3px;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html[data-brand='ssf'] :is(
+  :is(html[data-brand='ssf'], html[data-brand='kassel'] [data-guest-relief]) :is(
     .ssf-relief-control,
     .ssf-relief-playback,
     .ssf-relief-code,
@@ -140,7 +180,7 @@ html[data-brand='ssf'] :is(.ssf-relief-control, .ssf-relief-playback, .ssf-relie
 }
 
 @media (forced-colors: active) {
-  html[data-brand='ssf'] :is(.ssf-relief-control, .ssf-relief-playback, .ssf-relief-action, .ssf-relief-language) {
+  :is(html[data-brand='ssf'], html[data-brand='kassel'] [data-guest-relief]) :is(.ssf-relief-control, .ssf-relief-playback, .ssf-relief-action, .ssf-relief-language) {
     border: 1px solid ButtonText;
   }
 }
