@@ -258,6 +258,21 @@ function useProtectedTaskAccess({
   });
 }
 
+function useArchiveKeyAvailability(owner: KeyOwner | null) {
+  const { keyVault } = useServices();
+  const inventory = useKeyInventory(owner);
+  useVaultRevision();
+  const usableKeys = (inventory.data?.versions ?? []).filter(
+    (key) => key.state === 'active' || key.state === 'superseded'
+  );
+  const usableVersions = new Set(usableKeys.map((key) => key.version));
+  // A successful unlock revalidates the chosen envelopes before mounting the viewer.
+  const heldVersions = owner
+    ? usableKeys.filter((key) => keyVault.version(owner, key.version)).map((key) => key.version)
+    : [];
+  return { inventory, usableKeys, usableVersions, heldVersions };
+}
+
 export function ProtectedDetail({
   target,
   onDone,
@@ -266,19 +281,10 @@ export function ProtectedDetail({
   const { keyVault } = useServices();
   const { t } = useTranslation();
   const owner = getAdminIdentity();
-  const inventory = useKeyInventory(owner);
-  useVaultRevision();
+  const { inventory, usableKeys, usableVersions, heldVersions } = useArchiveKeyAvailability(owner);
   const [preferredVersion, setPreferredVersion] = useState<number>();
   const [advertised, setAdvertised] = useState<number[]>([]);
   const [signingVersion, setSigningVersion] = useState<number>();
-  const usableKeys = (inventory.data?.versions ?? []).filter(
-    (k) => k.state === 'active' || k.state === 'superseded'
-  );
-  const usableVersions = new Set(usableKeys.map((k) => k.version));
-  // A successful unlock must revalidate the chosen envelopes before mounting the viewer.
-  const heldVersions = owner
-    ? usableKeys.filter((k) => keyVault.version(owner, k.version)).map((k) => k.version)
-    : [];
   const preferences = preferredArchiveVersions(
     preferredVersion,
     usableVersions,
