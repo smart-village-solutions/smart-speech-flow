@@ -63,6 +63,8 @@ FEEDBACK = (
 # None without a recording database and its secret files (#614).
 RECORDING = (
     "recording_repository",
+    "recording_organisation_keys",
+    "recording_access_transfer",
     "recording_secrets",
     "recording_keys",
     "recording_ceremony",
