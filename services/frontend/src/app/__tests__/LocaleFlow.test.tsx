@@ -67,7 +67,7 @@ describe('the language the customer sees', () => {
       services: { session: sessionService(sessionIn('uk')) },
     });
 
-    expect(await screen.findByLabelText('Записати')).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Почати запис' })).toBeInTheDocument();
     expect(document.documentElement.lang).toBe('uk');
   });
 
@@ -101,7 +101,7 @@ describe('right-to-left languages', () => {
       services: { session: sessionService(sessionIn('fa')) },
     });
 
-    expect(await screen.findByLabelText('ضبط')).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'شروع ضبط' })).toBeInTheDocument();
     expect(document.documentElement.dir).toBe('rtl');
   });
 

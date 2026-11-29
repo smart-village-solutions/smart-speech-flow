@@ -9,6 +9,7 @@ interface ConversationStatusProps extends StatusSnapshot {
   onRetry?: (() => void) | null;
   /** The recording band is showing, so the pill sits below it. */
   belowBand?: boolean;
+  wrapErrors?: boolean;
 }
 
 /**
@@ -27,6 +28,7 @@ export function ConversationStatus({
   errorKey,
   onRetry = null,
   belowBand = false,
+  wrapErrors = false,
 }: Readonly<ConversationStatusProps>) {
   const { t, i18n } = useTranslation();
 
@@ -38,7 +40,7 @@ export function ConversationStatus({
         role="alert"
         icon={<AlertTriangle size={14} strokeWidth={2} />}
       >
-        <span className="truncate">{t(errorKey)}</span>
+        <span className={wrapErrors ? 'min-w-0 break-words' : 'truncate'}>{t(errorKey)}</span>
         {onRetry !== null && (
           <button
             type="button"

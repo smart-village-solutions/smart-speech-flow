@@ -72,7 +72,7 @@ const ROUTES: {
   {
     name: 'guest conversation',
     route: '/s/A1B2C3D4/live',
-    arrive: () => screen.findByRole('button', { name: 'Record' }),
+    arrive: () => screen.findByRole('button', { name: 'Start recording' }),
   },
   {
     name: 'admin dashboard',

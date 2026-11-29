@@ -85,7 +85,7 @@ async function ask(options: { clips?: ClipLoader; kind?: 'first' | 'resume' } = 
       },
     }
   );
-  await screen.findByRole('button', { name: 'Record' });
+  await screen.findByRole('button', { name: 'Start recording' });
   await wire.receive({
     ...arming,
     type: 'recording_state',
@@ -421,7 +421,7 @@ describe('the consent question, as the guest answers it', () => {
       </Routes>,
       { route: `/s/${SESSION}/live`, services: { createRealtime: () => wire.transport } }
     );
-    await screen.findByRole('button', { name: 'Record' });
+    await screen.findByRole('button', { name: 'Start recording' });
     await wire.receive({
       type: 'recording_request',
       role: 'recording_request',

@@ -18,6 +18,8 @@ interface ConversationSurfaceProps {
   contentTop: string;
   /** The admin's status pill. Rendered directly under the header. */
   overlay?: ReactNode;
+  guestEntry?: ReactNode;
+  guestControls?: ReactNode;
   /** Recording's band, frame and question; each screen brings its own side. */
   recording?: ReactNode;
   /** The recording band is showing, so the stack and the pill sit below it. */
@@ -43,6 +45,8 @@ export function ConversationSurface({
   header,
   contentTop,
   overlay,
+  guestEntry,
+  guestControls,
   recording,
   recordingBand = false,
   footer,
@@ -95,8 +99,13 @@ export function ConversationSurface({
         }}
       >
         <div className={cn('flex flex-col gap-3 pb-4', showsStatus ? 'pt-14' : 'pt-4')}>
+          {guestEntry}
           {state.messages.map((message) => (
-            <MessageBubble key={message.id} message={message} />
+            <MessageBubble
+              key={message.id}
+              message={message}
+              showDelivery={guestControls != null}
+            />
           ))}
         </div>
       </div>
@@ -106,7 +115,7 @@ export function ConversationSurface({
         flight={flight}
         sourceRef={sourceRef}
         composerRef={composerRef}
-        recording={isRecording}
+        recording={isRecording && guestControls == null}
         levels={recorder.levels}
         elapsedSeconds={recorder.elapsedSeconds}
         typing={isTyping}
@@ -116,15 +125,17 @@ export function ConversationSurface({
         onCancel={cancelDraft}
       />
 
-      <ComposerControls
-        bottom={bottom}
-        recording={isRecording}
-        typing={isTyping}
-        canCompose={canCompose}
-        hasDraft={hasDraft}
-        onMic={toggleMic}
-        onKeyboard={toggleKeyboard}
-      />
+      {guestControls ?? (
+        <ComposerControls
+          bottom={bottom}
+          recording={isRecording}
+          typing={isTyping}
+          canCompose={canCompose}
+          hasDraft={hasDraft}
+          onMic={toggleMic}
+          onKeyboard={toggleKeyboard}
+        />
+      )}
 
       {/* Full width for centring only: taps on its empty sides reach the buttons. */}
       <div
@@ -144,6 +155,7 @@ export function ConversationSurface({
         hasConnected={state.hasConnected}
         errorKey={state.errorKey}
         onRetry={retryLast}
+        wrapErrors={guestControls != null}
         belowBand={recordingBand}
       />
 

@@ -3,13 +3,15 @@ import { AudioRecorderWithWAVConversion } from '@/utils/AudioRecorderWithWAVConv
 import { BAR_COUNT, RECORDING_SECONDS } from './waveform';
 import { createAnalyserLevelMeter, type LevelMeter } from './level-meter';
 import { heightFromRms } from './levels';
+import { createSpeechPauseDetector } from './speech-pause';
 
-export type RecorderPhase = 'idle' | 'recording';
+export type RecorderPhase = 'idle' | 'starting' | 'recording' | 'stopping';
 
 export interface UseAudioRecorderOptions {
   onComplete: (wav: Blob) => void;
   onError: (error: Error) => void;
   maxSeconds?: number;
+  detectPause?: boolean;
   /** Injected by tests; the default taps the stream through Web Audio. */
   createLevelMeter?: (stream: MediaStream) => LevelMeter;
 }
@@ -21,6 +23,8 @@ export interface AudioRecorderState {
   levels: number[];
   start: () => Promise<void>;
   stop: () => void;
+  discard: () => void;
+  speechPause: boolean;
 }
 
 /** Ticks at the export's cadence (App.tsx:838): 100ms steps. */
@@ -68,13 +72,13 @@ export function useAudioRecorder(options: UseAudioRecorderOptions): AudioRecorde
     onComplete,
     onError,
     maxSeconds = RECORDING_SECONDS,
+    detectPause = false,
     createLevelMeter = createAnalyserLevelMeter,
   } = options;
 
   const [phase, setPhase] = useState<RecorderPhase>('idle');
   const [levels, setLevels] = useState<number[]>([]);
-  // Accumulated as integer milliseconds. The export adds 0.1 to a float, which
-  // drifts below the true elapsed time and costs the waveform its last bar.
+  const [speechPause, setSpeechPause] = useState(false);
   const [elapsedMs, setElapsedMs] = useState(0);
 
   const recorderRef = useRef<AudioRecorderWithWAVConversion | null>(null);
@@ -108,35 +112,41 @@ export function useAudioRecorder(options: UseAudioRecorderOptions): AudioRecorde
     setPhase('idle');
     setElapsedMs(0);
     setLevels([]);
+    setSpeechPause(false);
   }, [clearTick, closeMeter]);
 
   const start = useCallback(async () => {
-    // startRecording() reports its own failures through onError and resolves
-    // regardless, so a refused microphone is invisible to the await below.
-    // Without this flag the hook goes on to show a recording that is not
-    // happening, and stop() cannot end it — the recorder has already cleaned up.
-    let refused = false;
+    if (recorderRef.current !== null) return;
+    setPhase('starting');
 
+    const current = () => recorderRef.current === recorder;
+    const finish = () => {
+      recorderRef.current = null;
+      reset();
+    };
     const recorder = new AudioRecorderWithWAVConversion({
       maxDurationMs: maxSeconds * 1000,
+      onStop: () => {
+        if (!current()) return;
+        clearTick();
+        closeMeter();
+        setPhase('stopping');
+      },
       onDataAvailable: (wav) => {
-        reset();
+        if (!current()) return;
+        finish();
         handlersRef.current.onComplete(wav);
       },
       onError: (error) => {
-        refused = true;
-        reset();
+        if (!current()) return;
+        finish();
         handlersRef.current.onError(error);
       },
     });
 
     recorderRef.current = recorder;
     await recorder.startRecording();
-
-    if (refused) {
-      recorderRef.current = null;
-      return;
-    }
+    if (!current()) return;
 
     setElapsedMs(0);
     setPhase('recording');
@@ -146,30 +156,44 @@ export function useAudioRecorder(options: UseAudioRecorderOptions): AudioRecorde
     collectRef.current = createBarCollector(
       Math.max(1, Math.round((maxSeconds * 1000) / BAR_COUNT / TICK_MS))
     );
+    const startedAt = performance.now();
+    let pauseDetector = detectPause ? createSpeechPauseDetector() : null;
 
     tickRef.current = setInterval(() => {
-      setElapsedMs((previous) => Math.min(maxSeconds * 1000, previous + TICK_MS));
+      const now = performance.now();
+      setElapsedMs(Math.min(maxSeconds * 1000, Math.round(now - startedAt)));
 
       const level = meterRef.current?.read();
-      const bar = level === undefined ? null : collectRef.current?.(level);
-
-      if (bar === null || bar === undefined) {
-        return;
+      if (level === undefined) return;
+      if (pauseDetector?.(level, now)) {
+        pauseDetector = null;
+        setSpeechPause(true);
       }
-
+      const bar = collectRef.current?.(level);
+      if (bar == null) return;
       setLevels((previous) => (previous.length >= BAR_COUNT ? previous : [...previous, bar]));
     }, TICK_MS);
-  }, [createLevelMeter, maxSeconds, reset]);
+  }, [clearTick, closeMeter, createLevelMeter, detectPause, maxSeconds, reset]);
 
   const stop = useCallback(() => {
     clearTick();
     recorderRef.current?.stopRecording();
   }, [clearTick]);
 
+  const discard = useCallback(() => {
+    const recorder = recorderRef.current;
+    recorderRef.current = null;
+    recorder?.discardRecording();
+    reset();
+  }, [reset]);
+
   useEffect(() => {
     return () => {
       clearTick();
       closeMeter();
+      const recorder = recorderRef.current;
+      recorderRef.current = null;
+      recorder?.discardRecording();
     };
   }, [clearTick, closeMeter]);
 
@@ -179,5 +203,7 @@ export function useAudioRecorder(options: UseAudioRecorderOptions): AudioRecorde
     levels,
     start,
     stop,
+    discard,
+    speechPause,
   };
 }
