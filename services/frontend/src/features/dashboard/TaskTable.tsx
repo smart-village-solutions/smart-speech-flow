@@ -44,7 +44,7 @@ export function TaskTable<T extends TableRow>({
           .concat(filters[key], key === 'language' ? '?' : '')
           .filter(Boolean)
       ),
-    ].sort();
+    ].sort((left, right) => left.localeCompare(right));
   return (
     <section
       aria-label={label}

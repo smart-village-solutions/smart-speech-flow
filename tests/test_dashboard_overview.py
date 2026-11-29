@@ -205,9 +205,11 @@ def test_cursor_and_session_reference_are_stable_across_instances(monkeypatch):
     token = first.encode("t", "u", (NOW.isoformat(), "row"))
     assert second.decode("t", "u", token) == (NOW.isoformat(), "row")
     assert first.row_id("t", "session") == second.row_id("t", "session")
-    assert SessionPseudonymizer.from_environment().recording_reference(
-        "session"
-    ) == SessionPseudonymizer.from_environment().recording_reference("session")
+    first_pseudonymizer = SessionPseudonymizer.from_environment()
+    second_pseudonymizer = SessionPseudonymizer.from_environment()
+    assert first_pseudonymizer.recording_reference("session") == (
+        second_pseudonymizer.recording_reference("session")
+    )
 
 
 def test_cursor_configuration_never_silently_falls_back_to_process_random(monkeypatch):
