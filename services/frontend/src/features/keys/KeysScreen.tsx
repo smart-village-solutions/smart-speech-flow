@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useServices } from '@/app/providers/services';
 import { useTranslation } from 'react-i18next';
 import type { KeyOwner, UnlockedKeys } from '@/core/crypto/archive-crypto.port';
+import type { KeyInventory } from '@/domain/recording/keyVersions';
 import type { OwnKey } from '@/domain/recording/recording.types';
 import { getAdminIdentity } from '@/app/auth/keycloak';
 import { useFeedback } from '@/app/providers/feedback';
@@ -85,28 +86,15 @@ function KeysContent({
   if (inventory.isPending || (binding && ownKey.isPending)) return null;
   return (
     <>
-      {inventory.data.versions.length > 0 && (
-        <label>
-          {t('admin.tasks.keyVersion')}{' '}
-          <select
-            aria-label={t('admin.tasks.keyVersion')}
-            value={selected ?? ''}
-            disabled={requestedVersion !== undefined}
-            onChange={(event) => {
-              setChosen(Number(event.target.value));
-              setBackup(null);
-            }}
-          >
-            {inventory.data.versions
-              .filter((k) => k.state === 'active' || k.state === 'superseded')
-              .map((k) => (
-                <option key={k.version} value={k.version}>
-                  {k.version} · {t(`admin.tasks.${k.state}`)}
-                </option>
-              ))}
-          </select>
-        </label>
-      )}
+      <KeyVersionPicker
+        versions={inventory.data.versions}
+        selected={selected}
+        disabled={requestedVersion !== undefined}
+        onChange={(version) => {
+          setChosen(version);
+          setBackup(null);
+        }}
+      />
       <KeyActions
         key={selected ?? 'new'}
         owner={owner}
@@ -123,6 +111,40 @@ function KeysContent({
         <PassphraseBackup passphrase={backup} onClose={() => setBackup(null)} />
       )}
     </>
+  );
+}
+
+function KeyVersionPicker({
+  versions,
+  selected,
+  disabled,
+  onChange,
+}: Readonly<{
+  versions: KeyInventory['versions'];
+  selected?: number | null;
+  disabled: boolean;
+  onChange: (version: number) => void;
+}>) {
+  const { t } = useTranslation();
+  if (versions.length === 0) return null;
+  return (
+    <label>
+      {t('admin.tasks.keyVersion')}{' '}
+      <select
+        aria-label={t('admin.tasks.keyVersion')}
+        value={selected ?? ''}
+        disabled={disabled}
+        onChange={(event) => onChange(Number(event.target.value))}
+      >
+        {versions
+          .filter((key) => key.state === 'active' || key.state === 'superseded')
+          .map((key) => (
+            <option key={key.version} value={key.version}>
+              {key.version} · {t(`admin.tasks.${key.state}`)}
+            </option>
+          ))}
+      </select>
+    </label>
   );
 }
 

@@ -152,6 +152,9 @@ jobs:
             tests/integration/test_feedback_read_access.py \
             tests/integration/test_feedback_migration.py \
             tests/integration/test_recording_database.py \
+            tests/integration/test_dashboard_database.py \
+            tests/integration/test_recording_v2_lifecycle.py \
+            tests/integration/test_recording_test_reset_database.py \
             tests/integration/test_recording_ceremony_database.py \
             tests/integration/test_recording_archive_database.py \
             tests/integration/test_recording_archive_access_database.py \

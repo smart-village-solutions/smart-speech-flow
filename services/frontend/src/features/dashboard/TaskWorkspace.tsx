@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { type ReactNode, useEffect, useState, useSyncExternalStore } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
@@ -16,7 +16,7 @@ import { INBOX_QUERY, REVIEW_PERMISSION } from '@/features/review/useReviews';
 import { initialFilters, OVERVIEW } from './filterRows';
 import { actionStyle } from './TaskTable';
 import { ConversationTable, ReviewTable, type TaskTarget } from './TaskLists';
-import { MetadataDetail, ProtectedDetail } from './TaskDetail';
+import { MetadataDetail, ProtectedDetail, type StaffNav } from './TaskDetail';
 
 const filters = z.object({
   language: z.string().max(64),
@@ -113,30 +113,21 @@ export function TaskWorkspace({
     studioUrl,
     accountUrl: getAccountConsoleUrl() ?? undefined,
   };
-  const view = () => {
-    const accountScreen = account ? <KeysScreen {...nav} onBack={() => setAccount(false)} /> : null;
-    if (allowed?.kind === 'session') {
-      // The mounted session owns the socket, microphone and unsent draft.
-      return (
-        <>
-          <div hidden={account} inert={account}>
-            <AdminSessionScreen key={allowed.id} {...nav} sessionId={allowed.id} onLeave={done} />
-          </div>
-          {accountScreen}
-        </>
+  useEffect(() => {
+    if (owner !== 'null') {
+      onLocationChange?.(
+        JSON.stringify({ owner, tab, account, target: allowed, conversations, reviews })
       );
     }
-    if (accountScreen) return accountScreen;
-    if (allowed) {
-      switch (allowed.kind) {
-        case 'recording':
-        case 'review':
-          return <ProtectedDetail key={allowed.id} target={allowed} {...nav} onDone={done} />;
-        default:
-          return <MetadataDetail key={allowed.id} target={allowed} {...nav} />;
-      }
-    }
-    return (
+  }, [onLocationChange, owner, tab, account, allowed, conversations, reviews]);
+  return (
+    <TaskWorkspaceScreen
+      target={allowed}
+      account={account}
+      closeAccount={() => setAccount(false)}
+      nav={nav}
+      onDone={done}
+    >
       <AdminDashboardScreen
         {...nav}
         onEnterSession={(id) => setTarget({ kind: 'session', id })}
@@ -164,14 +155,41 @@ export function TaskWorkspace({
           <ConversationTable filters={conversations} onChange={setConversations} open={setTarget} />
         )}
       </AdminDashboardScreen>
+    </TaskWorkspaceScreen>
+  );
+}
+
+function TaskWorkspaceScreen({
+  target,
+  account,
+  closeAccount,
+  nav,
+  onDone,
+  children,
+}: Readonly<{
+  target: TaskTarget | null;
+  account: boolean;
+  closeAccount: () => void;
+  nav: StaffNav;
+  onDone: () => void;
+  children: ReactNode;
+}>) {
+  const accountScreen = account ? <KeysScreen {...nav} onBack={closeAccount} /> : null;
+  if (target?.kind === 'session') {
+    // The mounted session owns the socket, microphone and unsent draft.
+    return (
+      <>
+        <div hidden={account} inert={account}>
+          <AdminSessionScreen key={target.id} {...nav} sessionId={target.id} onLeave={onDone} />
+        </div>
+        {accountScreen}
+      </>
     );
-  };
-  useEffect(() => {
-    if (owner !== 'null') {
-      onLocationChange?.(
-        JSON.stringify({ owner, tab, account, target: allowed, conversations, reviews })
-      );
-    }
-  }, [onLocationChange, owner, tab, account, allowed, conversations, reviews]);
-  return view();
+  }
+  if (accountScreen) return accountScreen;
+  if (target === null) return children;
+  if (target.kind === 'recording' || target.kind === 'review') {
+    return <ProtectedDetail key={target.id} target={target} {...nav} onDone={onDone} />;
+  }
+  return <MetadataDetail key={target.id} target={target} {...nav} />;
 }

@@ -3,7 +3,7 @@ import { useContext, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { getAdminIdentity } from '@/app/auth/keycloak';
 import { useServices } from '@/app/providers/services';
-import type { UnlockedKeys } from '@/core/crypto/archive-crypto.port';
+import type { KeyOwner, UnlockedKeys, WrapToOpen } from '@/core/crypto/archive-crypto.port';
 import { equalBytes } from '@/core/crypto/bytes';
 import { displayFingerprint, fingerprint } from '@/core/crypto/transcript';
 import { knownServerCode } from '@/core/http/AppError';
@@ -45,6 +45,21 @@ function primaryLanguage(tag: string): string {
   return (end === -1 ? tag : tag.slice(0, end)).toLowerCase();
 }
 
+function reviewerSourceWrap(
+  key: Ready['opened']['keys'][number],
+  owner: KeyOwner,
+  conversationId: string
+): WrapToOpen {
+  if (key.wrap === null) throw new Error('a key is not open to the caller');
+  return {
+    tenantId: owner.tenantId,
+    conversationId,
+    keyId: key.keyId,
+    recipientRef: owner.userSub,
+    ...key.wrap,
+  };
+}
+
 /** Wraps every conversation key for the reviewer in the browser, then assigns (spec §10.7). */
 export function useRequestVerification(
   state: Ready,
@@ -84,31 +99,19 @@ export function useRequestVerification(
         encPub: reviewer.encPub,
         fingerprint: reviewer.fingerprint,
       };
+      const sourceFor = (wrap: WrapToOpen) =>
+        wrap.recipientVersion === undefined
+          ? unlocked
+          : keyVault.version(identity, wrap.recipientVersion);
       const wraps = [];
       for (const key of state.opened.keys) {
-        if (key.wrap === null) throw new Error('a key is not open to the caller');
-        const wrap = {
-          tenantId: identity.tenantId,
-          conversationId,
-          keyId: key.keyId,
-          recipientRef: identity.userSub,
-          ...key.wrap,
-        };
-        const source =
-          wrap.recipientVersion === undefined
-            ? unlocked
-            : keyVault.version(identity, wrap.recipientVersion);
+        const wrap = reviewerSourceWrap(key, identity, conversationId);
+        const source = sourceFor(wrap);
         if (!source || generation !== keyVault.generation())
           throw new Error('Source key unavailable');
         wraps.push(
           versioned
-            ? await archiveCrypto.rewrapFor(
-                wrap,
-                source,
-                state.signers,
-                recipient,
-                signer.sigPrivate
-              )
+            ? await archiveCrypto.rewrapFor(wrap, source, state.signers, recipient, signer.sigPrivate)
             : await archiveCrypto.rewrapFor(wrap, source, state.signers, recipient)
         );
       }

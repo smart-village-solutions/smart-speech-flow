@@ -5,7 +5,8 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { getAdminIdentity } from '@/app/auth/keycloak';
 import { useServices } from '@/app/providers/services';
-import { equalBytes } from '@/core/crypto/bytes';
+import type { KeyInventory } from '@/domain/recording/keyVersions';
+import { type Bytes, equalBytes } from '@/core/crypto/bytes';
 import { durationMinutes } from '@/lib/sessionTimes';
 import { KeysScreen } from '@/features/keys/KeysScreen';
 import { useKeyInventory, useVaultRevision } from '@/features/keys/useKeyInventory';
@@ -112,6 +113,71 @@ export function MetadataDetail({ target, ...nav }: Readonly<{ target: TaskTarget
   );
 }
 
+function preferredArchiveVersions(
+  preferred: number | undefined,
+  usable: ReadonlySet<number>,
+  advertised: number[],
+  held: number[]
+) {
+  const choices = held.filter((version) => advertised.includes(version)).sort((a, b) => b - a);
+  const ordered =
+    preferred !== undefined && usable.has(preferred) && advertised.includes(preferred)
+      ? [preferred, ...choices.filter((version) => version !== preferred)]
+      : choices;
+  // Gateway accepts up to 100 ranked personal versions per ordinary archive read.
+  return ordered.length === 0 ? undefined : ordered.slice(0, 100);
+}
+
+function ArchiveKeyVersionChoice({
+  alternatives,
+  preferred,
+  required,
+  onChange,
+}: Readonly<{
+  alternatives: number[];
+  preferred?: number;
+  required: number[];
+  onChange: (version: number) => void;
+}>) {
+  const { t } = useTranslation();
+  return (
+    <label className="flex flex-wrap items-center gap-2">
+      {t('admin.tasks.preferredKeyVersion')}
+      <select
+        value={preferred && alternatives.includes(preferred) ? preferred : Math.max(...required)}
+        onChange={(event) => onChange(Number(event.target.value))}
+      >
+        {alternatives.map((version) => (
+          <option key={version} value={version}>
+            {version}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+function nextLockedVersion(
+  required: number[],
+  preferred: number | undefined,
+  unlocked: (version: number) => unknown
+) {
+  const locked = required.filter((version) => !unlocked(version));
+  return preferred !== undefined && locked.includes(preferred) ? preferred : locked[0];
+}
+
+function hasRequiredKeys(
+  { versions, fingerprint }: { versions: number[]; fingerprint: Bytes | null },
+  usableKeys: KeyInventory['versions']
+) {
+  return versions.every((version) =>
+    usableKeys.some(
+      (key) =>
+        key.version === version && (fingerprint === null || equalBytes(key.fingerprint, fingerprint))
+    )
+  );
+}
+
 export function ProtectedDetail({
   target,
   onDone,
@@ -133,15 +199,12 @@ export function ProtectedDetail({
   const heldVersions = owner
     ? usableKeys.filter((k) => keyVault.version(owner, k.version)).map((k) => k.version)
     : [];
-  const heldChoices = heldVersions.filter((v) => advertised.includes(v)).sort((a, b) => b - a);
-  const ordered =
-    preferredVersion !== undefined &&
-    usableVersions.has(preferredVersion) &&
-    advertised.includes(preferredVersion)
-      ? [preferredVersion, ...heldChoices.filter((v) => v !== preferredVersion)]
-      : heldChoices;
-  // Gateway accepts up to 100 ranked personal versions per ordinary archive read.
-  const preferences = ordered.length ? ordered.slice(0, 100) : undefined;
+  const preferences = preferredArchiveVersions(
+    preferredVersion,
+    usableVersions,
+    advertised,
+    heldVersions
+  );
   const access = useQuery({
     queryKey: [
       'dashboard',
@@ -204,43 +267,21 @@ export function ProtectedDetail({
     setAdvertised(needs.alternatives);
   }
   const alternatives = needs.alternatives.filter((v) => usableVersions.has(v));
-  const locked = needs.versions.filter((v) => !keyVault.version(owner, v));
-  const lockedVersion =
-    preferredVersion !== undefined && locked.includes(preferredVersion)
-      ? preferredVersion
-      : locked[0];
+  const unlockedKey = (version: number) => keyVault.version(owner, version);
+  const lockedVersion = nextLockedVersion(needs.versions, preferredVersion, unlockedKey);
   if (lockedVersion !== undefined && preferredVersion === undefined) {
-    const held = [...alternatives].reverse().find((v) => keyVault.version(owner, v));
+    const held = [...alternatives].reverse().find(unlockedKey);
     if (held !== undefined) setPreferredVersion(held);
   }
   const choice = alternatives.length > 1 && !signingVersion && (
-    <label className="flex flex-wrap items-center gap-2">
-      {t('admin.tasks.preferredKeyVersion')}
-      <select
-        value={
-          preferredVersion && alternatives.includes(preferredVersion)
-            ? preferredVersion
-            : Math.max(...needs.versions)
-        }
-        onChange={(event) => setPreferredVersion(Number(event.target.value))}
-      >
-        {alternatives.map((v) => (
-          <option key={v} value={v}>
-            {v}
-          </option>
-        ))}
-      </select>
-    </label>
+    <ArchiveKeyVersionChoice
+      alternatives={alternatives}
+      preferred={preferredVersion}
+      required={needs.versions}
+      onChange={setPreferredVersion}
+    />
   );
-  const unavailable = needs.versions.some(
-    (version) =>
-      !usableKeys.some(
-        (k) =>
-          k.version === version &&
-          (!needs.fingerprint || equalBytes(k.fingerprint, needs.fingerprint))
-      )
-  );
-  if (unavailable)
+  if (!hasRequiredKeys(needs, usableKeys))
     return (
       <StaffViewShell {...nav}>
         {choice}
@@ -258,7 +299,7 @@ export function ProtectedDetail({
         {choice}
       </KeysScreen>
     );
-  const unlocked = keyVault.version(owner, needs.versions[0]);
+  const unlocked = unlockedKey(needs.versions[0]);
   if (!unlocked) return null;
   return (
     <StaffViewShell {...nav}>
