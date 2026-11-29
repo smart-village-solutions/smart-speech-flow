@@ -68,7 +68,7 @@ describe('bundledFeedbackForm', () => {
       maxLength: 4000,
     });
     expect(form.notice.kind === 'lines' && form.notice.lines.map((line) => line.text)).toEqual([
-      'Your answers are used only to improve KasselDIALOG.',
+      'Your answers are used only to improve Smart Speech Flow.',
       'We keep feedback for twelve months and delete it automatically after that.',
       'You can have your feedback withdrawn at any time — just ask a member of staff.',
     ]);

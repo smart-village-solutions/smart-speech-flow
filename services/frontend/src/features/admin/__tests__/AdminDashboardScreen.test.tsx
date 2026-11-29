@@ -207,7 +207,7 @@ describe('AdminDashboardScreen', () => {
         services: { health: { getSystemLoad: () => Promise.resolve({ level: 'ok' }) } },
       });
 
-      expect(screen.getByText('Willkommen bei KasselDIALOG')).toBeInTheDocument();
+      expect(screen.getByText('Willkommen bei Smart Speech Flow')).toBeInTheDocument();
       expect(screen.getByText(BUNDLED_INTRO)).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Neues Gespräch starten' })).toBeInTheDocument();
       expect(await screen.findByText('Ausreichend Kapazitäten verfügbar')).toBeInTheDocument();
@@ -218,7 +218,7 @@ describe('AdminDashboardScreen', () => {
       server.use(staffContentHandler(staffContentBodyWith({ marked: true, locale: 'en-US' })));
       await renderDashboard();
 
-      expect(screen.getByText('Willkommen bei KasselDIALOG')).toBeInTheDocument();
+      expect(screen.getByText('Willkommen bei Smart Speech Flow')).toBeInTheDocument();
       expect(screen.getByText(BUNDLED_INTRO)).toBeInTheDocument();
       expect(screen.queryByText(/^Studio/)).not.toBeInTheDocument();
     });

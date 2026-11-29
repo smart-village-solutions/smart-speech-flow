@@ -457,6 +457,7 @@ services:
     build:
       context: .
       dockerfile: services/keycloak/Dockerfile
+      target: kassel
     # The fixed realm is a local-development fixture only. Production realms
     # are provisioned by Studio and are never imported by production Compose.
     command: ["start", "--optimized", "--import-realm"]
@@ -506,6 +507,9 @@ services:
         VITE_WS_BASE_URL: wss://api.dialog.kassel.de
         VITE_KEYCLOAK_URL: https://auth.dialog.kassel.de
         VITE_KEYCLOAK_CLIENT_ID: ssf-frontend
+        VITE_BRAND: kassel
+        VITE_APP_NAME: KasselDIALOG
+        SSF_BRANDING_PROFILE: kassel
     networks:
       - default
     labels:

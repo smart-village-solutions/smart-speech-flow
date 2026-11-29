@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { renderWithProviders } from '@/test/renderWithProviders';
@@ -33,11 +33,11 @@ describe('AppHeader', () => {
     expect(handlers.onFeedback).toHaveBeenCalledOnce();
   });
 
-  it('renders the fixed logo in a white 180px header', () => {
+  it('renders the Studio logo in a white 180px header', () => {
     setup();
 
-    const logo = screen.getByRole('img', { name: 'KasselDIALOG' });
-    expect(logo).toHaveAttribute('src', '/assets/Logo.png');
+    const logo = screen.getByRole('img', { name: 'Logo KasselDIALOG' });
+    expect(logo).toHaveAttribute('src', 'https://dialog.kassel.de/assets/Logo.png');
     expect(logo).toHaveClass('w-full');
 
     const header = screen.getByRole('banner');
@@ -50,7 +50,7 @@ describe('AppHeader', () => {
   it('drops the logo block while the shell says the keyboard is open', () => {
     setup();
 
-    const block = screen.getByRole('img', { name: 'KasselDIALOG' }).parentElement;
+    const block = screen.getByRole('img', { name: 'Logo KasselDIALOG' }).parentElement;
     expect(block).toHaveClass('h-header-logo', 'group-data-[keyboard=open]/shell:hidden');
   });
 
@@ -58,11 +58,31 @@ describe('AppHeader', () => {
     ['light', 'text-black', 'false'],
     ['dark', 'text-fg-strong', 'true'],
   ] as const)('renders the bundled SSF logo on the %s surface', (theme, ink, dark) => {
-    setup('ssf', theme);
+    const getPublic = vi.fn().mockRejectedValue(new Error('Studio unavailable'));
+    renderWithProviders(<AppHeader onBack={vi.fn()} onHome={vi.fn()} onFeedback={vi.fn()} />, {
+      brand: 'ssf',
+      theme,
+      services: {
+        content: { getPublic, getStaff: vi.fn(), getGuest: vi.fn(), getGuestLanguages: vi.fn() },
+      },
+    });
 
-    const logo = screen.getByRole('img', { name: 'KasselDIALOG' });
+    const logo = screen.getByRole('img', { name: 'Smart Speech Flow' });
     expect(logo).toHaveAttribute('viewBox', '0 0 106.566 46');
     expect(logo).toHaveClass('self-center', ink);
     expect(screen.getByRole('banner')).toHaveAttribute('data-dark-surface', dark);
+  });
+
+  it('uses the local Kassel profile while Studio is unavailable', async () => {
+    const handlers = { onBack: vi.fn(), onHome: vi.fn(), onFeedback: vi.fn() };
+    const getPublic = vi.fn().mockRejectedValue(new Error('Studio unavailable'));
+    renderWithProviders(<AppHeader {...handlers} />, {
+      brand: 'kassel',
+      services: {
+        content: { getPublic, getStaff: vi.fn(), getGuest: vi.fn(), getGuestLanguages: vi.fn() },
+      },
+    });
+    await waitFor(() => expect(getPublic).toHaveBeenCalled());
+    expect(screen.getByRole('img', { name: 'KasselDIALOG' })).toHaveAttribute('src', '/assets/Logo.png');
   });
 });

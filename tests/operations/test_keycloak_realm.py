@@ -12,7 +12,7 @@ from tests.compose_documents import DEVELOPMENT_COMPOSE, load_compose
 DEVELOPMENT_REALM_PATH = Path("deploy/production/keycloak/ssf-realm.json")
 DOCKERIGNORE_PATH = Path(".dockerignore")
 KEYCLOAK_DOCKERFILE = Path("services/keycloak/Dockerfile")
-FRONTEND_ASSETS = Path("services/frontend/public/assets")
+FRONTEND_ASSETS = Path("services/frontend/branding/kassel/public/assets")
 
 
 def _theme_file(image: str, relative_path: str) -> bytes:
@@ -39,7 +39,9 @@ def _theme_file(image: str, relative_path: str) -> bytes:
 def test_development_compose_imports_only_the_local_realm_fixture():
     keycloak = load_compose(DEVELOPMENT_COMPOSE)["services"]["keycloak"]
 
-    assert keycloak["build"] == {"context": ".", "dockerfile": "services/keycloak/Dockerfile"}
+    assert keycloak["build"] == {
+        "context": ".", "dockerfile": "services/keycloak/Dockerfile", "target": "kassel"
+    }
     assert "--import-realm" in keycloak["command"]
     assert keycloak["volumes"] == [
         "./deploy/production/keycloak/ssf-realm.json:/opt/keycloak/data/import/ssf-realm.json:ro"
@@ -83,7 +85,10 @@ def test_keycloak_image_provides_the_kasseldialog_login_branding():
     """The shipped Keycloak image must carry the frontend's approved branding."""
     image = "ssf-keycloak-kasseldialog-theme-test"
     subprocess.run(
-        ["docker", "build", "--file", str(KEYCLOAK_DOCKERFILE), "--tag", image, "."],
+        [
+            "docker", "build", "--file", str(KEYCLOAK_DOCKERFILE),
+            "--target", "kassel", "--tag", image, ".",
+        ],
         check=True,
     )
 
