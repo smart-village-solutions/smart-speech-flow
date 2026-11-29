@@ -46,7 +46,6 @@ function GuestConversation({ sessionId }: Readonly<{ sessionId: string }>) {
 
   return (
     <ConversationSurface
-      guestRelief
       screen={screen}
       information={content?.legalInformation}
       contentTop="var(--spacing-content-top)"
@@ -74,7 +73,6 @@ function GuestConversation({ sessionId }: Readonly<{ sessionId: string }>) {
       }
       header={
         <AppHeader
-          darkSurface
           onBack={() => void navigate(`/s/${sessionId}/language`)}
           onHome={() => void navigate('/')}
           onFeedback={() => openFeedback(guestOrigin(sessionId))}

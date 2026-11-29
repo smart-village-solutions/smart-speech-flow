@@ -24,7 +24,7 @@ export function IconButton({
       type={type}
       aria-label={label}
       className={cn(
-        'focus-ring hit-target relative flex shrink-0 items-center justify-center rounded-full transition-colors duration-150 disabled:pointer-events-none disabled:opacity-50 aria-pressed:bg-surface-icon-hover aria-pressed:text-fg-strong',
+        'ssf-relief-secondary focus-ring hit-target relative flex shrink-0 items-center justify-center rounded-full transition-colors duration-150 disabled:pointer-events-none disabled:opacity-50 aria-pressed:bg-surface-icon-hover aria-pressed:text-fg-strong',
         tone === 'default'
           ? 'text-fg-icon hover:bg-surface-icon-hover hover:text-fg-strong'
           : 'text-fg-icon-close hover:bg-surface-icon-hover hover:text-fg-strong',

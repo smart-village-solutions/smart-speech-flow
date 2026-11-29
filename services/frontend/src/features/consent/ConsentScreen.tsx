@@ -24,7 +24,7 @@ export function ConsentScreen() {
   const hasWelcome = guestWelcomeClip(language?.code) !== null;
 
   return (
-    <ScreenShell guestRelief>
+    <ScreenShell>
       <AppHeader
         onBack={goBack}
         onHome={goHome}

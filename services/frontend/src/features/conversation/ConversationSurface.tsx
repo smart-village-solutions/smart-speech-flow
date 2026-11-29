@@ -11,7 +11,6 @@ import type { ConversationScreenState } from './useConversationScreen';
 
 interface ConversationSurfaceProps {
   screen: ConversationScreenState;
-  guestRelief?: boolean;
   information?: LegalInformation | null;
   header: ReactNode;
   /** A CSS length: where the chat stack starts below the shared fixed header. */
@@ -40,7 +39,6 @@ interface ConversationSurfaceProps {
  */
 export function ConversationSurface({
   screen,
-  guestRelief,
   information,
   header,
   contentTop,
@@ -84,7 +82,7 @@ export function ConversationSurface({
   const chatHeight = `50dvh - 36px - ${keyboardOffset}px - ${legalBand}`;
 
   return (
-    <ScreenShell guestRelief={guestRelief} keyboardOpen={keyboardOffset > 0}>
+    <ScreenShell keyboardOpen={keyboardOffset > 0}>
       {header}
       {overlay}
       {recording}

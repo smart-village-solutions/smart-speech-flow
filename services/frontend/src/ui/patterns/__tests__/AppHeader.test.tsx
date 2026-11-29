@@ -4,9 +4,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { renderWithProviders } from '@/test/renderWithProviders';
 import { AppHeader } from '@/ui/patterns/AppHeader';
 
-function setup(brand: 'ssf' | 'kassel' = 'kassel') {
+function setup(brand: 'ssf' | 'kassel' = 'kassel', theme: 'light' | 'dark' = 'dark') {
   const handlers = { onBack: vi.fn(), onHome: vi.fn(), onFeedback: vi.fn() };
-  renderWithProviders(<AppHeader {...handlers} />, { brand });
+  renderWithProviders(<AppHeader {...handlers} />, { brand, theme });
   return handlers;
 }
 
@@ -41,6 +41,7 @@ describe('AppHeader', () => {
     expect(logo).toHaveClass('w-full');
 
     const header = screen.getByRole('banner');
+    expect(header).toHaveAttribute('data-dark-surface', 'false');
     expect(header).toHaveClass('bg-white', 'shadow-[0_2px_6px_rgba(0,0,0,0.08)]');
     // The height is the token, so a compact shell (keyboard open) can shrink it.
     expect(header.firstElementChild).toHaveClass('h-header', 'content-start');
@@ -53,11 +54,15 @@ describe('AppHeader', () => {
     expect(block).toHaveClass('h-header-logo', 'group-data-[keyboard=open]/shell:hidden');
   });
 
-  it('renders the bundled SSF logo in the SSF header', () => {
-    setup('ssf');
+  it.each([
+    ['light', 'text-black', 'false'],
+    ['dark', 'text-fg-strong', 'true'],
+  ] as const)('renders the bundled SSF logo on the %s surface', (theme, ink, dark) => {
+    setup('ssf', theme);
 
     const logo = screen.getByRole('img', { name: 'KasselDIALOG' });
     expect(logo).toHaveAttribute('viewBox', '0 0 106.566 46');
-    expect(logo).toHaveClass('self-center', 'text-black');
+    expect(logo).toHaveClass('self-center', ink);
+    expect(screen.getByRole('banner')).toHaveAttribute('data-dark-surface', dark);
   });
 });
