@@ -288,6 +288,12 @@
         "importFailed": "Diese Datei ist keine gültige Passphrase-Sicherung oder ist zu groß."
       },
       "enrolTitle": "Schlüssel einrichten",
+      "recordingSetup": {
+        "title": "Persönlichen Schlüssel für Aufnahmen einrichten",
+        "body": "Für Aufnahmen brauchen Sie einen persönlichen Verschlüsselungsschlüssel. Er schützt den Zugriff auf Ihre Aufnahmen. Unter „Mein Konto“ wählen Sie eine Passphrase, mit der Sie den Schlüssel später entsperren. Gespräche ohne Aufnahme können Sie sofort führen.",
+        "action": "Schlüssel einrichten",
+        "later": "Später"
+      },
       "enrolBody": "Wählen Sie eine Passphrase mit mindestens 12 Zeichen, zum Beispiel vier oder fünf zusammenhanglose Wörter. Sie ist nicht Ihr Anmeldepasswort.",
       "passphrase": "Zugangsschlüssel (Passphrase)",
       "passphraseConfirm": "Passphrase wiederholen",
