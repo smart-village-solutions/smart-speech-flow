@@ -288,6 +288,12 @@
         "importFailed": "This file is not a valid passphrase backup or is too large."
       },
       "enrolTitle": "Set up your keys",
+      "recordingSetup": {
+        "title": "Set up your personal recording key",
+        "body": "You need a personal encryption key to request recordings. It protects access to your recordings. In My account, choose the passphrase you will use to unlock the key. You can have conversations without recording right away.",
+        "action": "Set up key",
+        "later": "Later"
+      },
       "enrolBody": "Choose a passphrase of at least 12 characters, for example four or five unrelated words. It is not your sign-in password.",
       "passphrase": "Access key (passphrase)",
       "passphraseConfirm": "Repeat the passphrase",

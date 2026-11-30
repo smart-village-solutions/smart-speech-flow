@@ -12,6 +12,7 @@ import { useServices } from '@/app/providers/services';
 import { AdminDashboardScreen } from '@/features/admin/AdminDashboardScreen';
 import { AdminSessionScreen } from '@/features/admin/AdminSessionScreen';
 import { KeysScreen } from '@/features/keys/KeysScreen';
+import { RecordingKeySetupPrompt } from '@/features/keys/RecordingKeySetupPrompt';
 import { INBOX_QUERY, REVIEW_PERMISSION } from '@/features/review/useReviews';
 import { initialFilters, OVERVIEW } from './filterRows';
 import { actionStyle } from './TaskTable';
@@ -104,26 +105,29 @@ export function TaskWorkspace({
     }
   }, [onLocationChange, owner, tab, account, allowed, conversations, reviews]);
   return (
-    <TaskWorkspaceScreen
-      target={allowed}
-      account={account}
-      closeAccount={() => setAccount(false)}
-      nav={nav}
-      onDone={done}
-    >
-      <AdminDashboardScreen
-        {...nav}
-        onEnterSession={(id) => setTarget({ kind: 'session', id })}
-        conversationView={!showReviews}
-        navigation={canReview && <TaskTabs tab={tab} onChange={setTab} />}
+    <>
+      <TaskWorkspaceScreen
+        target={allowed}
+        account={account}
+        closeAccount={() => setAccount(false)}
+        nav={nav}
+        onDone={done}
       >
-        {showReviews ? (
-          <ReviewTable filters={reviews} onChange={setReviews} open={setTarget} />
-        ) : (
-          <ConversationTable filters={conversations} onChange={setConversations} open={setTarget} />
-        )}
-      </AdminDashboardScreen>
-    </TaskWorkspaceScreen>
+        <AdminDashboardScreen
+          {...nav}
+          onEnterSession={(id) => setTarget({ kind: 'session', id })}
+          conversationView={!showReviews}
+          navigation={canReview && <TaskTabs tab={tab} onChange={setTab} />}
+        >
+          {showReviews ? (
+            <ReviewTable filters={reviews} onChange={setReviews} open={setTarget} />
+          ) : (
+            <ConversationTable filters={conversations} onChange={setConversations} open={setTarget} />
+          )}
+        </AdminDashboardScreen>
+      </TaskWorkspaceScreen>
+      <RecordingKeySetupPrompt visible={!account} onOpenKeys={nav.onOpenKeys} />
+    </>
   );
 }
 
