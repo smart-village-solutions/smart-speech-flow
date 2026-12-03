@@ -1,13 +1,32 @@
 import { useTranslation } from 'react-i18next';
+import { RichText } from '@/ui/patterns/RichText';
+import { DROPPED_RICH_TEXT_ELEMENTS } from '@/ui/patterns/richTextContent';
 
-/** Ordinary entry always uses the controlled, localized introduction. */
-export function ConsentProse() {
+const normalize = (text: string) => text.replace(/\s+/gu, ' ').trim();
+
+function visibleText(html: string | undefined): string {
+  if (!html) return '';
+  const { body } = new DOMParser().parseFromString(html, 'text/html');
+  for (const element of body.querySelectorAll([...DROPPED_RICH_TEXT_ELEMENTS].join(','))) {
+    element.remove();
+  }
+  return normalize(body.textContent ?? '');
+}
+
+export function ConsentProse({ explanationHtml }: Readonly<{ explanationHtml?: string }>) {
   const { t } = useTranslation();
+  const studioText = visibleText(explanationHtml);
+  const usableHtml = studioText ? explanationHtml : undefined;
+  const translationWarning = t('consent.translationWarning');
+  const recordingNotice = t('consent.howTo');
 
   return (
     <div className="flex flex-col gap-5 text-body font-normal leading-prose tracking-prose text-fg-body">
-      <p>{t('consent.intro')}</p>
-      <p>{t('consent.howTo')}</p>
+      {usableHtml ? <RichText html={usableHtml} /> : <p>{t('consent.intro')}</p>}
+      {usableHtml && !studioText.includes(normalize(translationWarning)) && (
+        <p>{translationWarning}</p>
+      )}
+      {!studioText.includes(normalize(recordingNotice)) && <p>{recordingNotice}</p>}
     </div>
   );
 }
