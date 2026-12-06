@@ -11,7 +11,7 @@ VENV_DIR="${ROOT_DIR}/.venv-requirements"
 python3 -m venv "${VENV_DIR}"
 source "${VENV_DIR}/bin/activate"
 
-pip install --upgrade pip pip-tools
+pip install --upgrade pip pip-tools==7.7.0
 
 cd "${ROOT_DIR}"
 

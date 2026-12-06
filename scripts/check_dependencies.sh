@@ -25,7 +25,7 @@ python3 -m venv "${TOOLS_VENV}"
 source "${TOOLS_VENV}/bin/activate"
 
 pip install --upgrade pip
-pip install pip-tools==7.5.3 pip-audit==2.7.3
+pip install pip-tools==7.7.0 pip-audit==2.10.1
 
 echo "📦 Checking service dependencies..."
 

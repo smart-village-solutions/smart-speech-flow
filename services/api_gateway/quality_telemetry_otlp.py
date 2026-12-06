@@ -8,10 +8,18 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from datetime import datetime
+from os import environ
 
+from opentelemetry.exporter.otlp.proto.http import Compression
 from opentelemetry.exporter.otlp.proto.http._log_exporter import OTLPLogExporter
 from opentelemetry.sdk._logs import LoggerProvider
 from opentelemetry.sdk._logs.export import BatchLogRecordProcessor
+from opentelemetry.sdk.environment_variables import (
+    OTEL_EXPORTER_OTLP_COMPRESSION,
+    OTEL_EXPORTER_OTLP_LOGS_COMPRESSION,
+    OTEL_EXPORTER_OTLP_LOGS_TIMEOUT,
+    OTEL_EXPORTER_OTLP_TIMEOUT,
+)
 from opentelemetry.sdk.resources import Resource
 
 from .quality_telemetry_schema import enforce_allowlist, enforce_value_shapes
@@ -75,6 +83,20 @@ def build_otlp_exporter(
     collector's allowlist filters log attributes, not resource attributes, so
     anything Resource.create adds would reach ClickHouse unfiltered.
     """
+    # Keep telemetry disabled on malformed settings even when the SDK would
+    # silently fall back to defaults. Logs-specific settings take precedence.
+    timeout = float(
+        environ.get(OTEL_EXPORTER_OTLP_LOGS_TIMEOUT, environ.get(OTEL_EXPORTER_OTLP_TIMEOUT, "10"))
+    )
+    compression = Compression(
+        environ.get(
+            OTEL_EXPORTER_OTLP_LOGS_COMPRESSION,
+            environ.get(OTEL_EXPORTER_OTLP_COMPRESSION, "none"),
+        )
+        .strip()
+        .lower()
+    )
+    exporter = OTLPLogExporter(endpoint=endpoint, timeout=timeout, compression=compression)
     provider = LoggerProvider(
         resource=Resource(
             attributes={
@@ -84,5 +106,5 @@ def build_otlp_exporter(
             }
         )
     )
-    provider.add_log_record_processor(BatchLogRecordProcessor(OTLPLogExporter(endpoint=endpoint)))
+    provider.add_log_record_processor(BatchLogRecordProcessor(exporter))
     return OtlpQualityExporter(provider)
