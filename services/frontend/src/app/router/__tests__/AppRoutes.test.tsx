@@ -114,6 +114,49 @@ describe('tenant login routes', () => {
     expect(screen.getByLabelText('Location')).toHaveTextContent('/login/tenant-kassel');
   });
 
+  it('offers key setup after login and goes directly to the enrolment form', async () => {
+    vi.mocked(getAdminIdentity).mockReturnValue({ tenantId: kassel.id, userSub: 'alice' });
+    vi.mocked(hasPermission).mockImplementation((p) => p === 'ssf.recording.request');
+    renderWithProviders(<AppRoutes />, { route: '/login/tenant-kassel', locale: 'de' });
+
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Persönlichen Schlüssel für Aufnahmen einrichten',
+    });
+    expect(dialog).toHaveAccessibleDescription(/schützt den Zugriff auf Ihre Aufnahmen/);
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Schlüssel einrichten' }));
+
+    expect(await screen.findByRole('heading', { name: 'Mein Konto' })).toBeVisible();
+    expect(await screen.findByRole('button', { name: 'Schlüssel erzeugen' })).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: 'Zurück' }));
+    expect(await screen.findByRole('button', { name: 'Neues Gespräch starten' })).toBeVisible();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('lets a recording user defer key setup until the next login', async () => {
+    vi.mocked(getAdminIdentity).mockReturnValue({ tenantId: kassel.id, userSub: 'alice' });
+    vi.mocked(hasPermission).mockImplementation((p) => p === 'ssf.recording.request');
+    renderWithProviders(<AppRoutes />, { route: '/login/tenant-kassel', locale: 'de' });
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Später' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Neues Gespräch starten' })).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: 'Benutzerkonto' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Abmelden' }));
+    await userEvent.click(await screen.findByRole('link', { name: 'Stadt Kassel' }));
+    expect(await screen.findByRole('button', { name: 'Später' })).toBeVisible();
+  });
+
+  it('skips the key setup check for staff with review permission alone', async () => {
+    vi.mocked(getAdminIdentity).mockReturnValue({ tenantId: kassel.id, userSub: 'alice' });
+    vi.mocked(hasPermission).mockImplementation((p) => p === 'ssf.recording.review');
+    const inventoryReads = recordAuthorization('/api/admin/recording/v2/keys/me');
+    renderWithProviders(<AppRoutes />, { route: '/login/tenant-kassel', locale: 'de' });
+
+    expect(await screen.findByRole('button', { name: 'Meine Prüfungen' })).toBeVisible();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(inventoryReads).toEqual([]);
+  });
+
   it('shows the selected tenant Studio link when the tenant manage permission is available', async () => {
     vi.mocked(getStudioAdministrationUrl).mockReturnValue('https://smartcity.dialog.kassel.de/');
     renderWithProviders(<AppRoutes />, { route: '/login/tenant-kassel', locale: 'de' });

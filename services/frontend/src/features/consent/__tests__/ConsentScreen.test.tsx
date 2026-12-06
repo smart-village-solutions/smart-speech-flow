@@ -1,4 +1,4 @@
-import { HttpResponse } from 'msw';
+import { http, HttpResponse } from 'msw';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { onlineManager, useQuery } from '@tanstack/react-query';
@@ -21,6 +21,7 @@ import { contentKeys } from '@/features/content/contentQuery';
 import type { GuestContent } from '@/domain/content/content.types';
 import ar from '@/i18n/locales/ar.json';
 import en from '@/i18n/locales/en.json';
+import zh from '@/i18n/locales/zh.json';
 
 function tree(live: React.ReactNode = <p>conversation screen</p>, language = 'en') {
   return (
@@ -93,11 +94,12 @@ const route = '/s/A1B2C3D4/info/en';
 
 describe('ConsentScreen', () => {
   it('positions content below the header with the shared content offset', async () => {
+    server.use(studioEnglish());
     renderWithProviders(tree(), { route });
     await settled();
 
     expect(
-      screen.getByText(en.consent.intro.replace('$t(app.name)', en.app.name)).parentElement
+      screen.getByText('Studio explains the service.').parentElement
         ?.parentElement?.parentElement
     ).toHaveClass('pt-content-top');
   });
@@ -172,21 +174,41 @@ describe('ConsentScreen', () => {
   });
 
   describe('Studio content', () => {
-    it('always shows the UI introduction instead of an optional Studio explanation', async () => {
+    it('shows the published Studio explanation and the two essential notices', async () => {
       server.use(studioEnglish());
       renderWithProviders(tree(), { route });
       await settled();
 
-      expect(screen.queryByText('Studio explains the service.')).not.toBeInTheDocument();
+      expect(screen.getByText('Studio explains the service.')).toBeInTheDocument();
+      expect(screen.getByText(en.consent.translationWarning)).toBeInTheDocument();
       expect(screen.getByText(en.consent.howTo)).toBeInTheDocument();
       expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
     });
 
     it.each([
-      '<p>Conversation data is retained for 180 days.</p>',
+      ['A1B2C3D4', 'en', 'Office A in English', 'Get started'],
+      ['A1B2C3D4', 'ar', 'شرح المكتب أ', ar.consent.getStarted],
+      ['B1C2D3E4', 'en', 'Office B in English', 'Get started'],
+    ])('shows the published copy for session %s in %s', async (id, language, copy, button) => {
+      server.use(
+        http.get('*/api/customer/session/:id/content/:language', ({ params }) =>
+          params.id === id && params.language === language
+            ? HttpResponse.json({ ...guestContentBody('en'), explanationHtml: `<p>${copy}</p>` })
+            : HttpResponse.json({ provided: false })
+        )
+      );
+      renderWithProviders(tree(undefined, language), { route: `/s/${id}/info/${language}` });
+
+      expect(await screen.findByText(copy)).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: button })).toBeEnabled();
+    });
+
+    it.each([
+      '<p><br></p>',
+      '<script>discarded copy</script>',
       `<p>${en.consent.intro.replace('$t(app.name)', en.app.name)}</p><p>${en.consent.howTo}</p>`,
     ])(
-      'uses exactly one UI introduction with legacy or already-updated Studio markup %s',
+      'shows the introduction and notices once with empty or matching Studio markup %s',
       async (explanationHtml) => {
         server.use(
           guestContentHandler((language) =>
@@ -200,10 +222,40 @@ describe('ConsentScreen', () => {
         ).toHaveLength(1);
         expect(screen.getAllByText(en.consent.howTo)).toHaveLength(1);
         expect(
-          screen.queryByText('Conversation data is retained for 180 days.')
+          screen.queryByText('discarded copy')
         ).not.toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'Get started' })).toBeEnabled();
         expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+      }
+    );
+
+    it.each([
+      ['en', '</p><p>', en.consent, '.', ' '],
+      ['en', '<br>', en.consent, '.', ' '],
+      ['zh', '</p><p>', zh.consent, '。', ''],
+      ['zh', '<br>', zh.consent, '。', ''],
+    ] as const)(
+      'does not repeat %s notices split by %s in Studio markup',
+      async (language, separator, consent, fullStop, spacing) => {
+        const sentenceBreak = `${fullStop}${spacing}`;
+        const markupBreak = `${fullStop}${separator}`;
+        const translation = consent.translationWarning.replace(sentenceBreak, markupBreak);
+        const recording = consent.howTo.replace(sentenceBreak, markupBreak);
+        server.use(
+          guestContentHandler(() =>
+            HttpResponse.json({
+              ...guestContentBody('en'),
+              explanationHtml: `<p>${translation}</p><p>${recording}</p>`,
+            })
+          )
+        );
+        renderWithProviders(tree(undefined, language), { route: `/s/A1B2C3D4/info/${language}` });
+        await settled();
+
+        for (const notice of [consent.translationWarning, consent.howTo]) {
+          const firstSentence = notice.slice(0, notice.indexOf(fullStop) + 1);
+          expect(screen.getByText((text) => text.startsWith(firstSentence))).toBeVisible();
+        }
       }
     );
 

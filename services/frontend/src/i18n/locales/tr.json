@@ -22,6 +22,7 @@
   },
   "consent": {
     "intro": "$t(app.name), farklı diller konuşan kişiler arasındaki görüşmeleri destekler. Konuşabilir veya metin yazabilirsiniz. Söyledikleriniz ve yazdıklarınız otomatik olarak çevrilir. Çeviride hatalar olabilir. Bir şey anlaşılır değilse açıklama isteyin.",
+    "translationWarning": "Söyledikleriniz ve yazdıklarınız otomatik olarak çevrilir. Çeviride hatalar olabilir. Bir şey anlaşılır değilse açıklama isteyin.",
     "howTo": "Görüşmeyi başlattığınızda çeviri başlar. Bu, görüşmenin belgeleme amacıyla kaydedilmesine rıza verdiğiniz anlamına gelmez. Kayıt yapılması planlanıyorsa önceden ayrıca bilgilendirilirsiniz. Geçerli kayıt politikası uyarınca gerekebilecek rızanız ve her bir kayıt bölümü için onayınız ayrı ayrı istenir.",
     "getStarted": "Başlayın",
     "loading": "Bilgiler yükleniyor"
@@ -46,7 +47,6 @@
     "begin": "Görüşmeyi başlatın",
     "interpreter": "Otomatik tercüman",
     "welcome": "Merhaba, ben otomatik tercümanınızım. “Kaydı başlat” düğmesine dokunun ve size nasıl yardımcı olabileceğimizi söyleyin.",
-    "audioNotice": "Birazdan kısa bir karşılama duyacaksınız.",
     "listen": "Karşılamayı dinle",
     "stopWelcome": "Karşılamayı durdur",
     "welcomePlaying": "Karşılama oynatılıyor…",

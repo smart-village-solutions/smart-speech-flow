@@ -22,6 +22,7 @@
   },
   "consent": {
     "intro": "$t(app.name) unterstützt Gespräche zwischen Menschen, die unterschiedliche Sprachen sprechen. Sie können sprechen oder Text eingeben. Ihre Beiträge werden automatisch übersetzt. Dabei können Fehler entstehen. Fragen Sie nach, wenn etwas unklar ist.",
+    "translationWarning": "Ihre Beiträge werden automatisch übersetzt. Dabei können Fehler entstehen. Fragen Sie nach, wenn etwas unklar ist.",
     "howTo": "Wenn Sie das Gespräch starten, beginnt die Übersetzung. Damit erteilen Sie keine Einwilligung in eine Dokumentationsaufnahme. Falls eine Aufnahme vorgesehen ist, werden Sie vorher gesondert informiert. Eine gegebenenfalls erforderliche Einwilligung und die Freigabe jedes Aufnahmeabschnitts werden separat eingeholt.",
     "getStarted": "Loslegen",
     "loading": "Informationen werden geladen"
@@ -46,7 +47,6 @@
     "begin": "Beginnen Sie das Gespräch",
     "interpreter": "Automatischer Dolmetscher",
     "welcome": "Hallo, ich bin Ihr automatischer Dolmetscher. Tippen Sie auf „Aufnahme starten“ und sagen Sie, wie wir Ihnen helfen können.",
-    "audioNotice": "Danach hören Sie eine kurze Begrüßung.",
     "listen": "Begrüßung anhören",
     "stopWelcome": "Begrüßung stoppen",
     "welcomePlaying": "Begrüßung wird abgespielt …",
@@ -288,6 +288,12 @@
         "importFailed": "Diese Datei ist keine gültige Passphrase-Sicherung oder ist zu groß."
       },
       "enrolTitle": "Schlüssel einrichten",
+      "recordingSetup": {
+        "title": "Persönlichen Schlüssel für Aufnahmen einrichten",
+        "body": "Für Aufnahmen brauchen Sie einen persönlichen Verschlüsselungsschlüssel. Er schützt den Zugriff auf Ihre Aufnahmen. Unter „Mein Konto“ wählen Sie eine Passphrase, mit der Sie den Schlüssel später entsperren. Gespräche ohne Aufnahme können Sie sofort führen.",
+        "action": "Schlüssel einrichten",
+        "later": "Später"
+      },
       "enrolBody": "Wählen Sie eine Passphrase mit mindestens 12 Zeichen, zum Beispiel vier oder fünf zusammenhanglose Wörter. Sie ist nicht Ihr Anmeldepasswort.",
       "passphrase": "Zugangsschlüssel (Passphrase)",
       "passphraseConfirm": "Passphrase wiederholen",
