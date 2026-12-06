@@ -84,6 +84,7 @@ export default defineConfig(({ mode }) => {
       exclude: [...configDefaults.exclude, 'e2e/**'],
       globals: true,
       environment: 'jsdom',
+      environmentOptions: { jsdom: { url: 'http://api.test' } },
       setupFiles: ['./src/test/setup.ts'],
       css: false,
       restoreMocks: true,

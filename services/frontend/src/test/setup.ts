@@ -15,11 +15,11 @@ const track = ({ request, requestId }: { request: Request; requestId: string }) 
   inFlight.set(requestId, `${request.method} ${new URL(request.url).pathname}`);
 };
 const settle = ({ requestId }: { requestId: string }) => inFlight.delete(requestId);
-// Under onUnhandledRequest: 'error' an unhandled request never emits request:end,
+// Under onUnhandledFrame: 'error' an unhandled request never emits request:end,
 // and neither does a throwing handler.
 const SETTLED = ['request:end', 'request:unhandled', 'unhandledException'] as const;
 
-beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
+beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
 // Per test, so a file that clears every listener cannot switch the guard off.
 beforeEach(() => {
   server.events.on('request:start', track);
