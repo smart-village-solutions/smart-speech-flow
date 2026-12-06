@@ -232,12 +232,8 @@ def _build_quality_telemetry(
             registry=registry,
         )
     except Exception as e:
-        # OTLPLogExporter parses OTEL_EXPORTER_OTLP_TIMEOUT and _COMPRESSION
-        # itself and raises on a malformed value, and QualityTelemetry has to
-        # register a Prometheus counter. Same rule as TelemetryMode.parse: fall
-        # back to disabled rather than crashloop the gateway over an optional
-        # setting. Reported as disabled, not as a silent probe mode that
-        # exports nothing.
+        # The OTLP adapter rejects malformed settings, and QualityTelemetry can
+        # fail to register its counter. Disable telemetry so the gateway can start.
         _announce(f"Quality telemetry disabled: setup failed ({e})")
         telemetry_mode = TelemetryMode.DISABLED
         telemetry_exporter = None

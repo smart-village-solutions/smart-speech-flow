@@ -4,8 +4,10 @@ import ast
 import pathlib
 import threading
 from datetime import datetime, timezone
+from unittest.mock import Mock
 
 import pytest
+from opentelemetry.exporter.otlp.proto.http import Compression
 from opentelemetry.sdk._logs.export import LogExporter, LogExportResult
 
 import services.api_gateway.quality_telemetry_otlp as module
@@ -76,6 +78,65 @@ def _one_record(exporter, sink):
     exporter.force_flush()
     assert len(sink) == 1, sink
     return sink[0]
+
+
+@pytest.mark.parametrize(
+    ("environment", "timeout", "compression"),
+    [
+        (
+            {"OTEL_EXPORTER_OTLP_TIMEOUT": "7.5", "OTEL_EXPORTER_OTLP_COMPRESSION": " GZIP "},
+            7.5,
+            Compression.Gzip,
+        ),
+        (
+            {
+                "OTEL_EXPORTER_OTLP_TIMEOUT": "7.5",
+                "OTEL_EXPORTER_OTLP_COMPRESSION": "gzip",
+                "OTEL_EXPORTER_OTLP_LOGS_TIMEOUT": "2.5",
+                "OTEL_EXPORTER_OTLP_LOGS_COMPRESSION": "deflate",
+            },
+            2.5,
+            Compression.Deflate,
+        ),
+        (
+            {
+                "OTEL_EXPORTER_OTLP_TIMEOUT": "7s",
+                "OTEL_EXPORTER_OTLP_COMPRESSION": "gzip2",
+                "OTEL_EXPORTER_OTLP_LOGS_TIMEOUT": "2.5",
+                "OTEL_EXPORTER_OTLP_LOGS_COMPRESSION": "none",
+            },
+            2.5,
+            Compression.NoCompression,
+        ),
+    ],
+    ids=["generic", "logs-override", "logs-override-malformed-generic"],
+)
+def test_otlp_settings_are_forwarded_to_the_exporter(
+    monkeypatch: pytest.MonkeyPatch,
+    environment: dict[str, str],
+    timeout: float,
+    compression: Compression,
+) -> None:
+    monkeypatch.delenv("OTEL_EXPORTER_OTLP_LOGS_TIMEOUT", raising=False)
+    monkeypatch.delenv("OTEL_EXPORTER_OTLP_LOGS_COMPRESSION", raising=False)
+    for name, value in environment.items():
+        monkeypatch.setenv(name, value)
+
+    create_exporter = Mock(return_value=_CapturingLogExporter([]))
+    monkeypatch.setattr(module, "OTLPLogExporter", create_exporter)
+    endpoint = "http://localhost:4318/v1/logs"
+    exporter = build_otlp_exporter(
+        endpoint=endpoint,
+        service_name="api_gateway",
+        service_version="test-version",
+        deployment_environment="test-env",
+    )
+    try:
+        create_exporter.assert_called_once_with(
+            endpoint=endpoint, timeout=timeout, compression=compression
+        )
+    finally:
+        exporter.shutdown()
 
 
 def test_the_resource_carries_only_the_three_declared_fields(
