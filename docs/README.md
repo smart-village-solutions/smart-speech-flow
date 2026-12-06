@@ -13,6 +13,8 @@ Welcome to the Smart Speech Flow Backend documentation! This guide helps you fin
 - [Roles and Permissions](architecture/roles-and-permissions.md) - Target model for multi-tenant roles and authorization
 - [Customer Journey](architecture/customer-journey.md) - Tenant lifecycle from onboarding through decommissioning
 - [SVA Studio Control Plane](architecture/sva-studio-control-plane.md) - Canonical SSF administrative boundary, first delivery scope, and later-stage limits
+- [SSF and KasselDIALOG in SVA Studio](architecture/sva-studio-ssf-inventory.md) - Administration pages, shared Studio functions, integrations, Kassel checks and open acceptance work as of 2 December 2026
+- [SSF and KasselDIALOG user stories in SVA Studio](guides/sva-studio-ssf-user-stories.md) — User intentions, task flows and gaps in the current interface, with [function checks](guides/sva-studio-ssf-function-checks.md) for the underlying Studio activities
 - [Frontend Integration Guide](guides/frontend-integration.md) - How to integrate with the frontend
 - [API Conventions](guides/api-conventions.md) - API design patterns and standards
 - [Code Quality Standards](testing/code-quality.md) - Coding standards and quality checks
