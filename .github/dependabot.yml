@@ -41,7 +41,9 @@ updates:
         patterns:
           - "fastapi"
           - "httpx"
+          - "prometheus-client"
           - "python-multipart"
+          - "uvicorn"
         update-types:
           - "minor"
           - "patch"
