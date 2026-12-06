@@ -1,6 +1,14 @@
 # Studio legal wording in conversation recording
 
-Studio's optional runtime `legalTexts` block supplies documentation consent, separate guest and employee section releases, and recording status wording. SSF uses these in the existing recording flow. The quality-session text is retained in Studio but is not used for documentation recordings; adding quality sessions is a separate capability.
+Studio's optional runtime `legalTexts` block supplies documentation consent, separate guest and employee section releases, and recording status wording. SSF uses these in the existing recording flow.
+
+## Mode 3 quality-session decision
+
+Mode 3 lets each organization enable a prompt asking guests whether SSF may retain the data their conversation already transmits for quality assurance. The organization setting makes the question available. Each guest decides for their own conversation. Mode 3 uses the normal message flow and adds no microphone capture, continuous audio stream, or extra client uploads. If the guest declines, the conversation proceeds without Mode 3 storage.
+
+The approved entry design for [SSF issue #763](https://github.com/smart-village-solutions/smart-speech-flow/issues/763) places the question on `/s/:sessionId/info/:languageCode` after the introduction and before the start button. The guest makes an explicit choice when the question appears. Studio still needs an organization setting that publishes whether the prompt is enabled. SSF needs a purpose-specific storage decision and must enforce it when handling the conversation's normally transmitted messages. The Studio editor already retains both Mode 3 button labels and their translations. The legal information dialog displays the Mode 3 heading and body for reference and offers only a close action.
+
+Frontend acceptance remains open until the guest can make that decision. Verify that the prompt follows the organization setting and that both actions use the published labels for the guest's office and locale, with the established source-language fallback. Verify that acceptance permits Mode 3 storage of normally transmitted conversation data and that a guest who declines can continue without that storage. Documentation consent and guest and staff recording releases continue to use the labels for their own decisions.
 
 ## Participant flow
 
