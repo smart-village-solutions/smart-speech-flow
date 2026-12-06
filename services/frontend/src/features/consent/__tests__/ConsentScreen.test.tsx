@@ -228,6 +228,27 @@ describe('ConsentScreen', () => {
       }
     );
 
+    it.each(['</p><p>', '<br>'])(
+      'does not repeat notices split by %s in Studio markup',
+      async (separator) => {
+        const translation = en.consent.translationWarning.replace('. ', `.${separator}`);
+        const recording = en.consent.howTo.replace('. ', `.${separator}`);
+        server.use(
+          guestContentHandler((language) =>
+            HttpResponse.json({
+              ...guestContentBody(language),
+              explanationHtml: `<p>${translation}</p><p>${recording}</p>`,
+            })
+          )
+        );
+        renderWithProviders(tree(), { route });
+        await settled();
+
+        expect(screen.getByText(/^Your contributions are translated automatically\./)).toBeVisible();
+        expect(screen.getByText(/^When you start the conversation, translation begins\./)).toBeVisible();
+      }
+    );
+
     it('keeps the bundled texts, right to left, for a language Studio does not provide', async () => {
       renderWithProviders(tree(undefined, 'ar'), { route: '/s/A1B2C3D4/info/ar' });
       await settled();

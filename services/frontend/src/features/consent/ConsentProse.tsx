@@ -10,6 +10,11 @@ function visibleText(html: string | undefined): string {
   for (const element of body.querySelectorAll([...DROPPED_RICH_TEXT_ELEMENTS].join(','))) {
     element.remove();
   }
+  // Preserve the boundaries rendered by RichText when flattening the markup.
+  for (const element of body.querySelectorAll('p, ul, ol, li, br')) {
+    element.before(' ');
+    element.after(' ');
+  }
   return normalize(body.textContent ?? '');
 }
 
