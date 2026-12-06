@@ -79,7 +79,7 @@ def test_probe_mode_shuts_its_export_thread_down_on_lifespan_exit(
 def test_a_malformed_otlp_env_var_disables_telemetry_instead_of_crashlooping(
     monkeypatch: pytest.MonkeyPatch, variable: str, value: str
 ) -> None:
-    """OTLPLogExporter parses these itself and raises ValueError on a bad value.
+    """The OTLP adapter rejects invalid timeout and compression settings.
 
     `10s` is the plausible typo: every other timeout in SSF's compose files is
     written with a unit. The mode parser is hardened against exactly this class
