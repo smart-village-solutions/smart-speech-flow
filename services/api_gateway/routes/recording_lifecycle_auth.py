@@ -56,7 +56,11 @@ def lifecycle_router(prefix: str = "") -> APIRouter:
     return APIRouter(
         prefix=prefix,
         route_class=LifecycleRoute,
-        responses={code: {"model": ErrorResponse} for code in (401, 403, 404, 409, 410, 422, 503)},
+        responses={
+            **{code: {"model": ErrorResponse} for code in (401, 403, 404, 409, 410, 503)},
+            # Keep the documented description independent of Python's HTTP reason phrase.
+            422: {"model": ErrorResponse, "description": "Unprocessable Entity"},
+        },
     )
 
 

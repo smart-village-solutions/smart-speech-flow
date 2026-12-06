@@ -1526,8 +1526,8 @@
             "items": {
               "discriminator": {
                 "mapping": {
-                  "False": "#/components/schemas/BundledGuestLanguage",
-                  "True": "#/components/schemas/ProvidedGuestLanguage"
+                  "false": "#/components/schemas/BundledGuestLanguage",
+                  "true": "#/components/schemas/ProvidedGuestLanguage"
                 },
                 "propertyName": "provided"
               },
@@ -7174,8 +7174,8 @@
                 "schema": {
                   "discriminator": {
                     "mapping": {
-                      "False": "#/components/schemas/UnprovidedGuestContent",
-                      "True": "#/components/schemas/ProvidedGuestContent"
+                      "false": "#/components/schemas/UnprovidedGuestContent",
+                      "true": "#/components/schemas/ProvidedGuestContent"
                     },
                     "propertyName": "provided"
                   },
