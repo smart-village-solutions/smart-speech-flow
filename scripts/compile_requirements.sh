@@ -17,13 +17,6 @@ cd "${ROOT_DIR}"
 
 pip-compile --resolver=backtracking --output-file requirements-dev.txt requirements-dev.in
 
-for service_dir in services/*; do
-    if [ -f "${service_dir}/requirements.in" ]; then
-        pip-compile \
-            --resolver=backtracking \
-            --output-file "${service_dir}/requirements.txt" \
-            "${service_dir}/requirements.in"
-    fi
-done
+PIP_COMPILE="${VENV_DIR}/bin/pip-compile" ./scripts/generate_container_locks.sh "$@"
 
 echo "Pinned requirements regenerated."
