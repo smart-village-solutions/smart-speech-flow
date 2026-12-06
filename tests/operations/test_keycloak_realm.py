@@ -121,16 +121,19 @@ def test_keycloak_image_provides_the_kasseldialog_login_branding():
         assert b"--login-accent-text: #ffffff;" in stylesheet
         assert b"max-width: 800px;" in stylesheet
         assert b"background-position: center top;" in stylesheet
-        assert b"--footer-content-width: calc(100% - 40px);" in stylesheet
+        assert b"--footer-content-width: calc(100vw - 40px);" in stylesheet
         assert b"--footer-logo-gap: 16px;" in stylesheet
         assert b"@media (min-width: 640px)" in stylesheet
-        assert b"--footer-content-width: min(calc(100% - 64px), 736px);" in stylesheet
+        assert b"--footer-content-width: min(calc(100vw - 64px), 736px);" in stylesheet
         assert b"--footer-logo-gap: 48px;" in stylesheet
         assert b"@media (min-width: 1024px)" in stylesheet
-        assert b"--footer-content-width: min(calc(100% - 96px), 704px);" in stylesheet
+        assert b"--footer-content-width: min(calc(100vw - 96px), 704px);" in stylesheet
         assert b"--footer-logo-gap: 112px;" in stylesheet
         assert b"calc(50% - var(--footer-logo-offset))" in stylesheet
-        assert b"calc(50% + var(--footer-logo-offset))" in stylesheet
+        assert (
+            b"url('../img/footer-city.png') var(--footer-city-x) var(--footer-city-y) /"
+            in stylesheet
+        )
         assert (
             b"calc((var(--footer-content-width) - var(--footer-logo-gap)) / 2)"
             in stylesheet
