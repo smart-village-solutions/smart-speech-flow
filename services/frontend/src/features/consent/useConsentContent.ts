@@ -4,6 +4,7 @@ import { useServices } from '@/app/providers/services';
 import { useGuestContent } from '@/features/content/useGuestContent';
 
 interface EntryContent {
+  explanationHtml: string | undefined;
   legalInformation: LegalInformation | null | undefined;
 }
 
@@ -13,14 +14,14 @@ interface Shown extends EntryContent {
 
 function entryContent(content: GuestContent | undefined): EntryContent {
   return {
+    explanationHtml: content?.provided ? content.explanationHtml : undefined,
     legalInformation: content?.legalInformation,
   };
 }
 
 /**
- * Keep reference wording stable for the session and route language once content
+ * Keep entry wording stable for the session and route language once content
  * settles or times out. Late content and reconnects cannot replace that snapshot.
- * The ordinary introduction itself comes exclusively from the UI catalogues.
  */
 export function useConsentContent(
   sessionId: string | undefined,

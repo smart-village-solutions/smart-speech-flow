@@ -10,7 +10,9 @@ Legal information is served through the existing tenant/session-scoped content r
 
 ## Ordinary conversation introduction
 
-Before Get Started, the entry always shows two translated UI paragraphs explaining automatic translation, possible errors, and the separation between starting a conversation and recording. Studio explanations are omitted from this entry, including already-updated copies and legacy storage promises. Other Studio content and the existing content API remain unchanged. Reference legal information retains its route-keyed snapshot, even when requests time out or reconnect later.
+Before **Get started**, the entry displays the published **Guest explanation** from the office's Studio guest-language settings. Select the guest language in Studio to edit and preview its explanation before publishing. SSF falls back to the localized introduction when the published explanation is empty or the request fails or times out. Check published explanations for obsolete storage promises before rolling out the change.
+
+The entry retains the notice about possible translation errors and the separate documentation recording decision. Existing identical wording appears once. The entry and legal reference keep their wording for the session and selected language after the initial response or fallback.
 
 The introduction promises only consent required by the applicable recording policy; statutory-basis policies do not acquire a new documentation-consent choice. Per-section recording release remains a separate step. Full counsel declarations stay in the close-only information dialog and the existing recording workflows.
 
