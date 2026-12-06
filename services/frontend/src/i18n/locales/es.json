@@ -22,6 +22,7 @@
   },
   "consent": {
     "intro": "$t(app.name) facilita las conversaciones entre personas que hablan distintos idiomas. Puede hablar o escribir texto. Sus intervenciones se traducen automáticamente. Pueden producirse errores. Pida una aclaración si algo no está claro.",
+    "translationWarning": "Sus intervenciones se traducen automáticamente. Pueden producirse errores. Pida una aclaración si algo no está claro.",
     "howTo": "Cuando inicia la conversación, comienza la traducción. Esto no significa que dé su consentimiento para una grabación con fines de documentación. Si se prevé una grabación, se le informará por separado con antelación. El consentimiento que pueda exigir la política de grabación aplicable y su autorización para cada segmento de la grabación se solicitarán por separado.",
     "getStarted": "Empezar",
     "loading": "Cargando la información"
@@ -46,7 +47,6 @@
     "begin": "Inicie la conversación",
     "interpreter": "Intérprete automático",
     "welcome": "Hola, soy su intérprete automático. Pulse «Iniciar grabación» y díganos cómo podemos ayudarle.",
-    "audioNotice": "A continuación oirá un breve saludo.",
     "listen": "Escuchar el saludo",
     "stopWelcome": "Detener el saludo",
     "welcomePlaying": "Reproduciendo el saludo…",

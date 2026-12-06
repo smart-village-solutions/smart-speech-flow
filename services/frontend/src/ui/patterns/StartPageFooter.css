@@ -1,0 +1,6 @@
+.start-page-footer img[src='/assets/Stadt.png'] {
+  /* Match the visible Kassel marks to the flag's vertical bounds in the adjacent PNG. */
+  scale: 1.49;
+  transform-origin: 62% 31%;
+  clip-path: inset(10% 12% 22% 20%);
+}
