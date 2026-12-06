@@ -17,7 +17,7 @@ numpy
 audioop-lts; python_version >= "3.13"
 aiohttp
 # aiohttp dependency patched in GHSA-54p9-h82j-f925.
-multidict>=6.9.1
+multidict>=7.2.1
 nh3
 redis
 asyncpg
