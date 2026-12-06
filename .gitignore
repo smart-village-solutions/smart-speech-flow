@@ -1,6 +1,7 @@
 # Ignore generated test reports and archives
 docs/reports/
 docs/archive/
+/output/
 
 # Backups (should never be in version control)
 backups/
