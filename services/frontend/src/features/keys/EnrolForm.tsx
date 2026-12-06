@@ -1,20 +1,21 @@
 import { useTranslation } from 'react-i18next';
 import type { KeyOwner } from '@/core/crypto/archive-crypto.port';
 import { NewKeyForm } from './NewKeyForm';
-import { StepUpPrompt } from './StepUpPrompt';
 import { type EnrolmentError, useEnrolment } from './useEnrolment';
 
-const ERROR_KEYS: Record<Exclude<EnrolmentError, 'stepUp'>, string> = {
+const ERROR_KEYS: Record<EnrolmentError, string> = {
   mismatch: 'admin.keys.passphraseMismatch',
   weak: 'admin.keys.passphraseWeak',
+  email: 'admin.keys.emailNotVerified',
   failed: 'admin.keys.enrolFailed',
 };
 
-export function EnrolForm({ owner }: Readonly<{ owner: KeyOwner }>) {
+export function EnrolForm({
+  owner,
+  onPassphraseEntered,
+}: Readonly<{ owner: KeyOwner; onPassphraseEntered?: (passphrase: string) => void }>) {
   const { t } = useTranslation();
   const { submit, error, pending } = useEnrolment(owner);
-
-  if (error === 'stepUp') return <StepUpPrompt />;
 
   return (
     <NewKeyForm
@@ -23,7 +24,8 @@ export function EnrolForm({ owner }: Readonly<{ owner: KeyOwner }>) {
       action={t('admin.keys.enrolAction')}
       pending={pending}
       error={error === null ? null : t(ERROR_KEYS[error])}
-      onSubmit={(passphrase, confirmation) => void submit(passphrase, confirmation)}
+      onSubmit={submit}
+      onPassphraseEntered={onPassphraseEntered}
     />
   );
 }

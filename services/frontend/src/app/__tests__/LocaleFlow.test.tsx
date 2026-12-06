@@ -61,13 +61,24 @@ describe('the language the customer sees', () => {
     expect(document.documentElement.lang).toBe('tr');
   });
 
+  it('describes the spoken welcome before the Kassel guest starts', async () => {
+    renderWithProviders(<AppRoutes />, {
+      brand: 'kassel',
+      route: `/s/${SESSION_ID}/info/en`,
+      services: { session: sessionService(sessionIn('en', 'pending')) },
+    });
+
+    const start = await screen.findByRole('button', { name: 'Get started' });
+    expect(start).not.toHaveAccessibleDescription();
+  });
+
   it('follows the session language on the conversation screen, which carries no code in its url', async () => {
     renderWithProviders(<AppRoutes />, {
       route: `/s/${SESSION_ID}/live`,
       services: { session: sessionService(sessionIn('uk')) },
     });
 
-    expect(await screen.findByLabelText('Записати')).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Почати запис' })).toBeInTheDocument();
     expect(document.documentElement.lang).toBe('uk');
   });
 
@@ -101,7 +112,7 @@ describe('right-to-left languages', () => {
       services: { session: sessionService(sessionIn('fa')) },
     });
 
-    expect(await screen.findByLabelText('ضبط')).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'شروع ضبط' })).toBeInTheDocument();
     expect(document.documentElement.dir).toBe('rtl');
   });
 

@@ -19,10 +19,17 @@ APPROVAL_SIG: Final[str] = "ssf-rec/approval-sig/v1"
 RESHARE_DEALING_SIG: Final[str] = "ssf-rec/reshare-dealing-sig/v1"
 CHAIN_SIG: Final[str] = "ssf-rec/chain-sig/v1"
 VERIFICATION_SIG: Final[str] = "ssf-rec/verification-sig/v1"
+VERIFICATION_NOTE: Final[str] = "ssf-rec/verification-note/v1"
 TRANSCRIPT: Final[str] = "ssf-rec/transcript/v1"
 DLEQ: Final[str] = "ssf-rec/dleq/v1"
 POK: Final[str] = "ssf-rec/pok/v1"
 SHARE_POK: Final[str] = "ssf-rec/share-pok/v1"
 FINGERPRINT: Final[str] = "ssf-rec/fpr/v1"
 
-SEALED_TYPES: Final[frozenset[str]] = frozenset({CK_WRAP, SHARE, SUBSHARE, PARTIAL})
+ORG_POSSESSION = "SSF-ORG-POSSESSION-V1"
+CK_WRAP_V2 = "SSF-CK-WRAP-V2"
+WRAP_SIG_V2 = "SSF-CK-WRAP-SIG-V2"
+
+SEALED_TYPES: Final[frozenset[str]] = frozenset(
+    {ORG_POSSESSION, CK_WRAP_V2, CK_WRAP, SHARE, SUBSHARE, PARTIAL}
+)

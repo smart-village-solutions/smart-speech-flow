@@ -7,6 +7,7 @@ them; the opening rule and its audit live in the service and the database.
 from __future__ import annotations
 
 import uuid
+from collections.abc import Mapping
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
@@ -15,21 +16,21 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 from ..dependencies import optional_container
 from ..recording.archive_access import ArchiveAccess, ArchiveAccessError
 from ..recording.archive_access_repository import OpenedConversation
-from ..recording.ceremony_repository import PostgresCeremonyRepository
 from ..recording.crypto.encoding import b64url, from_b64url
 from ..recording.permissions import (
     RECORDING_PERMISSIONS,
+    REVIEW,
     SUPERVISE,
     coded,
     permissions_of,
     require_permission,
 )
-from ..recording.repository import RecordingStorageUnavailable
 from ..recording.storage.archive import OBJECT_TYPES
+from ..recording.verification_model import VerificationResult, summary
 from ..studio_runtime_flow import correlation_id_from_request
 from ..tenant_context import StudioTenantContext, require_studio_tenant_context
 from ..value_free_validation import ValueFreeValidationRoute
-from .recording_generations import trust_body
+from .recording_verifications import record_body
 
 router = APIRouter(
     prefix="/api/admin/recording/archive",
@@ -61,17 +62,7 @@ def get_archive_access(request: Request) -> ArchiveAccess:
     return service
 
 
-def get_trust_source(request: Request) -> PostgresCeremonyRepository:
-    repository: PostgresCeremonyRepository | None = getattr(
-        optional_container(request), "recording_repository", None
-    )
-    if repository is None:
-        raise coded(503, "RECORDING_UNAVAILABLE", "Recording is not available")
-    return repository
-
-
 Access = Annotated[ArchiveAccess, Depends(get_archive_access)]
-TrustSource = Annotated[PostgresCeremonyRepository, Depends(get_trust_source)]
 
 
 class AmendmentBody(BaseModel):
@@ -85,7 +76,7 @@ class AmendmentBody(BaseModel):
 class IntegrityBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    stage: Literal["trust", "wrap", "chain", "stamp", "object"]
+    stage: Literal["trust", "wrap", "chain", "stamp", "object", "verification"]
 
 
 def _answer(error: ArchiveAccessError) -> HTTPException:
@@ -102,12 +93,50 @@ def _supervisor(claims: dict[str, Any]) -> bool:
     return SUPERVISE in permissions_of(claims)
 
 
+def _reviewer(claims: dict[str, Any]) -> bool:
+    """Reaches objects and reports of an open assignment of the caller (§10.7), never an open."""
+    return REVIEW in permissions_of(claims)
+
+
 def _time(value: Any) -> str | None:
     return None if value is None else value.isoformat()
 
 
-def opened_body(opened: OpenedConversation) -> dict[str, Any]:
+def _result_body(result: VerificationResult, names: Mapping[str, str]) -> dict[str, Any]:
+    row = result.row
+    body = record_body(row) | {"reviewer_name": names.get(row.reviewer_sub), "outcome": row.outcome}
+    if row.outcome is None:
+        return body
+    key = result.reviewer_key
+    return body | {
+        "overall_note": None if row.overall_note is None else b64url(row.overall_note),
+        "notes": [
+            {"entry_id": n.entry_id, "key_id": n.key_id, "ciphertext": b64url(n.ciphertext)}
+            for n in result.notes
+        ],
+        "signature": None if row.signature is None else b64url(row.signature),
+        "reviewer_key": (
+            None
+            if key is None
+            else {
+                "key_version": key.key_version,
+                "enc_pub": b64url(key.enc_pub),
+                "sig_pub": b64url(key.sig_pub),
+            }
+        ),
+        "tsa_token": None if row.tsa_token is None else b64url(row.tsa_token),
+    }
+
+
+def opened_body(
+    opened: OpenedConversation, names: Mapping[str, str] | None = None
+) -> dict[str, Any]:
+    known = names or {}
     return {
+        "requiredKeyVersions": sorted(
+            {k.wrap.recipient_version for k in opened.keys if k.wrap and k.wrap.recipient_version}
+        ),
+        "verifications": [_result_body(result, known) for result in opened.verifications],
         "conversation": {
             "conversation_id": opened.conversation_id,
             "employee_sub": opened.employee_sub,
@@ -117,7 +146,7 @@ def opened_body(opened: OpenedConversation) -> dict[str, Any]:
             "retention_until": opened.retention_until.isoformat(),
             "legal_hold": opened.legal_hold,
             "incomplete": opened.incomplete,
-            "verification": "not_verified",
+            "verification": summary([result.row.status for result in opened.verifications]),
         },
         "windows": [
             {
@@ -164,6 +193,12 @@ def opened_body(opened: OpenedConversation) -> dict[str, Any]:
                     if key.wrap is None
                     else {
                         "blob": key.wrap.blob,
+                        "recipient_version": key.wrap.recipient_version,
+                        "recipient_fingerprint": (
+                            b64url(key.wrap.recipient_fingerprint)
+                            if key.wrap.recipient_fingerprint
+                            else None
+                        ),
                         "creator_ref": key.wrap.creator_ref,
                         "creator_signature": b64url(key.wrap.creator_signature),
                     }
@@ -207,31 +242,35 @@ async def list_own(
     }
 
 
-@router.get("/trust")
-async def trust(
-    context: TenantContext, claims: RecordingUser, source: TrustSource
-) -> dict[str, Any]:
-    try:
-        key = await source.active_recovery_key(context.tenant_id)
-        chain = [] if key is None else await source.chain(context.tenant_id, key.key_id)
-    except RecordingStorageUnavailable:
-        raise coded(503, "RECORDING_UNAVAILABLE", "Recording storage unavailable") from None
-    if key is None or not chain:
-        raise coded(404, "RECOVERY_KEY_MISSING", "No active recovery key")
-    return trust_body(key, chain)
-
-
-@router.get("/{conversation_id}")
+@router.get("/{conversation_id:uuid}")
 async def open_one(
-    conversation_id: uuid.UUID, context: TenantContext, claims: RecordingUser, access: Access
+    conversation_id: uuid.UUID,
+    request: Request,
+    context: TenantContext,
+    claims: RecordingUser,
+    access: Access,
+    preferred_key_versions: Annotated[
+        list[Annotated[int, Field(gt=0, le=2147483647)]] | None,
+        Query(alias="preferred_key_version", max_length=100),
+    ] = None,
 ) -> dict[str, Any]:
     try:
         opened = await access.open(
-            context.tenant_id, claims["sub"], str(conversation_id), supervisor=_supervisor(claims)
+            context.tenant_id,
+            claims["sub"],
+            str(conversation_id),
+            supervisor=_supervisor(claims),
+            preferred_key_versions=tuple(preferred_key_versions or ()),
         )
     except ArchiveAccessError as error:
         raise _answer(error) from None
-    return opened_body(opened)
+    reviewers = {result.row.reviewer_sub for result in opened.verifications}
+    names = await access.names_of(
+        context.tenant_id, reviewers, correlation_id_from_request(request)
+    )
+    return opened_body(opened, names) | {
+        "availableKeyVersions": list(opened.available_key_versions)
+    }
 
 
 @router.get("/{conversation_id}/objects/{entry_id}/{object_type}")
@@ -253,6 +292,7 @@ async def one_object(
             str(entry_id),
             object_type,
             supervisor=_supervisor(claims),
+            reviewer=_reviewer(claims),
         )
     except ArchiveAccessError as error:
         raise _answer(error) from None
@@ -308,6 +348,7 @@ async def integrity_failure(
             str(conversation_id),
             body.stage,
             supervisor=_supervisor(claims),
+            reviewer=_reviewer(claims),
         )
     except ArchiveAccessError as error:
         raise _answer(error) from None

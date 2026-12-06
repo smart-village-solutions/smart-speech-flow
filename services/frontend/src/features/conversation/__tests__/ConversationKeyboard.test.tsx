@@ -38,7 +38,7 @@ describe('the conversation with the on-screen keyboard', () => {
       </Routes>,
       { route: '/s/A1B2C3D4/live' }
     );
-    await screen.findByRole('button', { name: 'Record' });
+    await screen.findByRole('button', { name: 'Start recording' });
     const shell = () => document.querySelector('[data-screen-shell]');
 
     expect(shell()).not.toHaveAttribute('data-keyboard');

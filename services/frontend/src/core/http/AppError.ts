@@ -146,6 +146,26 @@ export function isSessionGone(error: unknown): boolean {
   );
 }
 
+/** A screen's own name for the gateway's error code, or `fallback` for anything else. */
+export function fromServerCode<T extends string>(
+  error: unknown,
+  codes: Readonly<Record<string, T>>,
+  fallback: NoInfer<T>
+): T {
+  const code = error instanceof AppError ? error.serverCode : undefined;
+  return (code !== undefined && codes[code]) || fallback;
+}
+
+/** The gateway's error code when the screen has a message for it, otherwise `fallback`. */
+export function knownServerCode(
+  error: unknown,
+  known: ReadonlySet<string>,
+  fallback: string
+): string {
+  const code = error instanceof AppError ? error.serverCode : undefined;
+  return code !== undefined && known.has(code) ? code : fallback;
+}
+
 export function toAppError(error: unknown): AppError {
   if (error instanceof AppError) {
     return error;

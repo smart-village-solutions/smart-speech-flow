@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
+import itertools
 import json
 import os
-from collections.abc import Collection, Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass, field, replace
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from services.api_gateway.recording.audit import AuditEvent
 from services.api_gateway.recording.ceremony_model import (
@@ -16,8 +17,8 @@ from services.api_gateway.recording.ceremony_model import (
     RecoveryKeyRecord,
     RecoveryShareRecord,
     computed_transcript_hash,
-    mode_of,
     conflict,
+    mode_of,
 )
 from services.api_gateway.recording.crypto.encoding import b64url
 from services.api_gateway.recording.repository import KeyAlreadyEnrolledError, UserKeyRecord
@@ -28,6 +29,16 @@ from services.api_gateway.recording.resharing_model import (
 from tests import recording_crypto_reference as ref
 
 
+def ticking_clock(start: datetime) -> Callable[[], datetime]:
+    """A clock one second past `start` on its first reading and one second later on each next.
+
+    Rows seeded at `start` stay strictly earlier than anything a service stamps, and no two
+    readings share an instant.
+    """
+    ticks = itertools.count(1)
+    return lambda: start + timedelta(seconds=next(ticks))
+
+
 @dataclass
 class FakeRecordingRepository:
     keys: dict[tuple[str, str], UserKeyRecord] = field(default_factory=dict)
@@ -35,6 +46,16 @@ class FakeRecordingRepository:
 
     async def active_user_key(self, tenant_id: str, user_sub: str) -> UserKeyRecord | None:
         return self.keys.get((tenant_id, user_sub))
+
+    async def user_key_versions(self, tenant_id: str, user_sub: str) -> list[UserKeyRecord]:
+        record = self.keys.get((tenant_id, user_sub))
+        return [] if record is None else [record]
+
+    async def usable_user_key(
+        self, tenant_id: str, user_sub: str, version: int
+    ) -> UserKeyRecord | None:
+        record = self.keys.get((tenant_id, user_sub))
+        return record if record is not None and record.key_version == version else None
 
     async def enrol_user_key(self, record: UserKeyRecord) -> int:
         if (record.tenant_id, record.user_sub) in self.keys:

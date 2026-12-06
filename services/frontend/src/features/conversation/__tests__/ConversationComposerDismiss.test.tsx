@@ -27,7 +27,7 @@ function setup(sendText = vi.fn()) {
 const composer = () => screen.queryByPlaceholderText('Type your message…');
 
 async function openKeyboard() {
-  await userEvent.click(await screen.findByRole('button', { name: 'Open keyboard' }));
+  await userEvent.click(await screen.findByRole('button', { name: 'Write' }));
 }
 
 describe('ConversationScreen composer dismissal', () => {
@@ -35,12 +35,12 @@ describe('ConversationScreen composer dismissal', () => {
     setup();
     await openKeyboard();
     expect(composer()).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Record' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Start recording' })).toBeDisabled();
 
     await userEvent.click(document.body);
 
     expect(composer()).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Record' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Start recording' })).toBeEnabled();
   });
 
   it('keeps the draft, so reopening the keyboard restores it', async () => {

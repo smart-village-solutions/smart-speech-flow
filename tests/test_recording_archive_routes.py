@@ -26,8 +26,6 @@ from services.api_gateway.recording.ceremony_model import (
 from services.api_gateway.recording.crypto.encoding import b64url
 from services.api_gateway.routes.recording_archive import (
     get_archive_access,
-    get_trust_source,
-    trust_body,
 )
 from services.api_gateway.tenant_context import require_studio_tenant_context
 from tests.recording_archive_fakes import recovery_record
@@ -44,6 +42,7 @@ class FakeService:
         self.calls: list[tuple] = []
         self.fail: str | None = None
         self.created = True
+        self.records: tuple = ()
 
     def _maybe_fail(self):
         if self.fail:
@@ -62,18 +61,47 @@ class FakeService:
     async def employee_names(self, tenant_id, sub, rows, correlation_id):
         return {"bob": "Bob Employee"}
 
-    async def open(self, tenant_id, sub, conversation_id, *, supervisor=False):
+    async def names_of(self, tenant_id, subs, correlation_id):
+        self.calls.append(("names", tuple(sorted(subs))))
+        return {"rita": "Rita Reviewer"}
+
+    async def open(
+        self, tenant_id, sub, conversation_id, *, supervisor=False, preferred_key_versions=()
+    ):
+        self.preferred_key_versions = preferred_key_versions
         self._maybe_fail()
         self.calls.append(("open", sub, conversation_id))
         self.supervisor = supervisor
         return OpenedConversation(
-            conversation_id, sub, "consent", NOW, NOW, NOW, False, False, (), (), {}, (), ()
+            conversation_id,
+            sub,
+            "consent",
+            NOW,
+            NOW,
+            NOW,
+            False,
+            False,
+            (),
+            (),
+            {},
+            (),
+            (),
+            self.records,
         )
 
     async def object(
-        self, tenant_id, sub, conversation_id, entry_id, object_type, *, supervisor=False
+        self,
+        tenant_id,
+        sub,
+        conversation_id,
+        entry_id,
+        object_type,
+        *,
+        supervisor=False,
+        reviewer=False,
     ):
         self._maybe_fail()
+        self.calls.append(("object", reviewer))
         return b"\x01cipher"
 
     async def amend(self, tenant_id, sub, conversation_id, entry_id, key_id, ciphertext):
@@ -81,9 +109,11 @@ class FakeService:
         self.calls.append(("amend", entry_id, key_id, ciphertext))
         return SimpleNamespace(entry_id=entry_id, seq=4), self.created
 
-    async def report(self, tenant_id, sub, conversation_id, stage, *, supervisor=False):
+    async def report(
+        self, tenant_id, sub, conversation_id, stage, *, supervisor=False, reviewer=False
+    ):
         self._maybe_fail()
-        self.calls.append(("report", stage))
+        self.calls.append(("report", stage) if not reviewer else ("report", stage, "reviewer"))
 
 
 def _claims(permissions=("ssf.recording.request",)) -> dict:
@@ -103,7 +133,7 @@ def client_for():
         return TestClient(app)
 
     yield build
-    for dependency in (get_archive_access, get_trust_source, require_ssf_user):
+    for dependency in (get_archive_access, require_ssf_user):
         app.dependency_overrides.pop(dependency, None)
 
 
@@ -124,7 +154,6 @@ def test_every_route_needs_a_recording_permission(client_for):
     entry = str(uuid.uuid4())
     for method, path, body in [
         ("GET", BASE, None),
-        ("GET", f"{BASE}/trust", None),
         ("GET", f"{BASE}/{CONVERSATION}", None),
         ("GET", f"{BASE}/{CONVERSATION}/objects/{entry}/record.json", None),
         ("POST", f"{BASE}/{CONVERSATION}/amendments", _amendment_body()),
@@ -139,7 +168,7 @@ def test_the_list_and_an_open_serve_the_callers_view(client_for):
     service = FakeService()
     client = client_for(_claims(), service)
     listed = client.get(BASE, params={"limit": 10}).json()["conversations"]
-    assert listed[0]["verification"] == "not_verified"
+    assert listed[0]["verification"] == {"status": "not_verified", "approved": 0, "not_approved": 0}
     assert listed[0]["amendments"] == 1
     assert service.calls[0] == ("list", "alice", 10, None, None)
     assert client.get(BASE, params={"limit": 51}).status_code == 422
@@ -223,7 +252,18 @@ def test_an_integrity_report_names_one_of_the_stages(client_for):
     url = f"{BASE}/{CONVERSATION}/integrity-failures"
     assert client.post(url, json={"stage": "chain"}).status_code == 204
     assert client.post(url, json={"stage": "secret"}).status_code == 422
-    assert service.calls == [("report", "chain")]
+    assert client.post(url, json={"stage": "verification"}).status_code == 204
+    assert service.calls == [("report", "chain"), ("report", "verification")]
+
+
+def test_a_reviewer_reaches_objects_and_reports_through_the_reviewer_branch(client_for):
+    """Never through an open: `/archive/{id}` keeps its own rule (§10.7)."""
+    service = FakeService()
+    client = client_for(_claims(("ssf.recording.review",)), service)
+    entry = uuid.uuid4()
+    client.get(f"{BASE}/{CONVERSATION}/objects/{entry}/record.json")
+    client.post(f"{BASE}/{CONVERSATION}/integrity-failures", json={"stage": "wrap"})
+    assert service.calls == [("object", True), ("report", "wrap", "reviewer")]
 
 
 def _snapshot(encrypted_share: str) -> CeremonySnapshot:
@@ -248,6 +288,8 @@ def _snapshot(encrypted_share: str) -> CeremonySnapshot:
 
 
 def test_the_trust_body_names_only_public_fields():
+    from services.api_gateway.routes.recording_generations import trust_body
+
     snapshot = _snapshot("SECRET-SHARE")
     body = trust_body(recovery_record(TENANT), [snapshot])
     text = str(body)
@@ -262,15 +304,8 @@ def test_the_trust_body_names_only_public_fields():
     assert body["recovery_key"]["holders_ceremony_id"] == body["recovery_key"]["key_id"]
 
 
-def test_trust_without_an_active_key_is_a_404(client_for):
-    class NoKey:
-        async def active_recovery_key(self, tenant_id):
-            return None
-
-    client = client_for(_claims(), FakeService())
-    app.dependency_overrides[get_trust_source] = lambda: NoKey()
-    response = client.get(f"{BASE}/trust")
-    assert (response.status_code, _code(response)) == (404, "RECOVERY_KEY_MISSING")
+def test_retired_archive_trust_endpoint_is_not_public(client_for):
+    assert client_for(_claims(), FakeService()).get(f"{BASE}/trust").status_code == 404
 
 
 @pytest.mark.parametrize(
@@ -292,3 +327,89 @@ def test_the_list_tags_recovered_rows_with_the_employees_name(client_for):
         ("alice", False, None),
         ("bob", True, "Bob Employee"),
     ]
+
+
+def test_an_open_serves_records_side_by_side_with_content_only_when_decided(client_for):
+    from services.api_gateway.recording.verification_model import (
+        KeyRow,
+        NotePost,
+        VerificationResult,
+        VerificationRow,
+    )
+
+    def row(sub, status, **changes):
+        return VerificationRow(
+            verification_id=str(uuid.uuid4()),
+            conversation_id=CONVERSATION,
+            status=status,
+            requested_by="alice",
+            requester_key_version=1,
+            requested_at=NOW,
+            directory_read_at=NOW,
+            reviewer_sub=sub,
+            reviewer_key_version=1,
+            reviewer_fingerprint=b"\x01" * 32,
+            **changes,
+        )
+
+    service = FakeService()
+    decided = row(
+        "rita",
+        "approved",
+        outcome="approved",
+        signature=b"\x02" * 64,
+        overall_note=b"\x01o",
+        reviewed_head=b"\x03" * 32,
+        decided_at=NOW,
+    )
+    note = NotePost(str(uuid.uuid4()), str(uuid.uuid4()), b"\x01n")
+    key = KeyRow("rita", 1, b"\x01" * 32, b"\x04" + bytes(64), b"\x04" + bytes(64))
+    service.records = (
+        VerificationResult(decided, (note,), key),
+        VerificationResult(row("ralf", "awaiting")),
+    )
+    client = client_for(_claims(), service)
+
+    body = client.get(f"{BASE}/{CONVERSATION}").json()
+
+    rita, ralf = body["verifications"]
+    assert (rita["reviewer_name"], rita["outcome"], len(rita["notes"])) == (
+        "Rita Reviewer",
+        "approved",
+        1,
+    )
+    assert rita["reviewer_key"]["key_version"] == 1 and rita["signature"]
+    assert "notes" not in ralf and ralf["outcome"] is None and ralf["reviewer_name"] is None
+    assert body["conversation"]["verification"] == {
+        "status": "in_review",
+        "approved": 1,
+        "not_approved": 0,
+    }
+    assert ("names", ("ralf", "rita")) in service.calls
+
+
+def test_archive_open_passes_only_a_positive_preferred_version(client_for):
+    service = FakeService()
+    client = client_for(_claims(), service)
+    response = client.get(f"{BASE}/{CONVERSATION}", params={"preferred_key_version": 1})
+    assert response.status_code == 200
+    assert service.preferred_key_versions == (1,) and response.json()["availableKeyVersions"] == []
+    assert (
+        client.get(f"{BASE}/{CONVERSATION}", params={"preferred_key_version": 0}).status_code == 422
+    )
+
+
+def test_archive_open_preserves_preference_order_and_bounds_the_list(client_for):
+    service = FakeService()
+    client = client_for(_claims(), service)
+    response = client.get(
+        f"{BASE}/{CONVERSATION}",
+        params=[("preferred_key_version", 2), ("preferred_key_version", 1)],
+    )
+    assert response.status_code == 200 and service.preferred_key_versions == (2, 1)
+    assert (
+        client.get(
+            f"{BASE}/{CONVERSATION}", params=[("preferred_key_version", 1)] * 101
+        ).status_code
+        == 422
+    )

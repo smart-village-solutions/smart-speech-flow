@@ -1,3 +1,4 @@
+import {holdTestKeys} from '@/test/personalKeys';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -33,7 +34,7 @@ function row(overrides: Partial<OwnConversation> = {}): OwnConversation {
     incomplete: false,
     messages: 3,
     amendments: 0,
-    verification: 'not_verified',
+    verification: { status: 'not_verified', approved: 0, notApproved: 0 },
     ...overrides,
   };
 }
@@ -47,7 +48,7 @@ interface RenderOptions {
 
 function render(options: RenderOptions) {
   const keyVault = createKeyVault();
-  if (options.unlocked !== null) keyVault.hold(options.unlocked);
+  if (options.unlocked !== null) holdTestKeys(keyVault,options.unlocked);
   const pages = [...(options.pages ?? [[row()]])];
   const archive = {
     list: vi.fn(() => Promise.resolve(pages.shift() ?? [])),
@@ -102,10 +103,10 @@ describe('ArchiveScreen', () => {
     });
     expect(await screen.findByText(de.admin.archive.incomplete)).toBeInTheDocument();
     expect(screen.getByText(de.admin.archive.hold)).toBeInTheDocument();
-    expect(screen.getByText(de.admin.archive.verification.not_verified)).toBeInTheDocument();
+    expect(screen.getByText(de.admin.archive.verification.status.not_verified)).toBeInTheDocument();
     expect(screen.queryByText('Amira Haddad')).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /29\.10\.2026/ }));
-    expect(archive.open).toHaveBeenCalledWith(row().conversationId);
+    expect(archive.open).toHaveBeenCalledWith(row().conversationId, undefined);
     expect(await screen.findByText(de.admin.archive.checking)).toBeInTheDocument();
   });
 
@@ -141,7 +142,7 @@ describe('ArchiveScreen', () => {
     served.conversation.employeeSub = 'bob';
     vi.mocked(archive.open).mockResolvedValue(served);
     await userEvent.click(await screen.findByText('Wiederhergestellt: Bob Employee'));
-    await waitFor(() => expect(archive.open).toHaveBeenCalledWith(recovered.conversationId));
+    await waitFor(() => expect(archive.open).toHaveBeenCalledWith(recovered.conversationId, undefined));
     // Checks start only for the employee the list named; bob's would be refused as alice's.
     await waitFor(() => expect(verifyConversation).toHaveBeenCalled());
   });

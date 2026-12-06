@@ -13,6 +13,7 @@ import {
 } from '@/app/auth/keycloak';
 
 vi.mock('@/app/auth/keycloak', () => ({
+  getAdminIdentity: () => ({ tenantId: 'tenant-kassel', userSub: 'alice' }),
   requireKeycloakLogin: vi.fn(),
   logoutFromKeycloak: vi.fn(),
   getStudioAdministrationUrl: vi.fn(),
@@ -71,7 +72,7 @@ const ROUTES: {
   {
     name: 'guest conversation',
     route: '/s/A1B2C3D4/live',
-    arrive: () => screen.findByRole('button', { name: 'Record' }),
+    arrive: () => screen.findByRole('button', { name: 'Start recording' }),
   },
   {
     name: 'admin dashboard',

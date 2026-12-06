@@ -25,19 +25,18 @@ describe('translation catalogues', () => {
   it('uses the deployment name in customer and admin copy', () => {
     for (const locale of SUPPORTED_UI_LOCALES) {
       const instance = createI18n(locale);
-      expect(instance.t('app.name')).toBe('KasselDIALOG');
-      expect(instance.t('consent.intro')).toContain('KasselDIALOG');
-      expect(instance.t('feedback.nps.question')).toContain('KasselDIALOG');
-      expect(instance.t('feedback.thanksBody')).toContain('KasselDIALOG');
+      expect(instance.t('app.name')).toBe('Smart Speech Flow');
+      expect(instance.t('consent.intro')).toContain('Smart Speech Flow');
+      expect(instance.t('feedback.nps.question')).toContain('Smart Speech Flow');
+      expect(instance.t('feedback.thanksBody')).toContain('Smart Speech Flow');
       if (locale === 'de' || locale === 'en') {
-        expect(instance.t('admin.dashboard.intro')).toContain('KasselDIALOG');
+        expect(instance.t('admin.dashboard.intro')).toContain('Smart Speech Flow');
       }
     }
   });
 
   it('updates branded copy when a deployment changes its catalogue name', () => {
-    const instance = createI18n('de');
-    instance.addResource('de', 'translation', 'app.name', 'FuldaDIALOG');
+    const instance = createI18n('de', 'FuldaDIALOG');
 
     expect(instance.t('consent.intro')).toContain('FuldaDIALOG');
     expect(instance.t('feedback.nps.question')).toContain('FuldaDIALOG');

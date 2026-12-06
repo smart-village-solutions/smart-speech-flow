@@ -49,7 +49,9 @@ curl http://localhost:8000/health
 
 ### Production deployment
 
-Production deployments use a separate, pinned Compose definition. From the
+Production deployments use a separate Compose definition with pinned release
+images. Configure the [production installation endpoints](docs/operations/runbooks/production-installation-configuration.md)
+and prepare the matching frontend image before running these commands from the
 repository root on the production host:
 
 ```bash

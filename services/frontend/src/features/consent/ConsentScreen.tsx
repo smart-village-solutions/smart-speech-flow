@@ -15,7 +15,7 @@ import { useConsentScreen } from './useConsentScreen';
 export function ConsentScreen() {
   const { t } = useTranslation();
   const { openFeedback } = useFeedback();
-  const { sessionId, language, ready, legalInformation, start, goBack, goHome } =
+  const { sessionId, language, ready, explanationHtml, legalInformation, start, goBack, goHome } =
     useConsentScreen();
 
   return (
@@ -36,10 +36,10 @@ export function ConsentScreen() {
 
           {ready ? (
             <>
-              <ConsentProse />
+              <ConsentProse explanationHtml={explanationHtml} />
 
               <Button
-                className="mt-10 bg-accent text-accent-on"
+                className="ssf-relief-action mt-10 bg-accent text-accent-on"
                 disabled={start.isPending}
                 onClick={() => start.mutate()}
               >

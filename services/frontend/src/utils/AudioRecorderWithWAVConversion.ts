@@ -94,6 +94,7 @@ export class AudioRecorderWithWAVConversion {
   private stream: MediaStream | null = null;
   private recordedChunks: Blob[] = [];
   private isRecording = false;
+  private discarded = false;
   private autoStopTimeout: number | null = null;
 
   constructor(options: AudioRecorderConfig = {}) {
@@ -126,13 +127,17 @@ export class AudioRecorderWithWAVConversion {
         },
       });
 
+      if (this.discarded) {
+        this.cleanup();
+        return;
+      }
+
       // Create AudioContext for WAV conversion
       const browser = globalThis as typeof globalThis & {
         AudioContext?: typeof AudioContext;
         webkitAudioContext?: typeof AudioContext;
       };
-      const AudioContextConstructor =
-        browser.AudioContext ?? browser.webkitAudioContext;
+      const AudioContextConstructor = browser.AudioContext ?? browser.webkitAudioContext;
       if (!AudioContextConstructor) {
         throw new Error('AudioContext wird in diesem Browser nicht unterstützt');
       }
@@ -141,12 +146,7 @@ export class AudioRecorderWithWAVConversion {
       });
 
       // Try different MIME types in order of preference
-      const mimeTypes = [
-        'audio/webm;codecs=opus',
-        'audio/webm',
-        'audio/mp4',
-        'audio/wav',
-      ];
+      const mimeTypes = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/wav'];
 
       let selectedMimeType = '';
       for (const mimeType of mimeTypes) {
@@ -175,6 +175,7 @@ export class AudioRecorderWithWAVConversion {
       };
 
       this.mediaRecorder.onstop = async () => {
+        this.releaseStream();
         await this.processRecording();
         this.cleanup();
       };
@@ -200,7 +201,7 @@ export class AudioRecorderWithWAVConversion {
       console.log('✅ Recording started with:', selectedMimeType);
     } catch (error) {
       console.error('❌ Failed to start recording:', error);
-      this.options.onError(error as Error);
+      if (!this.discarded) this.options.onError(error as Error);
       this.cleanup();
     }
   }
@@ -226,7 +227,22 @@ export class AudioRecorderWithWAVConversion {
         clearTimeout(this.autoStopTimeout);
         this.autoStopTimeout = null;
       }
+      this.options.onStop();
     }
+  }
+
+  /** Release the microphone without converting or forwarding the recording. */
+  // Fallow misses this method when called through the nullable recorder ref in useAudioRecorder.
+  // fallow-ignore-next-line unused-class-member
+  discardRecording(): void {
+    this.discarded = true;
+    if (this.mediaRecorder) {
+      this.mediaRecorder.ondataavailable = null;
+      this.mediaRecorder.onstop = null;
+      this.mediaRecorder.onerror = null;
+      if (this.mediaRecorder.state !== 'inactive') this.mediaRecorder.stop();
+    }
+    this.cleanup();
   }
 
   /**
@@ -239,10 +255,12 @@ export class AudioRecorderWithWAVConversion {
 
       // Convert to WAV format
       const wavBlob = await this.convertToWAV(audioBlob);
+      if (this.discarded) return;
 
       // Validate WAV format
       const validationResult = await this.validateWAVFormat(wavBlob);
 
+      if (this.discarded) return;
       if (validationResult.valid) {
         console.log('✅ WAV conversion successful:', validationResult);
         this.options.onDataAvailable(wavBlob);
@@ -253,6 +271,7 @@ export class AudioRecorderWithWAVConversion {
         );
       }
     } catch (error) {
+      if (this.discarded) return;
       console.error('❌ Error processing audio:', error);
       this.options.onError(error as Error);
     }
@@ -270,11 +289,7 @@ export class AudioRecorderWithWAVConversion {
       const arrayBuffer = await audioBlob.arrayBuffer();
       const audioBuffer = await this.audioContext.decodeAudioData(arrayBuffer);
       const { sampleRate, channels } = this.options;
-      const normalizedBuffer = this.normalizeAudioBuffer(
-        audioBuffer,
-        sampleRate,
-        channels
-      );
+      const normalizedBuffer = this.normalizeAudioBuffer(audioBuffer, sampleRate, channels);
       const wavArrayBuffer = this.encodeWAV(normalizedBuffer, sampleRate);
       return new Blob([wavArrayBuffer], { type: 'audio/wav' });
     } catch (error) {
@@ -375,11 +390,7 @@ export class AudioRecorderWithWAVConversion {
     }
   }
 
-  private readAsciiString(
-    arrayBuffer: ArrayBuffer,
-    offset: number,
-    length: number
-  ): string {
+  private readAsciiString(arrayBuffer: ArrayBuffer, offset: number, length: number): string {
     const bytes = new Uint8Array(arrayBuffer, offset, length);
     return String.fromCodePoint(...Array.from(bytes));
   }
@@ -427,14 +438,15 @@ export class AudioRecorderWithWAVConversion {
   /**
    * Clean up resources
    */
-  private cleanup(): void {
-    if (this.stream) {
-      this.stream.getTracks().forEach((track) => track.stop());
-      this.stream = null;
-    }
+  private releaseStream(): void {
+    this.stream?.getTracks().forEach((track) => track.stop());
+    this.stream = null;
+  }
 
+  private cleanup(): void {
+    this.releaseStream();
     if (this.audioContext && this.audioContext.state !== 'closed') {
-      this.audioContext.close();
+      void this.audioContext.close();
       this.audioContext = null;
     }
 

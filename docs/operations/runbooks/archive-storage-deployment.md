@@ -46,6 +46,44 @@ differs should stop the rollout rather than be repeated.
   and drops its lock (verified 2026-10-27). What the replica protects against is
   the loss of the primary, deletions, and anything done through the S3 API.
 
+## Single-host deployment (production since 2026-11-03)
+
+Production currently runs the primary on the gateway host itself, with no
+replica. **Adding the off-site replica (Step 4) is recommended**: until then the
+archive has no copy at another location, and root on the gateway host also
+reaches the store.
+
+What differs from the steps below:
+
+- `/etc/ssf-archive/archive.env` sets `SSF_ARCHIVE_LISTEN_ADDRESS` to the
+  gateway network's bridge address (`172.18.0.1`, the gateway of
+  `ssf-backend_default`) and `SSF_ARCHIVE_LINK_ADDRESS` to `127.0.0.1`. S3 is
+  then reachable from the host and its containers only, and the filer from the
+  host only. The gateway's `SSF_ARCHIVE_ENDPOINT` is `http://172.18.0.1:8333`.
+- Every `archive_compose` command adds
+  `--file /opt/ssf-archive/docker-compose.single-host.yml`. It joins the
+  retention worker to `ssf-backend_default`, so it reaches `ssf-postgres:5432`
+  directly: `SSF_RETENTION_DATABASE_URL` is
+  `postgresql://ssf_recording_retention@ssf-postgres:5432/ssf_recording`, the
+  database is published nowhere new, and Step 3 of
+  recording-retention-deployment.md (the link) is skipped.
+- Only the primary's retention worker runs, and `SSF_RECORDING_REPLICA_PASSWORD`
+  stays unset, so the replica role cannot log in.
+
+Until the replica exists:
+
+- An expired conversation still becomes unreadable on its retention date and
+  its versions are deleted from the primary once their lock lapses. Its rows in
+  `ssf_recording` stay, because they are removed only once both sites have
+  cleared it. The replica's worker clears them on its first passes.
+- The gateway expects both sites, so `RecordingRetentionWorkerSilent` and
+  `ArchiveReplicaBehind` fire for `site="replica"`. No Alertmanager is
+  configured, so they show in Prometheus without paging anyone.
+
+To add the replica later, follow Steps 1 and 4 and recreate the primary with
+`SSF_ARCHIVE_LINK_ADDRESS` on the private link; the existing buckets and
+versions stay.
+
 ## Every command names its stack
 
 On the gateway host:
@@ -177,6 +215,9 @@ sudo docker logs --since 30s ssf-archive-replica-primary-sync-1 2>&1 | grep -c '
 Expected: `0`. Error lines in the first seconds after a start, while the
 replica's own filer comes up, are normal.
 
+From then on, `ArchiveReplicaBehind` watches the sync (see "Alerts"). It needs
+both retention workers (recording-retention-deployment.md).
+
 The sync copies every new version with its lock to the replica, which then
 enforces the lock itself. It never copies a deletion, and it skips a change that
 leaves a version's content as it was: a version deleted on the primary stays on
@@ -189,8 +230,9 @@ one (see "What protects the archive").
 ## Step 5 — Onboard a tenant
 
 Repeat for every tenant that will record. The retention is the tenant's
-`recording.retentionHours` (Studio, #612); until Studio supplies it, the value
-agreed with the tenant.
+`recording.retentionHours` as Studio resolves it: the tenant's own value, else
+the installation default, else 720 hours, at most 8760. Read it in Studio's
+recording settings for the tenant.
 
 1. **Writer credential**, on the gateway host. The command writes it to a file
    only you can read; nothing secret appears on screen. `merge_writer.py` adds
@@ -326,6 +368,52 @@ and a bucket change that should have been refused is taken back before the
 test fails. The test objects stay in the `verification` bucket; once their
 two-day lock has lapsed, the retention identity may delete them.
 
+## Alerts
+
+### `ArchiveReplicaBehind`
+
+The replica is not receiving new versions (#626). Prometheus cannot reach the
+replica VM, so the replica's retention worker reports for it: each pass it
+reads every version the gateway stored, and the gateway exports when the oldest
+one it has never read on the replica was stored
+(`ssf_retention_unconfirmed_since_timestamp_seconds{site="replica"}`, `0` while
+none is). The alert fires when that is over 30 minutes ago, or when the
+replica's worker has not reported for 30 minutes, as when the private link is
+down; `RecordingRetentionWorkerSilent` then fires for the replica as well. A
+version stored while the sync is stopped raises it within about 40 minutes.
+
+On the replica VM:
+
+```bash
+replica_compose ps primary-sync
+sudo docker logs --since 1h ssf-archive-replica-primary-sync-1 2>&1 | grep '^E' | tail -20
+ping -c 3 10.8.0.1
+```
+
+- **The sync is not running:** `replica_compose up -d primary-sync`.
+- **The sync logs connection errors:** the link or the primary's filer. Check
+  the link (`sudo wg show`) and, on the archive VM, `archive_compose ps`. The
+  sync resumes by itself once the primary answers.
+- **The sync runs without errors:** the replica's own S3 API or the
+  replica's retention worker
+  (recording-retention-deployment.md, `RecordingRetentionWorkerSilent`, which
+  fires as well when the worker is the cause).
+
+The sync resumes from where it stopped and copies what it missed. The
+replica's worker retries a version it has never read within 15 minutes, so the
+alert clears within about 20 minutes of the copies arriving. To see progress, on the
+gateway host:
+
+```bash
+production_compose exec -T ssf-postgres sh -ec \
+  'psql -U "$POSTGRES_USER" -d ssf_recording -c "SELECT site, beat_at, unconfirmed_since FROM retention_worker_status"'
+```
+
+To check the alert itself before go-live, stop the sync
+(`replica_compose stop primary-sync`), record one message in a test
+conversation, and wait: `unconfirmed_since` fills within ten minutes, and the
+alert fires within about 40. `replica_compose start primary-sync` then clears it.
+
 ## Rollback
 
 Unset `SSF_ARCHIVE_ENDPOINT` and run `production_compose up -d api_gateway`.
@@ -345,8 +433,10 @@ design.
 - The replica does not survive root on the primary: a version rewritten below
   the S3 API there replaces the replica's copy (see "What protects the
   archive"). The chain still shows the tampering.
-- Nothing alerts on a stopped or lagging sync yet (#626); Step 4's log check
-  is the only signal.
+- A sync that stops while nobody records raises no alert, since nothing is
+  then missing on the replica: `ArchiveReplicaBehind` fires about 40 minutes
+  after the first version stored after the stop. Closing that gap would take a
+  canary object written to the primary every few minutes.
 - The archive VM's disk is in no `backup-production.sh` artifact. The replica
   is its copy.
 - Restoring from the replica: it holds the same buckets, keys and version IDs,

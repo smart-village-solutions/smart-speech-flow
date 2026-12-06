@@ -1,5 +1,6 @@
 import type { ObjectAddress } from './aead';
 import type { Bytes } from './bytes';
+import type { NoteAddress, VerificationSignatureFields } from './verification';
 
 /** Who a key belongs to; both values are part of its fingerprint and its blob's AAD. */
 export interface KeyOwner {
@@ -30,11 +31,27 @@ export interface WrapToOpen {
   tenantId: string;
   conversationId: string;
   keyId: string;
+  recipientVersion?: number;
+  recipientFingerprint?: Bytes;
   recipientRef: string;
   blob: string;
   /** A gateway key ID, or the caller's own sub for a wrap they made (#617). */
   creatorRef: string;
   creatorSignature: Bytes;
+}
+
+/** Who a conversation key is re-wrapped for: a reviewer (spec §10.7). */
+export interface WrapRecipient {
+  version?: number;
+  sub: string;
+  encPub: Bytes;
+  fingerprint: Bytes;
+}
+
+export interface MadeWrap {
+  keyId: string;
+  blob: string;
+  signature: Bytes;
 }
 
 /** The browser's side of the archive crypto. Features reach it through this port only. */
@@ -65,12 +82,53 @@ export interface ArchiveCrypto {
   openObject(key: CryptoKey, address: Readonly<ObjectAddress>, envelope: Bytes): Promise<Bytes>;
   /** A.3 under the conversation key. */
   sealObject(key: CryptoKey, address: Readonly<ObjectAddress>, plaintext: Bytes): Promise<Bytes>;
+  /**
+   * Opens the caller's wrap (with the same checks as `openWrap`), seals the key
+   * for `recipient` and signs the new wrap; the raw key never outlives the call.
+   */
+  rewrapFor(
+    wrap: Readonly<WrapToOpen>,
+    keys: Readonly<UnlockedKeys>,
+    signers: ReadonlyMap<string, Bytes>,
+    recipient: Readonly<WrapRecipient>,
+    signingKey?: CryptoKey
+  ): Promise<MadeWrap>;
+  /** A.3a under the entry's conversation key. */
+  sealNote(key: CryptoKey, address: Readonly<NoteAddress>, plaintext: Bytes): Promise<Bytes>;
+  /** Rejects on any envelope that fails A.3a for `address`. */
+  openNote(key: CryptoKey, address: Readonly<NoteAddress>, envelope: Bytes): Promise<Bytes>;
+  signVerification(
+    keys: Readonly<UnlockedKeys>,
+    fields: Readonly<VerificationSignatureFields>
+  ): Promise<Bytes>;
+  verifyVerification(
+    sigPub: Bytes,
+    signature: Bytes,
+    fields: Readonly<VerificationSignatureFields>
+  ): Promise<boolean>;
 }
 
 /** Holds the unlocked keys for the life of the tab; never persisted. */
+export interface KeyBinding {
+  version: number;
+  fingerprint: Bytes;
+}
+export interface ListedKey extends KeyBinding {
+  state: 'active' | 'superseded' | 'revoked' | 'left';
+}
 export interface KeyVault {
+  reconcile(owner: Readonly<KeyOwner>, versions: readonly ListedKey[]): void;
+  version(owner: Readonly<KeyOwner>, version: number): UnlockedKeys | null;
+  holdVersion(
+    owner: Readonly<KeyOwner>,
+    binding: KeyBinding,
+    keys: UnlockedKeys,
+    generation: number
+  ): boolean;
+  revision(): number;
   current(): UnlockedKeys | null;
-  hold(keys: UnlockedKeys): void;
+  /** Invalidated by every lock, even while the vault is already empty. */
+  generation(): number;
   lock(): void;
   subscribe(listener: () => void): () => void;
 }

@@ -12,7 +12,8 @@ import {
 import type { OpenedConversation } from '@/domain/archive/archive.types';
 import { JSON_OBJECT, parseRecord } from './records';
 import { type Loaded, type Timeline, buildTimeline } from './timeline';
-import { type StampView, verifyConversation } from './verifyConversation';
+import { type StampView, type Verified, verifyConversation } from './verifyConversation';
+import { type RecordView, verifyRecords } from './verifyRecords';
 
 export type Opened =
   | { status: 'checking' }
@@ -20,13 +21,20 @@ export type Opened =
   | { status: 'broken'; stage: string }
   | {
       status: 'ready';
+      assertCurrent?: () => void;
       opened: OpenedConversation;
       keys: Map<string, CryptoKey>;
       stamps: StampView[];
+      /** The keys that may have made the caller's wraps: what a re-wrap accepts (A.6). */
+      signers: ReadonlyMap<string, Bytes>;
+      records: RecordView[];
       view: Timeline;
     };
 
 export interface OpenDeps {
+  preferredKeyVersions?: readonly number[];
+  assertCurrent?: () => void;
+  keyForVersion?: (version: number) => UnlockedKeys | null;
   archive: ArchiveRepository;
   archiveCrypto: ArchiveCrypto;
   ceremonyCrypto: CeremonyCrypto;
@@ -48,7 +56,7 @@ async function fetchObject(
     return await deps.archive.object(conversationId, entryId, objectType);
   } catch (error) {
     if (!(error instanceof ConversationNotOpenError)) throw error;
-    await deps.archive.open(conversationId);
+    await deps.archive.open(conversationId, deps.preferredKeyVersions);
     return deps.archive.object(conversationId, entryId, objectType);
   }
 }
@@ -68,6 +76,7 @@ export async function openObject(
   if (entry === undefined || key === undefined || listed === undefined)
     throw new Error('not openable');
   const conversationId = opened.conversation.conversationId;
+  deps.assertCurrent?.();
   const envelope = await fetchObject(deps, conversationId, entryId, objectType);
   if (envelope.length !== listed.size || (await sha256Hex(envelope)) !== listed.sha256) {
     throw new Error('ciphertext differs from the signed entry');
@@ -79,7 +88,10 @@ export async function openObject(
     objectType,
     keyId: entry.keyId,
   };
-  return deps.archiveCrypto.openObject(key, address, envelope);
+  deps.assertCurrent?.();
+  const plaintext = await deps.archiveCrypto.openObject(key, address, envelope);
+  deps.assertCurrent?.();
+  return plaintext;
 }
 
 /** A few at a time: each fetch holds one of the gateway's pooled database connections. */
@@ -140,24 +152,47 @@ export async function openConversation(
   unlocked: UnlockedKeys,
   employeeSub: string = deps.identity.userSub
 ): Promise<Opened> {
-  const [opened, trust] = await Promise.all([
-    deps.archive.open(conversationId),
-    deps.archive.trust(deps.identity.tenantId),
-  ]);
+  const opened = await deps.archive.open(conversationId, deps.preferredKeyVersions);
+  const trust = opened.requiredKeyVersions
+    ? await deps.archive.gatewaySigners()
+    : await deps.archive.trust(deps.identity.tenantId);
   // The caller's own, or the listed employee's for a recovered one (§9.5); nothing else was asked for.
   const facts = opened.conversation;
   if (facts.conversationId !== conversationId || facts.employeeSub !== employeeSub) {
     return broken(deps, conversationId, 'chain');
   }
+  deps.assertCurrent?.();
   const verified = await verifyConversation({ ...deps, ...deps.identity, opened, trust, unlocked });
+  deps.assertCurrent?.();
   if (!verified.ok) return broken(deps, conversationId, verified.stage);
+  return finishOpening(deps, opened, verified);
+}
+
+/** After the checks of §10.6: decrypt the records and check each verification (§10.7). */
+export async function finishOpening(
+  deps: Readonly<OpenDeps>,
+  opened: OpenedConversation,
+  verified: Extract<Verified, { ok: true }>
+): Promise<Opened> {
+  const conversationId = opened.conversation.conversationId;
   const loaded = await loadRecords(deps, opened, verified.keys);
   if ([...loaded.values()].includes('damaged')) report(deps, conversationId, 'object');
+  const records = await verifyRecords({
+    tenantId: deps.identity.tenantId,
+    opened,
+    keys: verified.keys,
+    archiveCrypto: deps.archiveCrypto,
+  });
+  if (records.some((record) => record.state === 'broken'))
+    report(deps, conversationId, 'verification');
   return {
     status: 'ready',
+    assertCurrent: deps.assertCurrent,
     opened,
     keys: verified.keys,
     stamps: verified.stamps,
+    signers: verified.signers,
+    records,
     view: buildTimeline(opened, loaded, verified.keys),
   };
 }

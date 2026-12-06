@@ -2,13 +2,12 @@
 
 ## Deployment display name
 
-Set `app.name` in every `src/i18n/locales/*.json` catalogue for the deployment.
-Customer and staff copy, accessible logo names, and the browser title use this
-value. The initial HTML title is taken from `de.json` when Vite builds the app.
-The Kassel deployment uses `KasselDIALOG`. The gateway uses `SSF_DISPLAY_NAME`
-for its landing page and API title; set it to the same name on another server.
-For a different visual brand, build the frontend image with
-`--build-arg VITE_BRAND=ssf`; its header displays the catalogue name as text.
+The shared frontend defaults to Smart Speech Flow. The production build takes
+`SSF_DISPLAY_NAME` from the installation's `.env` for the initial HTML title
+and translated interface copy. The gateway uses the same setting. Studio
+supplies editorial content, branding and legal links where configured.
+The installation profile supplies local assets and fallback legal links.
+See the [installation branding design](../../openspec/changes/externalize-installation-branding/design.md) for profile behaviour.
 
 ## Beschreibung
 

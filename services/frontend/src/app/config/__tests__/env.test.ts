@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { readConfig } from '@/app/config/env';
 
 describe('Keycloak configuration', () => {
-  it('uses the Kassel visual brand by default', () => {
-    expect(readConfig({}).brand).toBe('kassel');
-    expect(readConfig({ VITE_BRAND: 'ssf' }).brand).toBe('ssf');
+  it('uses the neutral visual brand by default and allows an explicit Kassel selection', () => {
+    expect(readConfig({}).brand).toBe('ssf');
+    expect(readConfig({ VITE_BRAND: 'kassel' }).brand).toBe('kassel');
   });
   it('uses a shared origin and client without a fixed realm', () => {
     const config = readConfig({

@@ -13,6 +13,7 @@ import { PlaybackProvider } from '@/app/providers/PlaybackProvider';
 import { ServicesProvider } from '@/app/providers/ServicesProvider';
 import { createServices, type Services } from '@/app/providers/services';
 import { createStaticBrandSource } from '@/domain/brand/StaticBrandSource';
+import kasselProfile from '../../branding/kassel/installation.json';
 import { readConfig } from '@/app/config/env';
 import type { BrandId } from '@/app/config/env';
 import type { AudioPlayerPort } from '@/core/audio/player.port';
@@ -63,9 +64,13 @@ export function renderWithProviders(ui: ReactElement, options: Options = {}): Re
     ...options.services,
   };
 
-  // A fresh client per render stops query caches leaking between tests.
+  // A fresh client per render stops query caches leaking between tests. No refetch on
+  // focus, as QueryProvider has it, so a test cannot lean on one production never makes.
   const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+    defaultOptions: {
+      queries: { retry: false, refetchOnWindowFocus: false },
+      mutations: { retry: false },
+    },
   });
   const seed = options.publicContent ?? (options.services?.content ? 'fetched' : 'seeded');
   if (seed === 'seeded') {
@@ -74,7 +79,11 @@ export function renderWithProviders(ui: ReactElement, options: Options = {}): Re
 
   function Localised({ children }: Readonly<{ children: ReactNode }>) {
     const { locale: active } = useLocale();
-    return <I18nProvider locale={active}>{children}</I18nProvider>;
+    return (
+      <I18nProvider locale={active} appName={brand === 'kassel' ? 'KasselDIALOG' : undefined}>
+        {children}
+      </I18nProvider>
+    );
   }
 
   return render(
@@ -84,7 +93,9 @@ export function renderWithProviders(ui: ReactElement, options: Options = {}): Re
           <ServicesProvider services={services}>
             <QueryClientProvider client={queryClient}>
               <ThemeProvider initialTheme={theme}>
-                <BrandProvider source={createStaticBrandSource(brand)}>
+                <BrandProvider
+                  source={createStaticBrandSource(brand, brand === 'kassel' ? kasselProfile : undefined)}
+                >
                   <FeedbackProvider>
                     <PlaybackProvider
                       player={player}

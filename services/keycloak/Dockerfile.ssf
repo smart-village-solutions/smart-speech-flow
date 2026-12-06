@@ -1,0 +1,18 @@
+# Pass the installation's existing, optimized Keycloak image as the base.
+ARG KEYCLOAK_BASE_IMAGE
+
+FROM node:24-alpine AS logo
+COPY services/frontend/src/ui/assets/ssfLogoPaths.ts /tmp/ssfLogoPaths.mjs
+RUN node --input-type=module -e '\
+  import paths from "/tmp/ssfLogoPaths.mjs"; \
+  const shapes = Object.values(paths).map(d => `<path d="${d}"/>`).join(""); \
+  console.log(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 106.566 46">${shapes}</svg>`); \
+  ' > /tmp/ssf-logo.svg
+
+FROM ${KEYCLOAK_BASE_IMAGE}
+COPY services/keycloak/ssf-theme /opt/keycloak/themes/ssf/
+COPY services/keycloak/login-relief.css /opt/keycloak/themes/ssf/login/resources/css/login-relief.css
+COPY --from=logo /tmp/ssf-logo.svg /opt/keycloak/themes/ssf/login/resources/img/ssf-logo.svg
+COPY services/frontend/public/fonts/HankenGrotesk-* \
+     services/frontend/public/fonts/NotoSansArabic-* \
+     /opt/keycloak/themes/ssf/login/resources/fonts/

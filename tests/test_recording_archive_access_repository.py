@@ -147,7 +147,7 @@ def _wrap(key_id, epoch, kind, ref_="rk-1") -> dict:
 
 
 async def test_the_list_reads_counts_and_clear_metadata():
-    row = _conversation_row() | {"messages": 3, "amendments": 1}
+    row = _conversation_row() | {"messages": 3, "amendments": 1, "verification_statuses": None}
     repository, _ = access({"FROM conversations c WHERE": [row]})
     [own] = await repository.own_conversations(
         TENANT, "alice", NOW, limit=50, started_before=None, before_id=None
@@ -158,8 +158,29 @@ async def test_the_list_reads_counts_and_clear_metadata():
         1,
         True,
     )
-    assert own.public("alice")["verification"] == "not_verified"
+    assert own.public("alice")["verification"] == {
+        "status": "not_verified",
+        "approved": 0,
+        "not_approved": 0,
+    }
     assert (own.employee_sub, own.public("alice")["recovered"]) == ("alice", False)
+
+
+async def test_the_list_derives_the_summary_from_its_records():
+    row = _conversation_row() | {
+        "messages": 1,
+        "amendments": 0,
+        "verification_statuses": ["approved", "not_approved", "declined"],
+    }
+    repository, _ = access({"FROM conversations c WHERE": [row]})
+    [own] = await repository.own_conversations(
+        TENANT, "alice", NOW, limit=50, started_before=None, before_id=None
+    )
+    assert own.public("alice")["verification"] == {
+        "status": "decided",
+        "approved": 1,
+        "not_approved": 1,
+    }
 
 
 async def test_a_refused_open_reads_nothing_and_is_audited_as_not_found():
@@ -186,8 +207,8 @@ async def test_an_open_groups_stored_types_and_merges_wraps_by_key():
         {"head_seq": 2, "head_hash": b"\x02" * 32, "tsa_token": b"\x30\x00"},
     ]
     wraps = [
-        _wrap(KEY_2, 2, "recovery"),
-        _wrap(KEY_1, 1, "recovery"),
+        _wrap(KEY_2, 2, "organisation"),
+        _wrap(KEY_1, 1, "organisation"),
         _wrap(KEY_1, 1, "user", "alice"),
     ]
     repository, connection = access(
@@ -219,6 +240,14 @@ async def test_openable_says_whether_the_rule_holds():
     assert await allowed.openable(TENANT, "alice", CONVERSATION, NOW)
     assert not await refused.openable(TENANT, "bob", CONVERSATION, NOW)
     assert audited(connection) == 0
+
+
+async def test_archive_read_requires_a_usable_owner_or_transfer_grant():
+    """A reviewer grant is assigner-made, so it never opens a recovered conversation (§10.7)."""
+    repository, connection = access({})
+    await repository.openable(TENANT, "sam", CONVERSATION, NOW, supervisor=True)
+    assert "g.reason IN ('owner','transfer')" in connection.calls[-1]
+    assert "g.key_version=w.recipient_version" in connection.calls[-1]
 
 
 async def test_an_object_is_located_by_its_listed_type():
@@ -331,3 +360,31 @@ async def test_a_database_that_cannot_answer_is_storage_unavailable():
     repository = PostgresArchiveAccess(ScriptedPool(None))
     with pytest.raises(RecordingStorageUnavailable):
         await repository.openable(TENANT, "alice", CONVERSATION, NOW)
+
+
+def test_archive_prefers_the_requested_wrap_per_epoch_with_a_usable_fallback():
+    from services.api_gateway.recording.archive_access_repository import _keys
+
+    def row(key, epoch, version):
+        return {
+            "key_id": key,
+            "epoch": epoch,
+            "recipient_kind": "user",
+            "recipient_ref": "alice",
+            "blob": "wrap",
+            "creator_ref": "gateway",
+            "creator_signature": b"sig",
+            "recipient_version": version,
+            "recipient_fingerprint": bytes(32),
+        }
+
+    rows = [row("second", 2, 2), row("first", 1, 3), row("second", 2, 3), row("first", 1, 1)]
+    for preference, versions in [
+        ((), [3, 3]),
+        ((1,), [1, 3]),
+        ((2,), [3, 2]),
+        ((1, 2), [1, 2]),
+        ((3, 2, 1), [3, 3]),
+        ((8, 1, 2), [1, 2]),
+    ]:
+        assert [k.wrap.recipient_version for k in _keys(rows, "alice", preference)] == versions

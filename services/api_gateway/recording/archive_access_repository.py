@@ -7,6 +7,7 @@ opening rule is one SQL fragment, used by each method.
 
 from __future__ import annotations
 
+import dataclasses
 import json
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
@@ -26,48 +27,23 @@ from .repository import (
     bind_tenant,
     storage_unavailable,
 )
-
-
-def _readable(sub: str, now: str) -> str:
-    """Ended, not shredded, within its date or held, and wrapped for the caller."""
-    return (
-        f"c.ended_at IS NOT NULL AND c.shredded_at IS NULL"
-        f" AND (c.retention_until > {now} OR c.legal_hold)"
-        " AND EXISTS (SELECT 1 FROM key_wraps w JOIN conversation_keys k"
-        "  ON k.tenant_id = w.tenant_id AND k.key_id = w.key_id"
-        "  WHERE k.conversation_id = c.conversation_id"
-        f"  AND w.recipient_kind = 'user' AND w.recipient_ref = {sub})"
-    )
-
-
-# The status alone is a string the requester's own call sets; k approvals are not (§9.5).
-_APPROVED = (
-    "(SELECT count(DISTINCT d.holder_index) FROM recovery_decisions d"
-    "  WHERE d.tenant_id = r.tenant_id AND d.request_id = r.request_id"
-    "  AND d.decision = 'approved' AND NOT EXISTS (SELECT 1 FROM recovery_rejections j"
-    "   WHERE j.tenant_id = d.tenant_id AND j.request_id = d.request_id"
-    "   AND j.holder_index = d.holder_index AND j.attempt = d.attempt))"
-    # The k of the holders it was filed under: a later resharing never revokes it (§9.7).
-    " >= (SELECT g.k FROM recovery_ceremonies g"
-    "  WHERE g.tenant_id = r.tenant_id AND g.ceremony_id = r.holders_ceremony_id)"
+from .verification_model import (
+    DECIDED,
+    OPEN,
+    NotePost,
+    VerificationResult,
+    key_from_row,
+    note_from_row,
+    summary,
+    verification_from_row,
 )
+from .verification_sql import openable as _openable
+from .verification_sql import readable, reviewing, usable_grant
 
 
 def _own(sub: str, now: str) -> str:
     """The employee-only rule: amendments stay the employee's own (spec §10.4)."""
-    return f"c.employee_sub = {sub} AND {_readable(sub, now)}"
-
-
-def _openable(sub: str, now: str, supervisor: str) -> str:
-    """The opening rule (§10.6), widened by §9.5: the employee, or a supervisor
-    whose request for the conversation completed. Arguments are placeholders."""
-    return (
-        f"(c.employee_sub = {sub} OR ({supervisor} AND EXISTS (SELECT 1"
-        " FROM recovery_request_keys rk JOIN recovery_requests r"
-        "  ON r.tenant_id = rk.tenant_id AND r.request_id = rk.request_id"
-        f"  WHERE rk.conversation_id = c.conversation_id AND r.requester_sub = {sub}"
-        f"  AND r.status = 'completed' AND {_APPROVED}))) AND {_readable(sub, now)}"
-    )
+    return f"c.employee_sub = {sub} AND {readable(sub, now)}"
 
 
 _LIST = (
@@ -76,7 +52,9 @@ _LIST = (
     " (SELECT count(*) FROM chain_entries e WHERE e.conversation_id = c.conversation_id"
     "  AND e.kind IN ('message', 'failed')) AS messages,"
     " (SELECT count(*) FROM chain_entries e WHERE e.conversation_id = c.conversation_id"
-    "  AND e.kind = 'amendment') AS amendments"
+    "  AND e.kind = 'amendment') AS amendments,"
+    " (SELECT array_agg(v.status) FROM verifications v"
+    "  WHERE v.conversation_id = c.conversation_id) AS verification_statuses"
     f" FROM conversations c WHERE {_openable('$1', '$2', '$6')}"
     " AND ($3::timestamptz IS NULL OR c.started_at < $3"
     "  OR (c.started_at = $3 AND c.conversation_id < $5::uuid))"
@@ -85,6 +63,11 @@ _LIST = (
 _ONE = (
     "SELECT c.* FROM conversations c WHERE c.conversation_id = $3"
     f" AND {_openable('$1', '$2', '$4')}"
+)
+# Integrity reports and object fetches also serve a reviewer (§10.7); opening never does.
+_ONE_OR_REVIEWING = (
+    "SELECT c.* FROM conversations c WHERE c.conversation_id = $3"
+    f" AND ({_openable('$1', '$2', '$4')} OR {reviewing('$1', '$2', '$5')})"
 )
 _ONE_OWN_LOCKED = (
     "SELECT c.* FROM conversations c WHERE c.conversation_id = $3"
@@ -109,6 +92,19 @@ class OwnConversation:
     incomplete: bool
     messages: int
     amendments: int
+    verification_statuses: tuple[str, ...] = ()
+
+    @property
+    def open_reviews(self) -> int:
+        return sum(status in OPEN for status in self.verification_statuses)
+
+    @property
+    def approved(self) -> int:
+        return self.verification_statuses.count("approved")
+
+    @property
+    def not_approved(self) -> int:
+        return self.verification_statuses.count("not_approved")
 
     def public(self, caller: str) -> dict[str, Any]:
         return {
@@ -122,8 +118,7 @@ class OwnConversation:
             "incomplete": self.incomplete,
             "messages": self.messages,
             "amendments": self.amendments,
-            # Derived until verification records exist (#619, spec §10.5).
-            "verification": "not_verified",
+            "verification": summary(list(self.verification_statuses)),
         }
 
 
@@ -166,6 +161,8 @@ class OpenedConversation:
     stored: Mapping[str, frozenset[str]]  # entry ID -> object types the store confirmed
     stamps: tuple[StampRow, ...]
     keys: tuple[KeyAccess, ...]
+    verifications: tuple[VerificationResult, ...] = ()
+    available_key_versions: tuple[int, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -191,14 +188,28 @@ def _window(row: Any) -> WindowRow:
     )
 
 
-def _keys(rows: list[Any], sub: str) -> tuple[KeyAccess, ...]:
+def _keys(
+    rows: list[Any], sub: str, preferred_key_versions: tuple[int, ...] = ()
+) -> tuple[KeyAccess, ...]:
+    # Earlier preferences win for each epoch. Unlisted usable versions fall back
+    # to the highest version. The caller can only rank wraps authorized by SQL.
+    priority = {
+        version: rank for rank, version in enumerate(reversed(preferred_key_versions), start=1)
+    }
     by_key: dict[str, dict[str, Any]] = {}
     for row in rows:
         key_id = str(row["key_id"])
-        item = by_key.setdefault(key_id, {"epoch": row["epoch"], "wrap": None, "recovery": False})
-        if row["recipient_kind"] == "recovery":
+        item = by_key.setdefault(
+            key_id, {"epoch": row["epoch"], "wrap": None, "recovery": False, "rank": (0, -1)}
+        )
+        if row["recipient_kind"] == "organisation":
             item["recovery"] = True
         elif row["recipient_ref"] == sub:
+            version = row.get("recipient_version", 0)
+            rank = (priority.get(version, 0), version)
+            if rank <= item["rank"]:
+                continue
+            item["rank"] = rank
             item["wrap"] = KeyWrap(
                 key_id=key_id,
                 recipient_kind="user",
@@ -206,6 +217,8 @@ def _keys(rows: list[Any], sub: str) -> tuple[KeyAccess, ...]:
                 blob=row["blob"],
                 creator_ref=row["creator_ref"],
                 creator_signature=bytes(row["creator_signature"]),
+                recipient_version=version,
+                recipient_fingerprint=row.get("recipient_fingerprint"),
             )
     return tuple(
         KeyAccess(key_id, item["epoch"], item["wrap"], item["recovery"])
@@ -255,6 +268,7 @@ class PostgresArchiveAccess:
                 incomplete=row["incomplete"],
                 messages=row["messages"],
                 amendments=row["amendments"],
+                verification_statuses=tuple(row["verification_statuses"] or ()),
             )
             for row in await self._run(tenant_id, work)
         ]
@@ -267,6 +281,7 @@ class PostgresArchiveAccess:
         now: datetime,
         *,
         supervisor: bool = False,
+        preferred_key_versions: tuple[int, ...] = (),
     ) -> OpenedConversation | None:
         async def work(connection: asyncpg.Connection) -> OpenedConversation | None:
             row = await connection.fetchrow(_ONE, sub, now, conversation_id, supervisor)
@@ -276,7 +291,13 @@ class PostgresArchiveAccess:
                     AuditEvent(tenant_id, sub, "recording.archive.not_found", conversation_id, now),
                 )
                 return None
-            opened = await _read_conversation(connection, row, sub)
+            opened = await read_conversation(
+                connection,
+                row,
+                sub,
+                with_records=True,
+                preferred_key_versions=preferred_key_versions,
+            )
             await append_audit(
                 connection,
                 AuditEvent(tenant_id, sub, "recording.archive.opened", conversation_id, now),
@@ -294,9 +315,12 @@ class PostgresArchiveAccess:
         now: datetime,
         *,
         supervisor: bool = False,
+        reviewer: bool = False,
     ) -> bool:
         async def work(connection: asyncpg.Connection) -> Any:
-            return await connection.fetchrow(_ONE, sub, now, conversation_id, supervisor)
+            return await connection.fetchrow(
+                _ONE_OR_REVIEWING, sub, now, conversation_id, supervisor, reviewer
+            )
 
         return await self._run(tenant_id, work) is not None
 
@@ -310,6 +334,7 @@ class PostgresArchiveAccess:
         now: datetime,
         *,
         supervisor: bool = False,
+        reviewer: bool = False,
     ) -> ObjectLocation | None:
         async def work(connection: asyncpg.Connection) -> Any:
             return await connection.fetchrow(
@@ -319,15 +344,22 @@ class PostgresArchiveAccess:
                 " LEFT JOIN stored_objects o ON o.tenant_id = e.tenant_id"
                 "  AND o.entry_id = e.entry_id AND o.object_type = $5"
                 f" WHERE e.conversation_id = $3 AND e.entry_id = $4"
-                f" AND {_openable('$1', '$2', '$6')}"
+                f" AND ({_openable('$1', '$2', '$6')} OR {reviewing('$1', '$2', '$7')})"
                 " AND EXISTS (SELECT 1 FROM key_wraps w WHERE w.tenant_id = e.tenant_id"
-                "  AND w.key_id = e.key_id AND w.recipient_kind = 'user' AND w.recipient_ref = $1)",
+                "  AND w.key_id=e.key_id AND "
+                + usable_grant(
+                    "$1",
+                    "g.reason IN ('owner','transfer') OR ($7 AND g.reason='review' AND EXISTS (SELECT 1 FROM verifications v "
+                    "WHERE v.verification_id=g.grant_ref AND v.reviewer_sub=g.user_sub AND v.status IN ('awaiting','in_review')))",
+                )
+                + ")",
                 sub,
                 now,
                 conversation_id,
                 entry_id,
                 object_type,
                 supervisor,
+                reviewer,
             )
 
         row = await self._run(tenant_id, work)
@@ -377,7 +409,9 @@ class PostgresArchiveAccess:
                 "SELECT count(DISTINCT w.recipient_kind) = 2 FROM key_wraps w"
                 " JOIN conversation_keys k ON k.tenant_id = w.tenant_id AND k.key_id = w.key_id"
                 " WHERE k.key_id = $1 AND k.conversation_id = $2"
-                " AND (w.recipient_kind = 'recovery' OR w.recipient_ref = $3)",
+                " AND (w.recipient_kind = 'organisation' OR "
+                + usable_grant("$3", "g.reason='owner'")
+                + ")",
                 key_id,
                 conversation_id,
                 sub,
@@ -437,8 +471,56 @@ class PostgresArchiveAccess:
         await self._run(tenant_id, work)
 
 
-async def _read_conversation(
-    connection: asyncpg.Connection, row: Any, sub: str
+_RECORDS = "SELECT * FROM verifications WHERE conversation_id = $1 ORDER BY requested_at"
+_DECIDED_NOTES = (
+    "SELECT n.verification_id, n.entry_id, n.key_id, n.ciphertext FROM verification_notes n"
+    " JOIN verifications v ON v.tenant_id = n.tenant_id AND v.verification_id = n.verification_id"
+    " WHERE v.conversation_id = $1 AND v.status IN ('approved', 'not_approved')"
+    " ORDER BY n.entry_id"
+)
+_SIGNER_KEYS = (
+    "SELECT u.user_sub, u.key_version, u.fingerprint, u.enc_pub, u.sig_pub FROM user_keys u"
+    " JOIN verifications v ON v.reviewer_sub = u.user_sub AND v.signer_key_version = u.key_version"
+    " WHERE v.conversation_id = $1 AND v.status IN ('approved', 'not_approved')"
+)
+
+
+async def read_records(
+    connection: asyncpg.Connection, conversation_id: Any
+) -> tuple[VerificationResult, ...]:
+    """Every record of a conversation; notes, overall note and keys of decided ones only."""
+    rows = [verification_from_row(row) for row in await connection.fetch(_RECORDS, conversation_id)]
+    notes: dict[str, list[NotePost]] = {}
+    for item in await connection.fetch(_DECIDED_NOTES, conversation_id):
+        notes.setdefault(str(item["verification_id"]), []).append(note_from_row(item))
+    keys = {
+        (item["user_sub"], item["key_version"]): item
+        for item in await connection.fetch(_SIGNER_KEYS, conversation_id)
+    }
+    results = []
+    for record in rows:
+        if record.status not in DECIDED:
+            results.append(VerificationResult(dataclasses.replace(record, overall_note=None)))
+            continue
+        key = keys.get((record.reviewer_sub, record.signer_key_version))
+        results.append(
+            VerificationResult(
+                record,
+                tuple(notes.get(record.verification_id, ())),
+                None if key is None else key_from_row(key),
+            )
+        )
+    return tuple(results)
+
+
+async def read_conversation(
+    connection: asyncpg.Connection,
+    row: Any,
+    sub: str,
+    *,
+    with_records: bool = False,
+    review_id: str | None = None,
+    preferred_key_versions: tuple[int, ...] = (),
 ) -> OpenedConversation:
     conversation_id = row["conversation_id"]
     windows = await connection.fetch(
@@ -458,13 +540,19 @@ async def _read_conversation(
         " ORDER BY head_seq",
         conversation_id,
     )
+    reason = (
+        "(($3::uuid IS NULL AND g.reason IN ('owner','transfer')) OR "
+        "(g.reason='review' AND g.grant_ref=$3))"
+    )
     wraps = await connection.fetch(
-        "SELECT k.key_id, k.epoch, w.recipient_kind, w.recipient_ref, w.blob, w.creator_ref,"
-        " w.creator_signature FROM conversation_keys k JOIN key_wraps w"
-        " ON w.tenant_id = k.tenant_id AND w.key_id = k.key_id"
-        " WHERE k.conversation_id = $1 AND (w.recipient_kind = 'recovery' OR w.recipient_ref = $2)",
+        "SELECT k.key_id,k.epoch,w.recipient_kind,w.recipient_ref,w.blob,w.creator_ref,"
+        "w.creator_signature,w.recipient_version,w.recipient_fingerprint FROM conversation_keys k JOIN key_wraps w "
+        "ON w.tenant_id=k.tenant_id AND w.key_id=k.key_id WHERE k.conversation_id=$1 "
+        f"AND (w.recipient_kind='organisation' OR {usable_grant('$2', reason)}) "
+        "ORDER BY k.epoch,w.recipient_version",
         conversation_id,
         sub,
+        review_id,
     )
     types: dict[str, set[str]] = {}
     for item in stored:
@@ -489,5 +577,17 @@ async def _read_conversation(
             )
             for item in stamps
         ),
-        keys=_keys(list(wraps), sub),
+        keys=_keys(list(wraps), sub, preferred_key_versions),
+        available_key_versions=tuple(
+            sorted(
+                {
+                    row["recipient_version"]
+                    for row in wraps
+                    if row["recipient_kind"] == "user"
+                    and row["recipient_ref"] == sub
+                    and row.get("recipient_version")
+                }
+            )
+        ),
+        verifications=await read_records(connection, conversation_id) if with_records else (),
     )

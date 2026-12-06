@@ -24,6 +24,8 @@ from ..repository import (
     DRIVER_FAILURE,
     append_audit,
     bind_tenant,
+    bind_tenant_scope,
+    legacy_protocol,
     storage_unavailable,
 )
 from ..storage.archive import object_key
@@ -32,6 +34,9 @@ from .restore_guard import AuditMark
 from .settings import Site, WorkerSettings
 
 BACKOFF_CEILING: Final[timedelta] = timedelta(hours=6)
+# A version the replica has never read is usually one its sync has not copied
+# yet (#626): retried soon, so the alert clears soon after the sync resumes.
+UNREAD_BACKOFF_CEILING: Final[timedelta] = timedelta(minutes=15)
 # A bucket locks each version for the retention rounded up to whole days plus
 # one, from its upload, which can come up to a session's length after the
 # first yes. A lock further past its conversation's date than this points to
@@ -39,6 +44,8 @@ BACKOFF_CEILING: Final[timedelta] = timedelta(hours=6)
 LOCK_MARGIN: Final[timedelta] = timedelta(days=3)
 # Every table that names a conversation, in the order its rows go (spec §16.1).
 EXPIRY_DELETION_ORDER: Final[tuple[str, ...]] = (
+    "verification_notes",
+    "verifications",
     "version_locks",
     "site_clearances",
     "chain_stamps",
@@ -54,8 +61,12 @@ EXPIRY_DELETION_ORDER: Final[tuple[str, ...]] = (
 )
 # Kept after expiry beside the audit events (concept §11).
 KEPT_AFTER_EXPIRY: Final[tuple[str, ...]] = ("retention_decisions",)
-# stored_objects and key_wraps name no conversation: they go through their parents.
+# stored_objects, key_wraps and verification_notes name no conversation: they go
+# through their parents.
 _DELETE: Final[dict[str, str]] = {
+    "verification_notes": "DELETE FROM verification_notes WHERE verification_id IN"
+    " (SELECT verification_id FROM verifications WHERE conversation_id = $1)",
+    "verifications": "DELETE FROM verifications WHERE conversation_id = $1",
     "version_locks": "DELETE FROM version_locks WHERE conversation_id = $1",
     "site_clearances": "DELETE FROM site_clearances WHERE conversation_id = $1",
     "chain_stamps": "DELETE FROM chain_stamps WHERE conversation_id = $1",
@@ -100,6 +111,13 @@ _OVERDUE_SINCE: Final[str] = (
     "SELECT min(coalesce(failing_since, next_attempt_at)) FROM version_locks"
     " WHERE site = $1 AND deleted_at IS NULL"
     " AND (failing_since IS NOT NULL OR next_attempt_at <= $2)"
+)
+# Whether or not a read was tried: one the pass never reached is missing too.
+_UNCONFIRMED_SINCE: Final[str] = (
+    "SELECT min(s.stored_at) FROM version_locks v JOIN stored_objects s"
+    " ON s.tenant_id = v.tenant_id AND s.entry_id = v.entry_id"
+    " AND s.object_type = v.object_type"
+    " WHERE v.site = $1 AND v.first_read_at IS NULL AND v.deleted_at IS NULL"
 )
 _RESTORE_CONFLICTS: Final[str] = (
     "SELECT v.conversation_id, CASE"
@@ -178,20 +196,25 @@ _DUE: Final[str] = (
 _ROW: Final[str] = "entry_id = $1 AND object_type = $2 AND site = $3 AND version_id = $4"
 _RECORD: Final[str] = (
     "UPDATE version_locks SET checked_at = $5, locked_until = $6, held = $7, held_since = $8,"
+    " first_read_at = coalesce(first_read_at, $5),"
     " deleted_at = $9, attempts = 0, failing_since = NULL,"
     " next_attempt_at = CASE WHEN next_attempt_at = $10 THEN $11 ELSE next_attempt_at END"
     " WHERE " + _ROW
 )
 # The exponent is capped so the interval cannot overflow before least() applies.
 # What the failed step had already done to the version is kept ($8 onwards),
-# unless the version was never read ($8 null).
+# unless the version was never read ($8 null). One never read here at all gets
+# the ceiling $12.
 _FAILED: Final[str] = (
     "UPDATE version_locks SET attempts = attempts + 1,"
     " failing_since = coalesce(failing_since, $5),"
     " next_attempt_at = CASE WHEN next_attempt_at = $6"
-    "  THEN $5 + least(interval '60 seconds' * power(2, least(attempts, 20)), $7)"
+    "  THEN $5 + least(interval '60 seconds' * power(2, least(attempts, 20)),"
+    "   CASE WHEN first_read_at IS NULL AND $8::timestamptz IS NULL"
+    "   THEN $12::interval ELSE $7::interval END)"
     "  ELSE next_attempt_at END,"
     " checked_at = coalesce($8::timestamptz, checked_at),"
+    " first_read_at = coalesce(first_read_at, $8::timestamptz),"
     " locked_until = CASE WHEN $8::timestamptz IS NULL THEN locked_until"
     "  ELSE $9::timestamptz END,"
     " held = CASE WHEN $8::timestamptz IS NULL THEN held ELSE $10::boolean END,"
@@ -281,13 +304,16 @@ class PostgresRetentionStore:
     async def close(self) -> None:
         await self._pool.close()
 
-    async def _run(self, tenant_id: str | None, work: Any) -> Any:
+    async def _run(
+        self, tenant_id: str | None, work: Any, *, generation_independent: bool = False
+    ) -> Any:
         """One transaction, bound to the tenant unless the work is tenant-free."""
         try:
             async with self._pool.acquire(timeout=COMMAND_TIMEOUT_SECONDS) as connection:
                 async with connection.transaction():
                     if tenant_id is not None:
-                        await bind_tenant(connection, tenant_id)
+                        bind = bind_tenant_scope if generation_independent else bind_tenant
+                        await bind(connection, tenant_id)
                     return await work(connection)
         # The triggers' refusals, before the driver failures they subclass.
         except asyncpg.NoDataFoundError:
@@ -303,6 +329,11 @@ class PostgresRetentionStore:
 
         return [row["tenant"] for row in await self._run(None, work)]
 
+    async def supports_retention(self, tenant_id: str) -> bool:
+        return not await self._run(
+            tenant_id, lambda db: legacy_protocol(db, tenant_id), generation_independent=True
+        )
+
     async def audit_mark(self, tenant_id: str) -> AuditMark | None:
         """The tenant's last audit event; None while it has none."""
 
@@ -311,14 +342,14 @@ class PostgresRetentionStore:
                 "SELECT seq, hash FROM audit_events ORDER BY seq DESC LIMIT 1"
             )
 
-        row = await self._run(tenant_id, work)
+        row = await self._run(tenant_id, work, generation_independent=True)
         return None if row is None else AuditMark(row["seq"], bytes(row["hash"]).hex())
 
     async def audit_hash_at(self, tenant_id: str, seq: int) -> str | None:
         async def work(connection: asyncpg.Connection) -> Any:
             return await connection.fetchval("SELECT hash FROM audit_events WHERE seq = $1", seq)
 
-        found = await self._run(tenant_id, work)
+        found = await self._run(tenant_id, work, generation_independent=True)
         return None if found is None else bytes(found).hex()
 
     async def recheck_all(self, tenant_id: str, now: datetime) -> None:
@@ -397,9 +428,18 @@ class PostgresRetentionStore:
         if state is not None:
             known = (state.checked_at, state.locked_until, state.held, state.held_since)
 
+        # Only the replica waits for copies; on the primary a missing version is a loss.
+        unread = UNREAD_BACKOFF_CEILING if self.site == "replica" else BACKOFF_CEILING
+
         async def work(connection: asyncpg.Connection) -> None:
             await connection.execute(
-                _FAILED, *self._row(row), now, row.next_attempt_at, BACKOFF_CEILING, *known
+                _FAILED,
+                *self._row(row),
+                now,
+                row.next_attempt_at,
+                BACKOFF_CEILING,
+                *known,
+                unread,
             )
 
         await self._run(row.tenant_id, work)
@@ -411,20 +451,37 @@ class PostgresRetentionStore:
         result: datetime | None = await self._run(tenant_id, work)
         return result
 
+    async def unconfirmed_since(self, tenant_id: str) -> datetime | None:
+        """When the oldest version this site has never read was stored."""
+
+        async def work(connection: asyncpg.Connection) -> Any:
+            return await connection.fetchval(_UNCONFIRMED_SINCE, self.site)
+
+        result: datetime | None = await self._run(tenant_id, work)
+        return result
+
     async def beat(
-        self, now: datetime, failing_seconds: float, halted: bool, hold_mismatches: int
+        self,
+        now: datetime,
+        failing_seconds: float,
+        halted: bool,
+        hold_mismatches: int,
+        unconfirmed_since: datetime | None,
     ) -> None:
         async def work(connection: asyncpg.Connection) -> None:
             await connection.execute(
                 "INSERT INTO retention_worker_status (site, beat_at, failing_seconds, halted,"
-                " hold_mismatches) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (site) DO UPDATE SET"
+                " hold_mismatches, unconfirmed_since) VALUES ($1, $2, $3, $4, $5, $6)"
+                " ON CONFLICT (site) DO UPDATE SET"
                 " beat_at = EXCLUDED.beat_at, failing_seconds = EXCLUDED.failing_seconds,"
-                " halted = EXCLUDED.halted, hold_mismatches = EXCLUDED.hold_mismatches",
+                " halted = EXCLUDED.halted, hold_mismatches = EXCLUDED.hold_mismatches,"
+                " unconfirmed_since = EXCLUDED.unconfirmed_since",
                 self.site,
                 now,
                 failing_seconds,
                 halted,
                 hold_mismatches,
+                unconfirmed_since,
             )
 
         await self._run(None, work)

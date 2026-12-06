@@ -3,9 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   getAdminIdentity,
-  hasFreshStepUp,
   hasPermission,
-  requestStepUp,
 } from '@/app/auth/keycloak';
 import { ShareMismatchError } from '@/core/crypto/ceremony-crypto.port';
 import { AppError } from '@/core/http/AppError';
@@ -21,8 +19,6 @@ vi.mock('@/app/auth/keycloak', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/app/auth/keycloak')>()),
   getAdminIdentity: vi.fn(),
   hasPermission: vi.fn(),
-  hasFreshStepUp: vi.fn(),
-  requestStepUp: vi.fn(),
 }));
 
 const holders: CurrentHolder[] = [
@@ -110,12 +106,13 @@ describe('changing custodians', () => {
   beforeEach(() => {
     vi.mocked(getAdminIdentity).mockReturnValue({ tenantId: 'tenant-kassel', userSub: 'olga' });
     vi.mocked(hasPermission).mockReturnValue(true);
-    vi.mocked(requestStepUp).mockResolvedValue(undefined);
   });
 
   it('lets an admin choose exactly k current holders, never one whose share is lost', async () => {
     const { recoveryCeremony } = render(withKey(null));
-    await userEvent.click(await screen.findByRole('button', { name: 'Verwahrende ändern' }));
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Freigabeberechtigte ändern' })
+    );
     for (const name of ['Anna', 'Bernd', 'Carla'])
       await userEvent.click(await screen.findByText(name));
     const submit = screen.getByRole('button', { name: 'Änderung starten' });
@@ -137,6 +134,35 @@ describe('changing custodians', () => {
     );
   });
 
+  it('changes the approvers in the recovery mode Studio sets', async () => {
+    const studioMode = vi.fn().mockResolvedValue('standard');
+    const { recoveryCeremony } = render(withKey(null), { repository: { studioMode } });
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Freigabeberechtigte ändern' })
+    );
+    expect(await screen.findByText('In Studio festgelegt')).toBeInTheDocument();
+    for (const name of ['Anna', 'Bernd']) await userEvent.click(await screen.findByText(name));
+    await userEvent.click(screen.getByText('anna'));
+    await userEvent.click(screen.getByText('Papieranteil paper-1'));
+    await userEvent.click(screen.getByRole('button', { name: 'Änderung starten' }));
+    await waitFor(() =>
+      expect(recoveryCeremony.startResharing).toHaveBeenCalledWith(
+        expect.objectContaining({ k: 1, custodians: ['anna', 'bernd'], dealers: [1, 4] })
+      )
+    );
+  });
+
+  it('keeps a key needing three approvals as a choice after picking another mode', async () => {
+    render(withKey(null, { recoveryKey: activeKey({ holders, k: 3 }) }));
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Freigabeberechtigte ändern' })
+    );
+    const kept = screen.getByRole('radio', { name: /3 Freigaben nötig/ });
+    expect(kept).toBeChecked();
+    await userEvent.click(screen.getByRole('radio', { name: /Standard-Wiederherstellung/ }));
+    expect(screen.getByRole('radio', { name: /3 Freigaben nötig/ })).not.toBeChecked();
+  });
+
   it('names custodians who left and marks them among the dealers', async () => {
     const names: Readonly<Record<string, string>> = { bernd: 'Bernd', carla: 'Carla' };
     const leftHolders = holders.map((h) =>
@@ -146,7 +172,7 @@ describe('changing custodians', () => {
     expect(
       await screen.findByText(/Ausgeschieden: Bernd und Carla\. Ihre Anteile gelten weiter/)
     ).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Verwahrende ändern' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Freigabeberechtigte ändern' }));
     expect(
       await screen.findByText('nutzbar mit früherem Schlüssel · ausgeschieden')
     ).toBeInTheDocument();
@@ -162,7 +188,9 @@ describe('changing custodians', () => {
           ),
       },
     });
-    await userEvent.click(await screen.findByRole('button', { name: 'Verwahrende ändern' }));
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Freigabeberechtigte ändern' })
+    );
     for (const name of ['Anna', 'Bernd', 'Carla', 'anna', 'bernd'])
       await userEvent.click(await screen.findByText(name));
     await userEvent.click(screen.getByRole('button', { name: 'Änderung starten' }));
@@ -182,7 +210,7 @@ describe('changing custodians', () => {
     );
     expect(await screen.findByText(/Vernichten Sie die alten Papieranteile/)).toBeInTheDocument();
     expect(
-      screen.getByText(/Die bisherigen Verwahrenden behalten ihre Anteile/)
+      screen.getByText(/Die bisherigen Freigabeberechtigten behalten ihre Anteile/)
     ).toBeInTheDocument();
   });
 
@@ -191,7 +219,7 @@ describe('changing custodians', () => {
       crypto: { certifyChain: vi.fn().mockReturnValue(new Promise(() => undefined)) },
     });
     expect(
-      await screen.findByText(/Protokolle der bisherigen Verwahrenden werden geprüft/)
+      await screen.findByText(/Protokolle der bisherigen Freigabeberechtigten werden geprüft/)
     ).toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: 'Dieses Blatt weitergeben' })
@@ -203,19 +231,6 @@ describe('dealing in a resharing', () => {
   beforeEach(() => {
     vi.mocked(getAdminIdentity).mockReturnValue({ tenantId: 'tenant-kassel', userSub: 'anna' });
     vi.mocked(hasPermission).mockImplementation((permission) => permission !== MANAGE);
-    vi.mocked(hasFreshStepUp).mockReturnValue(true);
-  });
-
-  it('asks for a fresh MFA login before the dealer ticks or unlocks anything', async () => {
-    vi.mocked(hasFreshStepUp).mockReturnValue(false);
-    const { recoveryCeremony } = render(withKey(resharing()), {
-      unlocked: true,
-      crypto: { certifyChain: vi.fn().mockResolvedValue(certified) },
-    });
-    expect(await screen.findByText(/zweiten Faktor/)).toBeInTheDocument();
-    expect(screen.queryByText(/· verglichen/)).not.toBeInTheDocument();
-    // Each read of the key is audited: none before the fresh login.
-    expect(recoveryCeremony.dealer).not.toHaveBeenCalled();
   });
 
   it('reads no key once it has dealt', async () => {
@@ -325,7 +340,7 @@ describe('dealing in a resharing', () => {
       crypto: { certifyChain: vi.fn().mockResolvedValue(certified) },
     });
     expect(await screen.findByText(/an Ihren früheren Schlüssel gebunden/)).toBeInTheDocument();
-    await userEvent.type(screen.getByLabelText('Passphrase'), 'the old one');
+    await userEvent.type(screen.getByLabelText('Zugangsschlüssel (Passphrase)'), 'the old one');
     await userEvent.click(screen.getByRole('button', { name: 'Früheren Schlüssel entsperren' }));
     expect(
       await screen.findByRole('button', { name: 'Meinen Anteil weitergeben' })
@@ -346,7 +361,7 @@ describe('dealing in a resharing', () => {
       crypto: { certifyChain: vi.fn().mockResolvedValue(certified) },
     });
     expect(await screen.findByText(/an Ihren früheren Schlüssel gebunden/)).toBeInTheDocument();
-    await userEvent.type(screen.getByLabelText('Passphrase'), 'the old one');
+    await userEvent.type(screen.getByLabelText('Zugangsschlüssel (Passphrase)'), 'the old one');
     await userEvent.click(screen.getByRole('button', { name: 'Früheren Schlüssel entsperren' }));
     expect(
       await screen.findByRole('button', { name: 'Meinen Anteil weitergeben' })

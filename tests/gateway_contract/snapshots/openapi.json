@@ -1,20 +1,25 @@
 {
   "components": {
     "schemas": {
-      "AbortBody": {
+      "Activate": {
         "additionalProperties": false,
         "properties": {
-          "reason": {
-            "maxLength": 40,
-            "minLength": 1,
-            "title": "Reason",
+          "proof": {
+            "maxLength": 43,
+            "minLength": 43,
+            "title": "Proof",
             "type": "string"
+          },
+          "savedConfirmation": {
+            "title": "Savedconfirmation",
+            "type": "boolean"
           }
         },
         "required": [
-          "reason"
+          "proof",
+          "savedConfirmation"
         ],
-        "title": "AbortBody",
+        "title": "Activate",
         "type": "object"
       },
       "ActivateSessionRequest": {
@@ -134,35 +139,43 @@
         "title": "AmendmentBody",
         "type": "object"
       },
-      "ApproveBody": {
+      "AssignBody": {
         "additionalProperties": false,
         "properties": {
-          "partials": {
-            "additionalProperties": {
-              "maxLength": 1024,
-              "minLength": 1,
-              "type": "string"
-            },
-            "maxProperties": 2000,
-            "minProperties": 1,
-            "propertyNames": {
-              "format": "uuid"
-            },
-            "title": "Partials",
-            "type": "object"
+          "key_version": {
+            "maximum": 10000.0,
+            "minimum": 1.0,
+            "title": "Key Version",
+            "type": "integer"
           },
-          "signature": {
-            "maxLength": 86,
-            "minLength": 86,
-            "title": "Signature",
+          "reviewer_key_version": {
+            "maximum": 10000.0,
+            "minimum": 1.0,
+            "title": "Reviewer Key Version",
+            "type": "integer"
+          },
+          "reviewer_sub": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:@-]{0,254}$",
+            "title": "Reviewer Sub",
             "type": "string"
+          },
+          "wraps": {
+            "items": {
+              "$ref": "#/components/schemas/WrapBody"
+            },
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Wraps",
+            "type": "array"
           }
         },
         "required": [
-          "partials",
-          "signature"
+          "key_version",
+          "reviewer_sub",
+          "reviewer_key_version",
+          "wraps"
         ],
-        "title": "ApproveBody",
+        "title": "AssignBody",
         "type": "object"
       },
       "AudioVariant": {
@@ -203,53 +216,160 @@
         "title": "BundledGuestLanguage",
         "type": "object"
       },
-      "ConfirmationBody": {
+      "Candidate": {
         "additionalProperties": false,
         "properties": {
-          "encrypted_share": {
-            "maxLength": 1024,
-            "minLength": 1,
-            "title": "Encrypted Share",
+          "conversationId": {
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "title": "Conversationid",
             "type": "string"
           },
-          "share_proof_c": {
-            "anyOf": [
-              {
-                "maxLength": 43,
-                "minLength": 43,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Share Proof C"
+          "employeeSub": {
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Employeesub",
+            "type": "string"
           },
-          "share_proof_s": {
-            "anyOf": [
-              {
-                "maxLength": 43,
-                "minLength": 43,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Share Proof S"
+          "endedAt": {
+            "title": "Endedat",
+            "type": "string"
           },
-          "transcript_signature": {
-            "maxLength": 86,
-            "minLength": 86,
-            "title": "Transcript Signature",
+          "keyIds": {
+            "items": {
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+              "type": "string"
+            },
+            "title": "Keyids",
+            "type": "array"
+          },
+          "keyScopes": {
+            "items": {
+              "$ref": "#/components/schemas/KeyScope"
+            },
+            "title": "Keyscopes",
+            "type": "array"
+          },
+          "organisationKeyIds": {
+            "items": {
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+              "type": "string"
+            },
+            "title": "Organisationkeyids",
+            "type": "array"
+          },
+          "startedAt": {
+            "title": "Startedat",
             "type": "string"
           }
         },
         "required": [
-          "transcript_signature",
-          "encrypted_share"
+          "conversationId",
+          "employeeSub",
+          "startedAt",
+          "endedAt",
+          "keyIds",
+          "organisationKeyIds",
+          "keyScopes"
         ],
-        "title": "ConfirmationBody",
+        "title": "Candidate",
+        "type": "object"
+      },
+      "Candidates": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Candidate"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "nextCursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nextcursor"
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "title": "Candidates",
+        "type": "object"
+      },
+      "Challenge": {
+        "additionalProperties": false,
+        "properties": {
+          "R": {
+            "maxLength": 87,
+            "minLength": 87,
+            "title": "R",
+            "type": "string"
+          },
+          "ct": {
+            "maxLength": 64,
+            "minLength": 64,
+            "title": "Ct",
+            "type": "string"
+          },
+          "nonce": {
+            "maxLength": 16,
+            "minLength": 16,
+            "title": "Nonce",
+            "type": "string"
+          },
+          "t": {
+            "const": "SSF-ORG-POSSESSION-V1",
+            "title": "T",
+            "type": "string"
+          },
+          "v": {
+            "maximum": 1.0,
+            "minimum": 1.0,
+            "title": "V",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "v",
+          "R",
+          "nonce",
+          "ct",
+          "t"
+        ],
+        "title": "Challenge",
+        "type": "object"
+      },
+      "Commit": {
+        "additionalProperties": false,
+        "properties": {
+          "proof": {
+            "maxLength": 43,
+            "minLength": 43,
+            "title": "Proof",
+            "type": "string"
+          },
+          "wraps": {
+            "items": {
+              "$ref": "#/components/schemas/Submission"
+            },
+            "maxItems": 1000,
+            "minItems": 1,
+            "title": "Wraps",
+            "type": "array"
+          }
+        },
+        "required": [
+          "proof",
+          "wraps"
+        ],
+        "title": "Commit",
         "type": "object"
       },
       "ContentBranding": {
@@ -709,54 +829,78 @@
         "title": "ContentStartpage",
         "type": "object"
       },
-      "DealingBody": {
+      "DecisionBody": {
         "additionalProperties": false,
         "properties": {
-          "c": {
-            "maxLength": 43,
-            "minLength": 43,
-            "title": "C",
-            "type": "string"
-          },
-          "commitments": {
+          "notes": {
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/NoteBody"
             },
-            "maxItems": 5,
-            "minItems": 1,
-            "title": "Commitments",
+            "maxItems": 5000,
+            "title": "Notes",
             "type": "array"
           },
-          "s": {
-            "maxLength": 43,
-            "minLength": 43,
-            "title": "S",
+          "outcome": {
+            "enum": [
+              "approved",
+              "not_approved"
+            ],
+            "title": "Outcome",
             "type": "string"
+          },
+          "overall": {
+            "anyOf": [
+              {
+                "maxLength": 43731,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Overall"
           },
           "signature": {
             "maxLength": 86,
             "minLength": 86,
             "title": "Signature",
             "type": "string"
-          },
-          "subshares": {
-            "additionalProperties": {
-              "type": "string"
-            },
-            "maxProperties": 15,
-            "minProperties": 1,
-            "title": "Subshares",
-            "type": "object"
           }
         },
         "required": [
-          "commitments",
-          "c",
-          "s",
-          "signature",
-          "subshares"
+          "outcome",
+          "signature"
         ],
-        "title": "DealingBody",
+        "title": "DecisionBody",
+        "type": "object"
+      },
+      "DraftBody": {
+        "additionalProperties": false,
+        "properties": {
+          "notes": {
+            "items": {
+              "$ref": "#/components/schemas/NoteBody"
+            },
+            "maxItems": 5000,
+            "title": "Notes",
+            "type": "array"
+          },
+          "overall": {
+            "anyOf": [
+              {
+                "maxLength": 43731,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Overall"
+          }
+        },
+        "title": "DraftBody",
         "type": "object"
       },
       "EnrolmentBody": {
@@ -787,6 +931,81 @@
           "blob"
         ],
         "title": "EnrolmentBody",
+        "type": "object"
+      },
+      "Envelope": {
+        "additionalProperties": false,
+        "properties": {
+          "R": {
+            "maxLength": 87,
+            "minLength": 87,
+            "title": "R",
+            "type": "string"
+          },
+          "ct": {
+            "maxLength": 64,
+            "minLength": 64,
+            "title": "Ct",
+            "type": "string"
+          },
+          "nonce": {
+            "maxLength": 16,
+            "minLength": 16,
+            "title": "Nonce",
+            "type": "string"
+          },
+          "t": {
+            "const": "SSF-CK-WRAP-V2",
+            "title": "T",
+            "type": "string"
+          },
+          "v": {
+            "maximum": 1.0,
+            "minimum": 1.0,
+            "title": "V",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "v",
+          "R",
+          "nonce",
+          "ct",
+          "t"
+        ],
+        "title": "Envelope",
+        "type": "object"
+      },
+      "ErrorDetail": {
+        "additionalProperties": false,
+        "properties": {
+          "error_code": {
+            "title": "Error Code",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "error_code",
+          "message"
+        ],
+        "title": "ErrorDetail",
+        "type": "object"
+      },
+      "ErrorResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "detail": {
+            "$ref": "#/components/schemas/ErrorDetail"
+          }
+        },
+        "required": [
+          "detail"
+        ],
+        "title": "ErrorResponse",
         "type": "object"
       },
       "ExtensionBody": {
@@ -1301,55 +1520,6 @@
         "title": "FeedbackSummaryResponse",
         "type": "object"
       },
-      "FileBody": {
-        "additionalProperties": false,
-        "properties": {
-          "conversation_ids": {
-            "items": {
-              "format": "uuid",
-              "type": "string"
-            },
-            "maxItems": 2000,
-            "minItems": 1,
-            "title": "Conversation Ids",
-            "type": "array"
-          },
-          "kind": {
-            "default": "access",
-            "enum": [
-              "access",
-              "key_recovery"
-            ],
-            "title": "Kind",
-            "type": "string"
-          },
-          "reason": {
-            "maxLength": 1000,
-            "minLength": 1,
-            "title": "Reason",
-            "type": "string"
-          },
-          "request_id": {
-            "format": "uuid",
-            "title": "Request Id",
-            "type": "string"
-          },
-          "signature": {
-            "maxLength": 86,
-            "minLength": 86,
-            "title": "Signature",
-            "type": "string"
-          }
-        },
-        "required": [
-          "request_id",
-          "reason",
-          "conversation_ids",
-          "signature"
-        ],
-        "title": "FileBody",
-        "type": "object"
-      },
       "GuestLanguagesResponse": {
         "properties": {
           "languages": {
@@ -1477,6 +1647,65 @@
         "title": "InstallationContentResponse",
         "type": "object"
       },
+      "IntegrityBody": {
+        "additionalProperties": false,
+        "properties": {
+          "stage": {
+            "enum": [
+              "trust",
+              "wrap",
+              "chain",
+              "stamp",
+              "object",
+              "verification"
+            ],
+            "title": "Stage",
+            "type": "string"
+          }
+        },
+        "required": [
+          "stage"
+        ],
+        "title": "IntegrityBody",
+        "type": "object"
+      },
+      "KeyScope": {
+        "additionalProperties": false,
+        "properties": {
+          "keyId": {
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "title": "Keyid",
+            "type": "string"
+          },
+          "organisationKeyId": {
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "title": "Organisationkeyid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "keyId",
+          "organisationKeyId"
+        ],
+        "title": "KeyScope",
+        "type": "object"
+      },
+      "LanguagesResponse": {
+        "properties": {
+          "languages": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Languages",
+            "type": "array"
+          }
+        },
+        "required": [
+          "languages"
+        ],
+        "title": "LanguagesResponse",
+        "type": "object"
+      },
       "LegalInformation": {
         "properties": {
           "locale": {
@@ -1524,6 +1753,22 @@
           "bodyHtml"
         ],
         "title": "LegalInformationSection",
+        "type": "object"
+      },
+      "LinkBody": {
+        "additionalProperties": false,
+        "properties": {
+          "token": {
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token"
+        ],
+        "title": "LinkBody",
         "type": "object"
       },
       "LocalizedRecordingStatus": {
@@ -1637,70 +1882,184 @@
         "title": "MarkBody",
         "type": "object"
       },
-      "PaperConfirmationBody": {
+      "NoteBody": {
         "additionalProperties": false,
         "properties": {
-          "transcript_hash": {
-            "maxLength": 43,
-            "minLength": 43,
-            "title": "Transcript Hash",
+          "ciphertext": {
+            "maxLength": 87428,
+            "minLength": 1,
+            "title": "Ciphertext",
+            "type": "string"
+          },
+          "entry_id": {
+            "format": "uuid",
+            "title": "Entry Id",
+            "type": "string"
+          },
+          "key_id": {
+            "format": "uuid",
+            "title": "Key Id",
             "type": "string"
           }
         },
         "required": [
-          "transcript_hash"
+          "entry_id",
+          "key_id",
+          "ciphertext"
         ],
-        "title": "PaperConfirmationBody",
+        "title": "NoteBody",
         "type": "object"
       },
-      "PaperDealingBody": {
+      "OrganisationKey": {
         "additionalProperties": false,
         "properties": {
-          "c": {
-            "maxLength": 43,
-            "minLength": 43,
-            "title": "C",
+          "activatedAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Activatedat"
+          },
+          "createdAt": {
+            "title": "Createdat",
             "type": "string"
           },
-          "commitments": {
-            "items": {
-              "type": "string"
-            },
-            "maxItems": 5,
-            "minItems": 1,
-            "title": "Commitments",
-            "type": "array"
+          "fingerprint": {
+            "title": "Fingerprint",
+            "type": "string"
           },
-          "dealer_index": {
-            "maximum": 15.0,
-            "minimum": 1.0,
-            "title": "Dealer Index",
+          "keyId": {
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "title": "Keyid",
+            "type": "string"
+          },
+          "publicKey": {
+            "title": "Publickey",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "prepared",
+              "active",
+              "superseded"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
             "type": "integer"
-          },
-          "s": {
-            "maxLength": 43,
-            "minLength": 43,
-            "title": "S",
-            "type": "string"
-          },
-          "subshares": {
-            "additionalProperties": {
-              "type": "string"
-            },
-            "maxProperties": 15,
-            "minProperties": 1,
-            "title": "Subshares",
-            "type": "object"
           }
         },
         "required": [
-          "dealer_index",
-          "commitments",
-          "c",
-          "s",
-          "subshares"
+          "keyId",
+          "version",
+          "publicKey",
+          "fingerprint",
+          "state",
+          "createdAt",
+          "activatedAt"
         ],
-        "title": "PaperDealingBody",
+        "title": "OrganisationKey",
+        "type": "object"
+      },
+      "PersonalBlob": {
+        "additionalProperties": false,
+        "properties": {
+          "blob": {
+            "title": "Blob",
+            "type": "string"
+          },
+          "createdAt": {
+            "title": "Createdat",
+            "type": "string"
+          },
+          "encPub": {
+            "title": "Encpub",
+            "type": "string"
+          },
+          "fingerprint": {
+            "title": "Fingerprint",
+            "type": "string"
+          },
+          "sigPub": {
+            "title": "Sigpub",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "active",
+              "superseded",
+              "revoked",
+              "left"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "state",
+          "fingerprint",
+          "encPub",
+          "sigPub",
+          "createdAt",
+          "blob"
+        ],
+        "title": "PersonalBlob",
+        "type": "object"
+      },
+      "PersonalVersion": {
+        "additionalProperties": false,
+        "properties": {
+          "createdAt": {
+            "title": "Createdat",
+            "type": "string"
+          },
+          "encPub": {
+            "title": "Encpub",
+            "type": "string"
+          },
+          "fingerprint": {
+            "title": "Fingerprint",
+            "type": "string"
+          },
+          "sigPub": {
+            "title": "Sigpub",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "active",
+              "superseded",
+              "revoked",
+              "left"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "state",
+          "fingerprint",
+          "encPub",
+          "sigPub",
+          "createdAt"
+        ],
+        "title": "PersonalVersion",
         "type": "object"
       },
       "PlaybackBody": {
@@ -1725,6 +2084,174 @@
           "event"
         ],
         "title": "PlaybackBody",
+        "type": "object"
+      },
+      "PrepareOrg": {
+        "additionalProperties": false,
+        "properties": {
+          "expectedActiveKeyId": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expectedactivekeyid"
+          },
+          "publicKey": {
+            "maxLength": 87,
+            "minLength": 87,
+            "title": "Publickey",
+            "type": "string"
+          }
+        },
+        "required": [
+          "publicKey",
+          "expectedActiveKeyId"
+        ],
+        "title": "PrepareOrg",
+        "type": "object"
+      },
+      "PrepareTransfer": {
+        "additionalProperties": false,
+        "properties": {
+          "conversationIds": {
+            "items": {
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+              "type": "string"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Conversationids",
+            "type": "array"
+          },
+          "expectedTargetFingerprint": {
+            "maxLength": 43,
+            "minLength": 43,
+            "title": "Expectedtargetfingerprint",
+            "type": "string"
+          },
+          "expectedTargetKeyVersion": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 2147483647.0,
+            "title": "Expectedtargetkeyversion",
+            "type": "integer"
+          },
+          "organisationKeyId": {
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "title": "Organisationkeyid",
+            "type": "string"
+          },
+          "reason": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          },
+          "targetUserSub": {
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Targetusersub",
+            "type": "string"
+          }
+        },
+        "required": [
+          "conversationIds",
+          "organisationKeyId",
+          "targetUserSub",
+          "expectedTargetKeyVersion",
+          "expectedTargetFingerprint",
+          "reason"
+        ],
+        "title": "PrepareTransfer",
+        "type": "object"
+      },
+      "PreparedKey": {
+        "additionalProperties": false,
+        "properties": {
+          "challengeEnvelope": {
+            "$ref": "#/components/schemas/Challenge"
+          },
+          "expiresAt": {
+            "title": "Expiresat",
+            "type": "string"
+          },
+          "fingerprint": {
+            "title": "Fingerprint",
+            "type": "string"
+          },
+          "keyId": {
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "title": "Keyid",
+            "type": "string"
+          },
+          "preparationId": {
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "title": "Preparationid",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "preparationId",
+          "keyId",
+          "version",
+          "fingerprint",
+          "expiresAt",
+          "challengeEnvelope"
+        ],
+        "title": "PreparedKey",
+        "type": "object"
+      },
+      "PreparedTransfer": {
+        "additionalProperties": false,
+        "properties": {
+          "challengeEnvelope": {
+            "$ref": "#/components/schemas/Challenge"
+          },
+          "expiresAt": {
+            "title": "Expiresat",
+            "type": "string"
+          },
+          "keys": {
+            "items": {
+              "$ref": "#/components/schemas/SourceKey"
+            },
+            "title": "Keys",
+            "type": "array"
+          },
+          "organisationKey": {
+            "$ref": "#/components/schemas/OrganisationKey"
+          },
+          "scopeDigest": {
+            "title": "Scopedigest",
+            "type": "string"
+          },
+          "targetKey": {
+            "$ref": "#/components/schemas/TargetKey"
+          },
+          "transferId": {
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "title": "Transferid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "transferId",
+          "scopeDigest",
+          "expiresAt",
+          "organisationKey",
+          "targetKey",
+          "challengeEnvelope",
+          "keys"
+        ],
+        "title": "PreparedTransfer",
         "type": "object"
       },
       "ProvidedGuestContent": {
@@ -1864,22 +2391,6 @@
           "expires_at"
         ],
         "title": "RealtimeTicketResponse",
-        "type": "object"
-      },
-      "ReasonBody": {
-        "additionalProperties": false,
-        "properties": {
-          "reason": {
-            "maxLength": 1000,
-            "minLength": 1,
-            "title": "Reason",
-            "type": "string"
-          }
-        },
-        "required": [
-          "reason"
-        ],
-        "title": "ReasonBody",
         "type": "object"
       },
       "RecordingAnswerBody": {
@@ -2045,91 +2556,49 @@
         "title": "ReenrolmentBody",
         "type": "object"
       },
-      "RejectionBody": {
+      "Registry": {
         "additionalProperties": false,
         "properties": {
-          "attempt": {
-            "maximum": 100.0,
-            "minimum": 1.0,
-            "title": "Attempt",
-            "type": "integer"
-          },
-          "fault": {
-            "enum": [
-              "partial_unreadable",
-              "proof_invalid"
-            ],
-            "title": "Fault",
-            "type": "string"
-          },
-          "holder_index": {
-            "maximum": 15.0,
-            "minimum": 1.0,
-            "title": "Holder Index",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "holder_index",
-          "attempt",
-          "fault"
-        ],
-        "title": "RejectionBody",
-        "type": "object"
-      },
-      "ResharingBody": {
-        "additionalProperties": false,
-        "properties": {
-          "custodians": {
-            "items": {
-              "type": "string"
-            },
-            "maxItems": 10,
-            "minItems": 2,
-            "title": "Custodians",
-            "type": "array"
-          },
-          "dealers": {
-            "items": {
-              "type": "integer"
-            },
-            "maxItems": 5,
-            "minItems": 1,
-            "title": "Dealers",
-            "type": "array"
-          },
-          "holders_ceremony_id": {
-            "format": "uuid",
-            "title": "Holders Ceremony Id",
-            "type": "string"
-          },
-          "k": {
-            "maximum": 5.0,
-            "minimum": 1.0,
-            "title": "K",
-            "type": "integer"
-          },
-          "paper_device_pub": {
+          "activeKeyId": {
             "anyOf": [
               {
-                "maxLength": 87,
-                "minLength": 87,
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
                 "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Paper Device Pub"
+            "title": "Activekeyid"
+          },
+          "keys": {
+            "items": {
+              "$ref": "#/components/schemas/OrganisationKey"
+            },
+            "title": "Keys",
+            "type": "array"
           }
         },
         "required": [
-          "k",
-          "custodians",
-          "dealers",
-          "holders_ceremony_id"
+          "keys",
+          "activeKeyId"
         ],
-        "title": "ResharingBody",
+        "title": "Registry",
+        "type": "object"
+      },
+      "ReviewStartBody": {
+        "additionalProperties": false,
+        "properties": {
+          "expected_head_seq": {
+            "minimum": 1.0,
+            "title": "Expected Head Seq",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "expected_head_seq"
+        ],
+        "title": "ReviewStartBody",
         "type": "object"
       },
       "SessionCreateResponse": {
@@ -2281,6 +2750,94 @@
         "title": "SessionStatusResponse",
         "type": "object"
       },
+      "Signer": {
+        "additionalProperties": false,
+        "properties": {
+          "keyId": {
+            "title": "Keyid",
+            "type": "string"
+          },
+          "publicKey": {
+            "title": "Publickey",
+            "type": "string"
+          }
+        },
+        "required": [
+          "keyId",
+          "publicKey"
+        ],
+        "title": "Signer",
+        "type": "object"
+      },
+      "Signers": {
+        "additionalProperties": false,
+        "properties": {
+          "keys": {
+            "items": {
+              "$ref": "#/components/schemas/Signer"
+            },
+            "title": "Keys",
+            "type": "array"
+          }
+        },
+        "required": [
+          "keys"
+        ],
+        "title": "Signers",
+        "type": "object"
+      },
+      "SourceKey": {
+        "additionalProperties": false,
+        "properties": {
+          "conversationId": {
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "title": "Conversationid",
+            "type": "string"
+          },
+          "epoch": {
+            "title": "Epoch",
+            "type": "integer"
+          },
+          "keyId": {
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "title": "Keyid",
+            "type": "string"
+          },
+          "sourceSigner": {
+            "$ref": "#/components/schemas/Signer"
+          },
+          "sourceWrap": {
+            "$ref": "#/components/schemas/SourceWrap"
+          }
+        },
+        "required": [
+          "conversationId",
+          "keyId",
+          "epoch",
+          "sourceWrap",
+          "sourceSigner"
+        ],
+        "title": "SourceKey",
+        "type": "object"
+      },
+      "SourceWrap": {
+        "additionalProperties": false,
+        "properties": {
+          "envelope": {
+            "$ref": "#/components/schemas/Envelope"
+          },
+          "signature": {
+            "title": "Signature",
+            "type": "string"
+          }
+        },
+        "required": [
+          "envelope",
+          "signature"
+        ],
+        "title": "SourceWrap",
+        "type": "object"
+      },
       "StaffContentResponse": {
         "properties": {
           "branding": {
@@ -2351,43 +2908,65 @@
         "title": "StaffContentResponse",
         "type": "object"
       },
-      "StartBody": {
+      "Submission": {
         "additionalProperties": false,
         "properties": {
-          "custodians": {
-            "items": {
-              "type": "string"
-            },
-            "maxItems": 10,
-            "minItems": 2,
-            "title": "Custodians",
-            "type": "array"
+          "conversationId": {
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "title": "Conversationid",
+            "type": "string"
           },
-          "k": {
-            "maximum": 5.0,
-            "minimum": 1.0,
-            "title": "K",
-            "type": "integer"
+          "envelope": {
+            "$ref": "#/components/schemas/Envelope"
           },
-          "paper_device_pub": {
-            "anyOf": [
-              {
-                "maxLength": 87,
-                "minLength": 87,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Paper Device Pub"
+          "keyId": {
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "title": "Keyid",
+            "type": "string"
           }
         },
         "required": [
-          "k",
-          "custodians"
+          "conversationId",
+          "keyId",
+          "envelope"
         ],
-        "title": "StartBody",
+        "title": "Submission",
+        "type": "object"
+      },
+      "TargetKey": {
+        "additionalProperties": false,
+        "properties": {
+          "encPub": {
+            "title": "Encpub",
+            "type": "string"
+          },
+          "fingerprint": {
+            "title": "Fingerprint",
+            "type": "string"
+          },
+          "sigPub": {
+            "title": "Sigpub",
+            "type": "string"
+          },
+          "userSub": {
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Usersub",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "userSub",
+          "version",
+          "fingerprint",
+          "encPub",
+          "sigPub"
+        ],
+        "title": "TargetKey",
         "type": "object"
       },
       "TelemetryProbeResponse": {
@@ -2420,6 +2999,97 @@
           "outcome"
         ],
         "title": "TelemetryProbeResponse",
+        "type": "object"
+      },
+      "TransferReceipt": {
+        "additionalProperties": false,
+        "properties": {
+          "committedAt": {
+            "title": "Committedat",
+            "type": "string"
+          },
+          "grantedKeyIds": {
+            "items": {
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+              "type": "string"
+            },
+            "title": "Grantedkeyids",
+            "type": "array"
+          },
+          "scopeDigest": {
+            "title": "Scopedigest",
+            "type": "string"
+          },
+          "status": {
+            "const": "committed",
+            "title": "Status",
+            "type": "string"
+          },
+          "targetKeyVersion": {
+            "title": "Targetkeyversion",
+            "type": "integer"
+          },
+          "targetUserSub": {
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Targetusersub",
+            "type": "string"
+          },
+          "transferId": {
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "title": "Transferid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "transferId",
+          "status",
+          "targetUserSub",
+          "targetKeyVersion",
+          "scopeDigest",
+          "grantedKeyIds",
+          "committedAt"
+        ],
+        "title": "TransferReceipt",
+        "type": "object"
+      },
+      "TranslationItem": {
+        "properties": {
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "TranslationItem",
+        "type": "object"
+      },
+      "TranslationResponse": {
+        "properties": {
+          "source_lang": {
+            "title": "Source Lang",
+            "type": "string"
+          },
+          "target_lang": {
+            "title": "Target Lang",
+            "type": "string"
+          },
+          "translations": {
+            "items": {
+              "$ref": "#/components/schemas/TranslationItem"
+            },
+            "title": "Translations",
+            "type": "array"
+          }
+        },
+        "required": [
+          "translations",
+          "source_lang",
+          "target_lang"
+        ],
+        "title": "TranslationResponse",
         "type": "object"
       },
       "UnprovidedGuestContent": {
@@ -2459,28 +3129,65 @@
         "title": "UnprovidedGuestContent",
         "type": "object"
       },
-      "UnrecoverableItem": {
-        "additionalProperties": false,
+      "UsageReport": {
         "properties": {
-          "key_id": {
-            "format": "uuid",
-            "title": "Key Id",
+          "complete": {
+            "title": "Complete",
+            "type": "boolean"
+          },
+          "coverage_start": {
+            "format": "date-time",
+            "title": "Coverage Start",
             "type": "string"
           },
-          "stage": {
-            "enum": [
-              "wrap_signature",
-              "wrap_damaged"
-            ],
-            "title": "Stage",
+          "organisation": {
+            "$ref": "#/components/schemas/UsageScope"
+          },
+          "personal": {
+            "$ref": "#/components/schemas/UsageScope"
+          },
+          "server": {
+            "$ref": "#/components/schemas/UsageScope"
+          },
+          "window_end": {
+            "format": "date-time",
+            "title": "Window End",
+            "type": "string"
+          },
+          "window_start": {
+            "format": "date-time",
+            "title": "Window Start",
             "type": "string"
           }
         },
         "required": [
-          "key_id",
-          "stage"
+          "window_start",
+          "window_end",
+          "coverage_start",
+          "complete",
+          "personal",
+          "organisation",
+          "server"
         ],
-        "title": "UnrecoverableItem",
+        "title": "UsageReport",
+        "type": "object"
+      },
+      "UsageScope": {
+        "properties": {
+          "by_language": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "By Language",
+            "type": "object"
+          },
+          "total_seconds": {
+            "default": 0,
+            "title": "Total Seconds",
+            "type": "number"
+          }
+        },
+        "title": "UsageScope",
         "type": "object"
       },
       "ValidationError": {
@@ -2523,18 +3230,42 @@
         "title": "ValidationError",
         "type": "object"
       },
-      "WrapItem": {
+      "VersionCatalog": {
+        "additionalProperties": false,
+        "properties": {
+          "activeVersion": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Activeversion"
+          },
+          "versions": {
+            "items": {
+              "$ref": "#/components/schemas/PersonalVersion"
+            },
+            "title": "Versions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "versions",
+          "activeVersion"
+        ],
+        "title": "VersionCatalog",
+        "type": "object"
+      },
+      "WrapBody": {
         "additionalProperties": false,
         "properties": {
           "blob": {
-            "maxLength": 1024,
+            "maxLength": 2048,
             "minLength": 1,
             "title": "Blob",
-            "type": "string"
-          },
-          "conversation_id": {
-            "format": "uuid",
-            "title": "Conversation Id",
             "type": "string"
           },
           "key_id": {
@@ -2550,87 +3281,25 @@
           }
         },
         "required": [
-          "conversation_id",
           "key_id",
           "blob",
           "signature"
         ],
-        "title": "WrapItem",
+        "title": "WrapBody",
         "type": "object"
-      },
-      "WrapsBody": {
-        "additionalProperties": false,
-        "properties": {
-          "unrecoverable": {
-            "items": {
-              "$ref": "#/components/schemas/UnrecoverableItem"
-            },
-            "maxItems": 2000,
-            "title": "Unrecoverable",
-            "type": "array"
-          },
-          "wraps": {
-            "items": {
-              "$ref": "#/components/schemas/WrapItem"
-            },
-            "maxItems": 2000,
-            "title": "Wraps",
-            "type": "array"
-          }
-        },
-        "required": [
-          "wraps"
-        ],
-        "title": "WrapsBody",
-        "type": "object"
-      },
-      "services__api_gateway__routes__recording_archive__IntegrityBody": {
-        "additionalProperties": false,
-        "properties": {
-          "stage": {
-            "enum": [
-              "trust",
-              "wrap",
-              "chain",
-              "stamp",
-              "object"
-            ],
-            "title": "Stage",
-            "type": "string"
-          }
-        },
-        "required": [
-          "stage"
-        ],
-        "title": "IntegrityBody",
-        "type": "object"
-      },
-      "services__api_gateway__routes__recording_recovery__IntegrityBody": {
-        "additionalProperties": false,
-        "properties": {
-          "stage": {
-            "enum": [
-              "trust",
-              "wrap_signature",
-              "approval_signature",
-              "partial_hash",
-              "wrap_damaged"
-            ],
-            "title": "Stage",
-            "type": "string"
-          }
-        },
-        "required": [
-          "stage"
-        ],
-        "title": "IntegrityBody",
-        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "TextTranslationApiKey": {
+        "in": "header",
+        "name": "X-API-Key",
+        "type": "apiKey"
       }
     }
   },
   "info": {
     "description": "\n    Echtzeit-Sprachverarbeitung und Übersetzung mit WebSocket-Unterstützung.\n\n    ## Session Workflow\n\n    1. **Admin** erstellt Session via `/api/admin/session/create`\n    2. **Customer** aktiviert Session via `/api/customer/session/activate`\n    3. Beide beziehen ein kurzlebiges Realtime-Ticket und verbinden sich über\n       ihren rollenspezifischen WebSocket-Endpunkt\n    4. Nachrichten werden bidirektional übersetzt und zugestellt\n\n    ## Connection Types\n\n    - `admin`: Deutschsprachiger Mitarbeiter (administrative staff member)\n    - `customer`: Mehrsprachiger Kunde/Bürger (multilingual end-user/citizen)\n\n    ## WebSocket Architecture\n\n    Das System verwendet einen zentralen **WebSocketManager** als Singleton:\n    - Eine Instanz verwaltet alle Verbindungen\n    - Dependency Injection via `get_websocket_manager()`\n    - Differenzierte Broadcasts (Admin ≠ Customer Nachricht)\n    - Prometheus Metrics für Monitoring\n    ",
-    "title": "KasselDIALOG API Gateway",
+    "title": "Smart Speech Flow API Gateway",
     "version": "1.1.0"
   },
   "openapi": "3.1.0",
@@ -2738,6 +3407,70 @@
         "tags": [
           "admin",
           "admin"
+        ]
+      }
+    },
+    "/api/admin/dashboard/conversations": {
+      "get": {
+        "operationId": "conversations_api_admin_dashboard_conversations_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 1024,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Conversations Api Admin Dashboard Conversations Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Conversations",
+        "tags": [
+          "dashboard"
         ]
       }
     },
@@ -2893,29 +3626,6 @@
         ]
       }
     },
-    "/api/admin/recording/archive/trust": {
-      "get": {
-        "operationId": "trust_api_admin_recording_archive_trust_get",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Trust Api Admin Recording Archive Trust Get",
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "summary": "Trust",
-        "tags": [
-          "recording"
-        ]
-      }
-    },
     "/api/admin/recording/archive/{conversation_id}": {
       "get": {
         "operationId": "open_one_api_admin_recording_archive__conversation_id__get",
@@ -2928,6 +3638,28 @@
               "format": "uuid",
               "title": "Conversation Id",
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "preferred_key_version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "exclusiveMinimum": 0,
+                    "maximum": 2147483647,
+                    "type": "integer"
+                  },
+                  "maxItems": 100,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Preferred Key Version"
             }
           }
         ],
@@ -3036,7 +3768,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/services__api_gateway__routes__recording_archive__IntegrityBody"
+                "$ref": "#/components/schemas/IntegrityBody"
               }
             }
           },
@@ -3123,250 +3855,17 @@
         ]
       }
     },
-    "/api/admin/recording/ceremony": {
+    "/api/admin/recording/archive/{conversation_id}/reviewers": {
       "get": {
-        "operationId": "ceremony_state_api_admin_recording_ceremony_get",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Ceremony State Api Admin Recording Ceremony Get",
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "summary": "Ceremony State",
-        "tags": [
-          "recording"
-        ]
-      },
-      "post": {
-        "operationId": "start_api_admin_recording_ceremony_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/StartBody"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Start Api Admin Recording Ceremony Post",
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Start",
-        "tags": [
-          "recording"
-        ]
-      }
-    },
-    "/api/admin/recording/ceremony/candidates": {
-      "get": {
-        "operationId": "candidates_api_admin_recording_ceremony_candidates_get",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Candidates Api Admin Recording Ceremony Candidates Get",
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "summary": "Candidates",
-        "tags": [
-          "recording"
-        ]
-      }
-    },
-    "/api/admin/recording/ceremony/resharing": {
-      "post": {
-        "operationId": "start_resharing_api_admin_recording_ceremony_resharing_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ResharingBody"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Start Resharing Api Admin Recording Ceremony Resharing Post",
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Start Resharing",
-        "tags": [
-          "recording"
-        ]
-      }
-    },
-    "/api/admin/recording/ceremony/{ceremony_id}/abort": {
-      "post": {
-        "operationId": "abort_api_admin_recording_ceremony__ceremony_id__abort_post",
+        "operationId": "reviewers_api_admin_recording_archive__conversation_id__reviewers_get",
         "parameters": [
           {
             "in": "path",
-            "name": "ceremony_id",
+            "name": "conversation_id",
             "required": true,
             "schema": {
               "format": "uuid",
-              "title": "Ceremony Id",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AbortBody"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "204": {
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Abort",
-        "tags": [
-          "recording"
-        ]
-      }
-    },
-    "/api/admin/recording/ceremony/{ceremony_id}/confirmations": {
-      "post": {
-        "operationId": "confirm_api_admin_recording_ceremony__ceremony_id__confirmations_post",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "ceremony_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Ceremony Id",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ConfirmationBody"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": {
-                    "type": "string"
-                  },
-                  "title": "Response Confirm Api Admin Recording Ceremony  Ceremony Id  Confirmations Post",
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Confirm",
-        "tags": [
-          "recording"
-        ]
-      }
-    },
-    "/api/admin/recording/ceremony/{ceremony_id}/dealer": {
-      "get": {
-        "operationId": "dealer_api_admin_recording_ceremony__ceremony_id__dealer_get",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "ceremony_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Ceremony Id",
+              "title": "Conversation Id",
               "type": "string"
             }
           }
@@ -3377,7 +3876,7 @@
               "application/json": {
                 "schema": {
                   "additionalProperties": true,
-                  "title": "Response Dealer Api Admin Recording Ceremony  Ceremony Id  Dealer Get",
+                  "title": "Response Reviewers Api Admin Recording Archive  Conversation Id  Reviewers Get",
                   "type": "object"
                 }
               }
@@ -3395,23 +3894,23 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Dealer",
+        "summary": "Reviewers",
         "tags": [
           "recording"
         ]
       }
     },
-    "/api/admin/recording/ceremony/{ceremony_id}/dealings": {
+    "/api/admin/recording/archive/{conversation_id}/verifications": {
       "post": {
-        "operationId": "deal_api_admin_recording_ceremony__ceremony_id__dealings_post",
+        "operationId": "assign_api_admin_recording_archive__conversation_id__verifications_post",
         "parameters": [
           {
             "in": "path",
-            "name": "ceremony_id",
+            "name": "conversation_id",
             "required": true,
             "schema": {
               "format": "uuid",
-              "title": "Ceremony Id",
+              "title": "Conversation Id",
               "type": "string"
             }
           }
@@ -3420,7 +3919,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/DealingBody"
+                "$ref": "#/components/schemas/AssignBody"
               }
             }
           },
@@ -3431,10 +3930,8 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": {
-                    "type": "string"
-                  },
-                  "title": "Response Deal Api Admin Recording Ceremony  Ceremony Id  Dealings Post",
+                  "additionalProperties": true,
+                  "title": "Response Assign Api Admin Recording Archive  Conversation Id  Verifications Post",
                   "type": "object"
                 }
               }
@@ -3452,174 +3949,7 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Deal",
-        "tags": [
-          "recording"
-        ]
-      }
-    },
-    "/api/admin/recording/ceremony/{ceremony_id}/paper-confirmation": {
-      "post": {
-        "operationId": "confirm_paper_api_admin_recording_ceremony__ceremony_id__paper_confirmation_post",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "ceremony_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Ceremony Id",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PaperConfirmationBody"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": {
-                    "type": "string"
-                  },
-                  "title": "Response Confirm Paper Api Admin Recording Ceremony  Ceremony Id  Paper Confirmation Post",
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Confirm Paper",
-        "tags": [
-          "recording"
-        ]
-      }
-    },
-    "/api/admin/recording/ceremony/{ceremony_id}/paper-dealings": {
-      "post": {
-        "operationId": "paper_deal_api_admin_recording_ceremony__ceremony_id__paper_dealings_post",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "ceremony_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Ceremony Id",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PaperDealingBody"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": {
-                    "type": "string"
-                  },
-                  "title": "Response Paper Deal Api Admin Recording Ceremony  Ceremony Id  Paper Dealings Post",
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Paper Deal",
-        "tags": [
-          "recording"
-        ]
-      }
-    },
-    "/api/admin/recording/ceremony/{ceremony_id}/subshares": {
-      "get": {
-        "operationId": "subshares_api_admin_recording_ceremony__ceremony_id__subshares_get",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "ceremony_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Ceremony Id",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": {
-                    "additionalProperties": {
-                      "additionalProperties": {
-                        "type": "string"
-                      },
-                      "type": "object"
-                    },
-                    "type": "object"
-                  },
-                  "title": "Response Subshares Api Admin Recording Ceremony  Ceremony Id  Subshares Get",
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Subshares",
+        "summary": "Assign",
         "tags": [
           "recording"
         ]
@@ -3862,6 +4192,32 @@
         ]
       }
     },
+    "/api/admin/recording/key-policy": {
+      "get": {
+        "description": "Offer local passphrase files only when the current trusted policy enables them.",
+        "operationId": "key_policy_api_admin_recording_key_policy_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "boolean"
+                  },
+                  "title": "Response Key Policy Api Admin Recording Key Policy Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Key Policy",
+        "tags": [
+          "recording"
+        ]
+      }
+    },
     "/api/admin/recording/keys": {
       "post": {
         "operationId": "enrol_key_api_admin_recording_keys_post",
@@ -3932,7 +4288,7 @@
     },
     "/api/admin/recording/keys/reenrolment": {
       "get": {
-        "description": "What re-enrolling would cost: a custodian learns how many usable shares remain.",
+        "description": "What re-enrolling would cost, and the key waiting for its mailed link, if any.",
         "operationId": "reenrolment_impact_api_admin_recording_keys_reenrolment_get",
         "responses": {
           "200": {
@@ -4075,16 +4431,16 @@
         ]
       }
     },
-    "/api/admin/recording/recovery/approvals": {
+    "/api/admin/recording/reviews": {
       "get": {
-        "operationId": "approvals_api_admin_recording_recovery_approvals_get",
+        "operationId": "inbox_api_admin_recording_reviews_get",
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
                   "additionalProperties": true,
-                  "title": "Response Approvals Api Admin Recording Recovery Approvals Get",
+                  "title": "Response Inbox Api Admin Recording Reviews Get",
                   "type": "object"
                 }
               }
@@ -4092,23 +4448,23 @@
             "description": "Successful Response"
           }
         },
-        "summary": "Approvals",
+        "summary": "Inbox",
         "tags": [
           "recording"
         ]
       }
     },
-    "/api/admin/recording/recovery/approvals/{request_id}": {
+    "/api/admin/recording/reviews/{verification_id}": {
       "get": {
-        "operationId": "approval_api_admin_recording_recovery_approvals__request_id__get",
+        "operationId": "open_review_api_admin_recording_reviews__verification_id__get",
         "parameters": [
           {
             "in": "path",
-            "name": "request_id",
+            "name": "verification_id",
             "required": true,
             "schema": {
               "format": "uuid",
-              "title": "Request Id",
+              "title": "Verification Id",
               "type": "string"
             }
           }
@@ -4119,7 +4475,7 @@
               "application/json": {
                 "schema": {
                   "additionalProperties": true,
-                  "title": "Response Approval Api Admin Recording Recovery Approvals  Request Id  Get",
+                  "title": "Response Open Review Api Admin Recording Reviews  Verification Id  Get",
                   "type": "object"
                 }
               }
@@ -4137,21 +4493,23 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Approval",
+        "summary": "Open Review",
         "tags": [
           "recording"
         ]
-      },
+      }
+    },
+    "/api/admin/recording/reviews/{verification_id}/decision": {
       "post": {
-        "operationId": "approve_api_admin_recording_recovery_approvals__request_id__post",
+        "operationId": "decide_api_admin_recording_reviews__verification_id__decision_post",
         "parameters": [
           {
             "in": "path",
-            "name": "request_id",
+            "name": "verification_id",
             "required": true,
             "schema": {
               "format": "uuid",
-              "title": "Request Id",
+              "title": "Verification Id",
               "type": "string"
             }
           }
@@ -4160,17 +4518,21 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ApproveBody"
+                "$ref": "#/components/schemas/DecisionBody"
               }
             }
           },
           "required": true
         },
         "responses": {
-          "201": {
+          "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Decide Api Admin Recording Reviews  Verification Id  Decision Post",
+                  "type": "object"
+                }
               }
             },
             "description": "Successful Response"
@@ -4186,37 +4548,27 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Approve",
+        "summary": "Decide",
         "tags": [
           "recording"
         ]
       }
     },
-    "/api/admin/recording/recovery/approvals/{request_id}/decline": {
+    "/api/admin/recording/reviews/{verification_id}/decline": {
       "post": {
-        "operationId": "decline_api_admin_recording_recovery_approvals__request_id__decline_post",
+        "operationId": "decline_api_admin_recording_reviews__verification_id__decline_post",
         "parameters": [
           {
             "in": "path",
-            "name": "request_id",
+            "name": "verification_id",
             "required": true,
             "schema": {
               "format": "uuid",
-              "title": "Request Id",
+              "title": "Verification Id",
               "type": "string"
             }
           }
         ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ReasonBody"
-              }
-            }
-          },
-          "required": true
-        },
         "responses": {
           "204": {
             "description": "Successful Response"
@@ -4238,49 +4590,84 @@
         ]
       }
     },
-    "/api/admin/recording/recovery/candidates": {
-      "get": {
-        "operationId": "candidates_api_admin_recording_recovery_candidates_get",
+    "/api/admin/recording/reviews/{verification_id}/draft": {
+      "put": {
+        "operationId": "save_draft_api_admin_recording_reviews__verification_id__draft_put",
         "parameters": [
           {
-            "in": "query",
-            "name": "employee",
+            "in": "path",
+            "name": "verification_id",
             "required": true,
             "schema": {
-              "maxLength": 255,
-              "minLength": 1,
-              "title": "Employee",
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "from",
-            "required": true,
-            "schema": {
-              "format": "date-time",
-              "title": "From",
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "to",
-            "required": true,
-            "schema": {
-              "format": "date-time",
-              "title": "To",
+              "format": "uuid",
+              "title": "Verification Id",
               "type": "string"
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DraftBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Save Draft",
+        "tags": [
+          "recording"
+        ]
+      }
+    },
+    "/api/admin/recording/reviews/{verification_id}/start": {
+      "post": {
+        "operationId": "start_api_admin_recording_reviews__verification_id__start_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "verification_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Verification Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewStartBody"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
                   "additionalProperties": true,
-                  "title": "Response Candidates Api Admin Recording Recovery Candidates Get",
+                  "title": "Response Start Api Admin Recording Reviews  Verification Id  Start Post",
                   "type": "object"
                 }
               }
@@ -4296,6 +4683,127 @@
               }
             },
             "description": "Validation Error"
+          }
+        },
+        "summary": "Start",
+        "tags": [
+          "recording"
+        ]
+      }
+    },
+    "/api/admin/recording/v2/access-transfer/candidates": {
+      "get": {
+        "operationId": "candidates_api_admin_recording_v2_access_transfer_candidates_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "employeeSub",
+            "required": true,
+            "schema": {
+              "maxLength": 255,
+              "minLength": 1,
+              "title": "Employeesub",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 512,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Candidates"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Gone"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
           }
         },
         "summary": "Candidates",
@@ -4304,160 +4812,232 @@
         ]
       }
     },
-    "/api/admin/recording/recovery/employees": {
-      "get": {
-        "operationId": "employees_api_admin_recording_recovery_employees_get",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Employees Api Admin Recording Recovery Employees Get",
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "summary": "Employees",
-        "tags": [
-          "recording"
-        ]
-      }
-    },
-    "/api/admin/recording/recovery/own/candidates": {
-      "get": {
-        "description": "The caller's next key-recovery batch, and what remains after it (§9.6).",
-        "operationId": "own_candidates_api_admin_recording_recovery_own_candidates_get",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Own Candidates Api Admin Recording Recovery Own Candidates Get",
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "summary": "Own Candidates",
-        "tags": [
-          "recording"
-        ]
-      }
-    },
-    "/api/admin/recording/recovery/requests": {
-      "get": {
-        "operationId": "own_requests_api_admin_recording_recovery_requests_get",
-        "parameters": [
-          {
-            "in": "query",
-            "name": "kind",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "enum": [
-                    "access",
-                    "key_recovery"
-                  ],
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Kind"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Own Requests Api Admin Recording Recovery Requests Get",
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Own Requests",
-        "tags": [
-          "recording"
-        ]
-      },
+    "/api/admin/recording/v2/access-transfer/preparations": {
       "post": {
-        "operationId": "file_request_api_admin_recording_recovery_requests_post",
+        "operationId": "prepare_transfer_api_admin_recording_v2_access_transfer_preparations_post",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/FileBody"
+                "$ref": "#/components/schemas/PrepareTransfer"
               }
             }
           },
           "required": true
         },
         "responses": {
-          "201": {
+          "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response File Request Api Admin Recording Recovery Requests Post",
-                  "type": "object"
+                  "$ref": "#/components/schemas/PreparedTransfer"
                 }
               }
             },
             "description": "Successful Response"
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Gone"
+          },
           "422": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
           }
         },
-        "summary": "File Request",
+        "summary": "Prepare Transfer",
         "tags": [
           "recording"
         ]
       }
     },
-    "/api/admin/recording/recovery/requests/{request_id}": {
-      "get": {
-        "operationId": "progress_api_admin_recording_recovery_requests__request_id__get",
+    "/api/admin/recording/v2/access-transfer/preparations/{pid}/commit": {
+      "post": {
+        "operationId": "transfer_commit_api_admin_recording_v2_access_transfer_preparations__pid__commit_post",
         "parameters": [
           {
             "in": "path",
-            "name": "request_id",
+            "name": "pid",
             "required": true,
             "schema": {
-              "format": "uuid",
-              "title": "Request Id",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+              "title": "Pid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Commit"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransferReceipt"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Gone"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Transfer Commit",
+        "tags": [
+          "recording"
+        ]
+      }
+    },
+    "/api/admin/recording/v2/access-transfer/targets/{sub}": {
+      "get": {
+        "operationId": "transfer_target_api_admin_recording_v2_access_transfer_targets__sub__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sub",
+            "required": true,
+            "schema": {
+              "maxLength": 255,
+              "minLength": 1,
+              "title": "Sub",
               "type": "string"
             }
           }
@@ -4467,9 +5047,151 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Progress Api Admin Recording Recovery Requests  Request Id  Get",
-                  "type": "object"
+                  "$ref": "#/components/schemas/TargetKey"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Gone"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Transfer Target",
+        "tags": [
+          "recording"
+        ]
+      }
+    },
+    "/api/admin/recording/v2/gateway-signers": {
+      "get": {
+        "operationId": "gateway_signers_api_admin_recording_v2_gateway_signers_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Signers"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Gateway Signers",
+        "tags": [
+          "recording"
+        ]
+      }
+    },
+    "/api/admin/recording/v2/keys/me": {
+      "get": {
+        "operationId": "personal_key_versions_api_admin_recording_v2_keys_me_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VersionCatalog"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Personal Key Versions",
+        "tags": [
+          "recording"
+        ]
+      }
+    },
+    "/api/admin/recording/v2/keys/me/{version}": {
+      "get": {
+        "operationId": "personal_version_api_admin_recording_v2_keys_me__version__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "title": "Version",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonalBlob"
                 }
               }
             },
@@ -4486,23 +5208,215 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Progress",
+        "summary": "Personal Version",
         "tags": [
           "recording"
         ]
       }
     },
-    "/api/admin/recording/recovery/requests/{request_id}/cancel": {
+    "/api/admin/recording/v2/organisation-keys": {
+      "get": {
+        "operationId": "list_keys_api_admin_recording_v2_organisation_keys_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Registry"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Gone"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "List Keys",
+        "tags": [
+          "recording"
+        ]
+      }
+    },
+    "/api/admin/recording/v2/organisation-keys/preparations": {
       "post": {
-        "operationId": "cancel_api_admin_recording_recovery_requests__request_id__cancel_post",
+        "operationId": "prepare_key_api_admin_recording_v2_organisation_keys_preparations_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrepareOrg"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreparedKey"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Gone"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Prepare Key",
+        "tags": [
+          "recording"
+        ]
+      }
+    },
+    "/api/admin/recording/v2/organisation-keys/preparations/{pid}": {
+      "delete": {
+        "operationId": "cancel_key_api_admin_recording_v2_organisation_keys_preparations__pid__delete",
         "parameters": [
           {
             "in": "path",
-            "name": "request_id",
+            "name": "pid",
             "required": true,
             "schema": {
-              "format": "uuid",
-              "title": "Request Id",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+              "title": "Pid",
               "type": "string"
             }
           }
@@ -4511,34 +5425,94 @@
           "204": {
             "description": "Successful Response"
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Gone"
+          },
           "422": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
           }
         },
-        "summary": "Cancel",
+        "summary": "Cancel Key",
         "tags": [
           "recording"
         ]
       }
     },
-    "/api/admin/recording/recovery/requests/{request_id}/integrity-failures": {
+    "/api/admin/recording/v2/organisation-keys/preparations/{pid}/activate": {
       "post": {
-        "operationId": "integrity_failure_api_admin_recording_recovery_requests__request_id__integrity_failures_post",
+        "operationId": "activate_key_api_admin_recording_v2_organisation_keys_preparations__pid__activate_post",
         "parameters": [
           {
             "in": "path",
-            "name": "request_id",
+            "name": "pid",
             "required": true,
             "schema": {
-              "format": "uuid",
-              "title": "Request Id",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+              "title": "Pid",
               "type": "string"
             }
           }
@@ -4547,44 +5521,217 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/services__api_gateway__routes__recording_recovery__IntegrityBody"
+                "$ref": "#/components/schemas/Activate"
               }
             }
           },
           "required": true
         },
         "responses": {
-          "204": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganisationKey"
+                }
+              }
+            },
             "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Gone"
           },
           "422": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
           }
         },
-        "summary": "Integrity Failure",
+        "summary": "Activate Key",
         "tags": [
           "recording"
         ]
       }
     },
-    "/api/admin/recording/recovery/requests/{request_id}/partials": {
+    "/api/admin/recording/v2/users/{sub}/keys/{version}": {
+      "delete": {
+        "operationId": "revoke_personal_key_api_admin_recording_v2_users__sub__keys__version__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sub",
+            "required": true,
+            "schema": {
+              "maxLength": 255,
+              "minLength": 1,
+              "title": "Sub",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "title": "Version",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Gone"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Revoke Personal Key",
+        "tags": [
+          "recording"
+        ]
+      }
+    },
+    "/api/admin/recording/verifications/{verification_id}/result": {
       "get": {
-        "operationId": "partials_api_admin_recording_recovery_requests__request_id__partials_get",
+        "operationId": "completed_review_result_api_admin_recording_verifications__verification_id__result_get",
         "parameters": [
           {
             "in": "path",
-            "name": "request_id",
+            "name": "verification_id",
             "required": true,
             "schema": {
               "format": "uuid",
-              "title": "Request Id",
+              "title": "Verification Id",
               "type": "string"
             }
           }
@@ -4595,7 +5742,7 @@
               "application/json": {
                 "schema": {
                   "additionalProperties": true,
-                  "title": "Response Partials Api Admin Recording Recovery Requests  Request Id  Partials Get",
+                  "title": "Response Completed Review Result Api Admin Recording Verifications  Verification Id  Result Get",
                   "type": "object"
                 }
               }
@@ -4613,110 +5760,9 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Partials",
+        "summary": "Completed Review Result",
         "tags": [
-          "recording"
-        ]
-      }
-    },
-    "/api/admin/recording/recovery/requests/{request_id}/rejections": {
-      "post": {
-        "operationId": "reject_api_admin_recording_recovery_requests__request_id__rejections_post",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "request_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Request Id",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RejectionBody"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "204": {
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Reject",
-        "tags": [
-          "recording"
-        ]
-      }
-    },
-    "/api/admin/recording/recovery/requests/{request_id}/wraps": {
-      "post": {
-        "operationId": "store_wraps_api_admin_recording_recovery_requests__request_id__wraps_post",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "request_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Request Id",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/WrapsBody"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Store Wraps Api Admin Recording Recovery Requests  Request Id  Wraps Post",
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Store Wraps",
-        "tags": [
-          "recording"
+          "dashboard"
         ]
       }
     },
@@ -5778,6 +6824,31 @@
           }
         },
         "summary": "Emit one quality telemetry probe event",
+        "tags": [
+          "admin",
+          "admin"
+        ]
+      }
+    },
+    "/api/admin/usage": {
+      "get": {
+        "operationId": "get_conversation_usage_api_admin_usage_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsageReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "503": {
+            "description": "Conversation usage unavailable"
+          }
+        },
+        "summary": "Conversation minutes and language totals for the last thirty days",
         "tags": [
           "admin",
           "admin"
@@ -7463,6 +8534,269 @@
         "summary": "List Login Tenants",
         "tags": [
           "login"
+        ]
+      }
+    },
+    "/api/recording/key-confirmation/confirm": {
+      "post": {
+        "operationId": "confirm_link_api_recording_key_confirmation_confirm_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Confirm Link Api Recording Key Confirmation Confirm Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Confirm Link",
+        "tags": [
+          "recording"
+        ]
+      }
+    },
+    "/api/recording/key-confirmation/decline": {
+      "post": {
+        "operationId": "decline_link_api_recording_key_confirmation_decline_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Decline Link",
+        "tags": [
+          "recording"
+        ]
+      }
+    },
+    "/api/recording/key-confirmation/lookup": {
+      "post": {
+        "operationId": "lookup_link_api_recording_key_confirmation_lookup_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Lookup Link Api Recording Key Confirmation Lookup Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Lookup Link",
+        "tags": [
+          "recording"
+        ]
+      }
+    },
+    "/api/v1/languages": {
+      "get": {
+        "operationId": "languages_api_v1_languages_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LanguagesResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "description": "Malformed JSON"
+          },
+          "401": {
+            "description": "Missing or invalid X-API-Key (INVALID_API_KEY)"
+          },
+          "404": {
+            "description": "Feature disabled"
+          },
+          "413": {
+            "description": "Request exceeds limits"
+          },
+          "422": {
+            "description": "Invalid fields or unsupported languages"
+          },
+          "429": {
+            "description": "Caller rate limit"
+          },
+          "502": {
+            "description": "Unusable upstream result"
+          },
+          "503": {
+            "description": "Translation unavailable or busy"
+          },
+          "504": {
+            "description": "Total deadline exceeded"
+          }
+        },
+        "security": [
+          {
+            "TextTranslationApiKey": []
+          }
+        ],
+        "summary": "Languages",
+        "tags": [
+          "text-translation"
+        ]
+      }
+    },
+    "/api/v1/translate": {
+      "post": {
+        "operationId": "translate_api_v1_translate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "source_lang": {
+                    "title": "Source Lang",
+                    "type": "string"
+                  },
+                  "target_lang": {
+                    "title": "Target Lang",
+                    "type": "string"
+                  },
+                  "text": {
+                    "description": "1–10 nonblank strings, at most 5,000 Unicode code points in total.",
+                    "items": {
+                      "type": "string"
+                    },
+                    "title": "Text",
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "text",
+                  "source_lang",
+                  "target_lang"
+                ],
+                "title": "TranslationRequest",
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TranslationResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "description": "Malformed JSON"
+          },
+          "401": {
+            "description": "Missing or invalid X-API-Key (INVALID_API_KEY)"
+          },
+          "404": {
+            "description": "Feature disabled"
+          },
+          "413": {
+            "description": "Request exceeds limits"
+          },
+          "422": {
+            "description": "Invalid fields or unsupported languages"
+          },
+          "429": {
+            "description": "Caller rate limit"
+          },
+          "502": {
+            "description": "Unusable upstream result"
+          },
+          "503": {
+            "description": "Translation unavailable or busy"
+          },
+          "504": {
+            "description": "Total deadline exceeded"
+          }
+        },
+        "security": [
+          {
+            "TextTranslationApiKey": []
+          }
+        ],
+        "summary": "Translate",
+        "tags": [
+          "text-translation"
         ]
       }
     },

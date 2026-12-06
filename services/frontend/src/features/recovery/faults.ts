@@ -6,13 +6,13 @@ const CHECKS = new Set([
   'wrap_signature',
   'share_mismatch',
   'trust',
-  'step_up',
   'fingerprint_changed',
   'custodians_changed',
 ]);
 const REFUSALS = new Set([
   'REQUEST_EXISTS',
   'ALREADY_ACCESSIBLE',
+  'REVIEW_IN_PROGRESS',
   'KEY_NOT_ENROLLED',
   'CONVERSATION_NOT_FOUND',
   'RECOVERY_KEY_MISSING',

@@ -67,12 +67,18 @@ export function directionFor(locale: string): TextDirection {
   return RTL_LOCALES.has(locale.split('-')[0].toLowerCase()) ? 'rtl' : 'ltr';
 }
 
-export function createI18n(initialLocale: string = 'de'): i18n {
+export function createI18n(
+  initialLocale: string = 'de',
+  appName = import.meta.env.VITE_APP_NAME?.trim() || de.app.name
+): i18n {
   const instance = i18next.createInstance();
 
   void instance.use(initReactI18next).init({
     resources: Object.fromEntries(
-      Object.entries(CATALOGUES).map(([locale, translation]) => [locale, { translation }])
+      Object.entries(CATALOGUES).map(([locale, translation]) => [
+        locale,
+        { translation: { ...translation, app: { ...translation.app, name: appName } } },
+      ])
     ),
     lng: initialLocale,
     fallbackLng: 'en',

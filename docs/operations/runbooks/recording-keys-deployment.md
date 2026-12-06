@@ -1,10 +1,24 @@
 # Recording Keys Deployment Runbook
 
-## Scope
+## Current policy and historical rollout scope
+
+The approved `remove-sensitive-action-reauthentication` change supersedes earlier
+action-specific step-up requirements. A valid user session suffices for
+otherwise authorized actions; optional login MFA permits password-only sessions,
+and mandatory MFA is enforced at login. Personal current/historical key unlock
+requires only the matching local passphrase. Replacement email confirmation and
+cryptographic preparation expiry remain separate safeguards.
+
+The original threshold-recovery rollout below is historical after protocol v2.
+For the current organisation-key setup/cutover use
+[Recording protocol v2 test cutover](recording-key-v2-test-cutover.md).
+Do not run the retired recovery ceremony against a v2 installation.
+
+## Original scope
 
 This runbook brings the first part of recording mode (#614) into production:
 the `ssf_recording` database, the gateway's two recording secrets, personal key
-enrolment for staff, step-up MFA in the tenant realms, and each tenant's
+enrolment for staff, login MFA policy in the tenant realms, and each tenant's
 recovery-key ceremony. Nothing is recorded yet; that arrives with #615.
 
 Everything here is optional per host. Until `SSF_RECORDING_APP_PASSWORD` is set
@@ -127,48 +141,30 @@ piece: the password, or a secret file the gateway cannot read (Step 1's
 ownership). `Recording storage unavailable` means the database is not reachable
 yet; the gateway retries on its own with backoff up to 60 s.
 
-## Step 6 — Step-up MFA in each tenant realm
+## Step 6 — Tenant login MFA and personal access
 
-Enrolment, and later the recovery ceremony and approvals, require a fresh login
-with a second factor. The gateway accepts a token whose `acr` is `mfa` and
-whose `auth_time` is at most 300 seconds old; both values are fixed in the
-gateway and the frontend. Each tenant realm must therefore map `mfa` to a
-level of authentication that demands OTP.
+Studio owns the tenant's optional/required ordinary-login MFA policy and its
+Keycloak provisioning. Keep optional when a password-only login is intended;
+choose required when every initial login must present the configured factor.
+Wait for the verified applied tenant login policy. Do not add action-specific
+ACR level overrides, `max_age=0` or repeat password/OTP challenges.
 
-Tenant realms are provisioned by Studio, so this configuration belongs in
-Studio's realm provisioning (#612). Until it is there, apply it by hand in the
-Keycloak admin console of each realm:
+Within a valid session, key enrolment, replacement and other authorized actions
+must not depend on `acr=mfa` or `auth_time` age. The Gateway still validates the
+user token, tenant, permissions and expiry. A real expired session follows normal
+refresh/login. An expired possession preparation needs a new preparation, not a
+new login. Email confirmation remains required for activating a replacement.
 
-1. **Realm settings → General → ACR to LoA Mapping:** add `pwd` → `1` and
-   `mfa` → `2`. Save.
-2. **Authentication → Flows → browser → Action → Duplicate**, named
-   `ssf step-up browser`.
-3. In its `forms` sub-flow, delete the existing `Username Password Form` step
-   and the `Browser - Conditional 2FA` sub-flow (named `Conditional OTP` before
-   Keycloak 26), then add:
-   - a sub-flow `1st condition`, requirement **Conditional**, containing
-     `Condition - Level of Authentication` (Required; level `1`, max age
-     `36000`) and `Username Password Form` (Required);
-   - a sub-flow `2nd condition`, requirement **Conditional**, containing
-     `Condition - Level of Authentication` (Required; level `2`, max age `0`)
-     and `OTP Form` (Required).
-4. **Action → Bind flow → Browser flow.**
-5. **Clients → ssf-frontend → Advanced → Default ACR Values:** `pwd`, so an
-   ordinary sign-in stays at level 1.
-6. Staff who will hold keys need OTP set up: **Users → (user) → Required user
-   actions → Configure OTP**, or they set it up at their next step-up.
+Verify both a password-only optional-MFA login and a tenant-required MFA login:
 
-Verify with a staff account that holds an `ssf.recording.*` permission:
+1. Open **Mein Konto** and set up personal access without an additional login.
+2. Unlock with the local **Zugangsschlüssel**, distinct from the account password.
+3. Lock and unlock again, and repeat after reload; no password/OTP or email
+   confirmation should be requested for unlock. A wrong passphrase stays local.
+4. An older valid login must continue to work after 300 seconds. Invalid tokens,
+   wrong tenants and missing permissions must still be refused.
 
-1. Open the tenant login page, then **user menu → Archivschlüssel**.
-2. **Erneut anmelden** must ask for the password and the OTP code, then return
-   to the same screen.
-3. Create keys with a strong passphrase. The screen shows a fingerprint of ten
-   groups of four characters.
-4. Sign out, sign in, open the keys screen again, and unlock with the
-   passphrase. The fingerprint must match.
-
-## Step 7 — The recovery-key ceremony, per tenant
+## Step 7 — Historical recovery-key ceremony (retired in protocol v2)
 
 Each tenant needs a recovery key before #615 can let it record. No device ever
 holds that key: custodians each deal a share of it in their own browsers, and
@@ -183,10 +179,13 @@ the gateway only relays and checks what they publish (spec §9.2).
 - Every custodian has enrolled personal keys (Step 6) and knows their
   passphrase. One without keys is listed as "noch keine Archivschlüssel" and
   cannot be chosen.
-- Choose `k`, the shares needed to open a conversation. Name at least `k + 1`
-  custodians, at most 10, so a recovery can proceed when the requester is a
-  custodian. `k = 1` is the standard mode and offers no cryptographic
-  separation; `k ≥ 2` is the enhanced mode.
+- Decide the recovery mode in the tenant's Studio recording settings
+  (**Wiederherstellungsmodus**): standard needs one approval (`k = 1`) and
+  offers no cryptographic separation; enhanced needs two (`k = 2`). The
+  ceremony applies Studio's mode and shows it as "In Studio festgelegt"; only
+  without a Studio policy does the administrator choose there. Name at least
+  `k + 1` custodians (recovery approvers), at most 10, so a recovery can
+  proceed when the requester is one of them.
 - For a paper backup, prepare a dedicated ceremony device that no custodian
   uses, with a printer attached. The tenant administrator signs in on it.
   The paper backup is `k` sheets, each given to a different person.
@@ -221,6 +220,54 @@ production_compose exec -T ssf-postgres sh -ec \
 ```
 
 Expected: one `active` row for the tenant.
+
+## Step 8 — The mail relay for re-enrolment links (#632)
+
+A user who forgot their passphrase sets up a new key, but it becomes active
+only once they open a one-time link mailed to the address stored with their
+current key (spec §9.9). Without a relay, re-enrolment answers 503
+`MAIL_UNAVAILABLE`; first enrolment, which stores the address, needs no mail.
+
+**Before you start.**
+- The relay must offer TLS with a certificate a standard client trusts. The
+  gateway always verifies it; there is no setting to turn that off.
+- `CLIENT_BASE_URL` (already `https://dialog.kassel.de` in the compose file) is
+  where the link points.
+- Each tenant realm's access token must carry `email` and `email_verified`.
+  Keycloak's default `email` client scope adds both; check once by enrolling a
+  test user (Step 6). Enrolment answers 409 `EMAIL_NOT_VERIFIED` otherwise.
+
+**The password file**, readable by the gateway's user (Step 1's numbers):
+
+```bash
+sudo install -m 0400 -o 100 -g 101 /dev/stdin /etc/ssf/recording-secrets/smtp-password
+# paste the relay password, then Ctrl-D
+```
+
+**`.env`:**
+
+```
+SSF_SMTP_HOST=<relay host>
+SSF_SMTP_PORT=587
+SSF_SMTP_SECURITY=starttls
+SSF_SMTP_FROM=KasselDIALOG <noreply@dialog.kassel.de>
+SSF_SMTP_USERNAME=<relay user>
+SSF_SMTP_PASSWORD_FILE=/run/secrets/ssf-recording/smtp-password
+```
+
+`SSF_SMTP_SECURITY` is `starttls` (port 587) or `tls` (port 465). `none` is
+refused in production. Username and password file go together or not at all.
+
+```bash
+production_compose up -d api_gateway
+production_compose logs api_gateway | grep -i "re-enrolment mail"
+```
+
+Expected: no line. `Re-enrolment mail disabled: ...` names the missing or
+refused setting, never its value. Then re-enrol a test user from the keys
+screen: the mail arrives in German and English, and its link opens the
+confirm page without a login. A failed send logs `Re-enrolment mail failed:
+<error type>` and the user sees "cannot be sent right now".
 
 ## Rollback
 

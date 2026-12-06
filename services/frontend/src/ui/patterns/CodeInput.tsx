@@ -100,7 +100,7 @@ export function CodeInput({ value, onChange, length = CODE_LENGTH, invalid = fal
             // 390px viewport. Capped at 46px so wider screens match exactly.
             'focus-ring h-code-h w-full min-w-0 max-w-code-w shrink rounded-box border-2 text-center',
             'text-code font-normal tracking-code caret-transparent outline-none',
-            'bg-surface-code-box text-fg-strong transition-colors duration-150',
+            'ssf-relief-code bg-surface-code-box text-fg-strong transition-colors duration-150',
             invalid ? 'border-fg-status-alert' : box.character ? 'border-accent' : 'border-border-code-empty'
           )}
         />

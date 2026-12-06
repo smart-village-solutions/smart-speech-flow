@@ -15,35 +15,43 @@ import uuid
 from datetime import datetime, timezone
 from typing import Any, Final
 
+from ..client_origin import configured_client_origin
 from ..dependencies import GatewayDependencies
 from ..realtime_protocol import ConnectionState, Frame
 from ..session_models import ClientType, SessionStatus
 from ..studio_recording_directory_client import StudioRecordingDirectoryClient
 from ..studio_settings import studio_base_url
 from ..studio_v2 import RecordingPolicy, RuntimeRead
+from .access_transfer import AccessTransfer
 from .archive_access import ArchiveAccess
 from .archive_access_repository import PostgresArchiveAccess
 from .archive_repository import PostgresArchiveRepository
 from .archive_service import ChainStamper, ConversationArchive, stored_recorder
-from .ceremony import CeremonyService
-from .ceremony_repository import PostgresCeremonyRepository
+from .decision_stamps import DecisionStamper
 from .directory import StudioCustodianDirectory
+from .key_confirmation import KeyConfirmations
+from .key_confirmation_repository import PostgresKeyConfirmations
 from .keys import KeyEnrolmentService
 from .leavers import Leavers
 from .leavers_repository import PostgresLeavers
-from .recovery_requests import RecoveryRequests
-from .recovery_requests_repository import PostgresRecoveryRequests
-from .reenrolment import ImmediateConfirmation, KeyReenrolment
+from .mail import Mailer, SmtpMailer, SmtpSettingsError, smtp_settings
+from .organisation_keys import OrganisationKeys
+from .reenrolment import KeyReenrolment
+from .reenrolment_email import EmailConfirmation
 from .reenrolment_repository import PostgresKeyReenrolment
-from .resharing import ResharingService
+from .repository import PostgresRecordingRepository
 from .retention.decisions_repository import PostgresRetentionDecisions
 from .retention.metrics import SITES as RETENTION_SITES
+from .revocation import RevocationCheck
+from .revocation_repository import PostgresRevocations
 from .secrets import MissingRecordingSecrets, RecordingSecrets
 from .session_service import TICK_SECONDS, RecordingSessions
 from .storage.s3 import S3ArchiveStore, S3Client
 from .storage.settings import ArchiveConfigError, ArchiveSettings
 from .storage.tenant_spools import TenantSpools
 from .timestamps import TimestampAuthority
+from .verification import Verifications
+from .verification_repository import PostgresVerifications
 
 RECORDING_DSN_ENV: Final[str] = "SSF_RECORDING_DATABASE_URL"
 RECORDING_PASSWORD_ENV: Final[str] = "SSF_RECORDING_DATABASE_PASSWORD"
@@ -61,6 +69,11 @@ def _password() -> str | None:
     return os.environ.get(RECORDING_PASSWORD_ENV, "").strip() or None
 
 
+def recording_directory(state: Any) -> StudioCustodianDirectory:
+    """Public for the revocation CLI, which builds its own token provider."""
+    return _custodian_directory(state)
+
+
 def _custodian_directory(state: Any) -> StudioCustodianDirectory:
     """Studio's recording directory through the app's one token provider, if Studio is set up."""
     token_provider = getattr(state, "studio_token_provider", None)
@@ -72,6 +85,26 @@ def _custodian_directory(state: Any) -> StudioCustodianDirectory:
     except ValueError:
         return StudioCustodianDirectory(None)
     return StudioCustodianDirectory(client)
+
+
+def _mailer() -> Mailer | None:
+    """The relay for re-enrolment links; without one, re-enrolment answers 503 (§9.9)."""
+    try:
+        settings = smtp_settings(os.environ)
+    except SmtpSettingsError as error:
+        sys.stderr.write(f"Re-enrolment mail disabled: {error}\n")
+        return None
+    if settings is None:
+        sys.stderr.write("Re-enrolment mail disabled: SSF_SMTP_HOST is not set\n")
+        return None
+    return SmtpMailer(settings)
+
+
+def _confirmation(store: PostgresKeyConfirmations) -> EmailConfirmation:
+    origin = configured_client_origin()
+    if origin is None:
+        sys.stderr.write("Re-enrolment mail disabled: CLIENT_BASE_URL is not an HTTPS origin\n")
+    return EmailConfirmation(store=store, mailer=_mailer(), origin=origin)
 
 
 class WebSocketAnnouncer:
@@ -105,7 +138,7 @@ def _policy_reader(state: Any) -> Any:
 
 
 def _connect_archive(
-    state: Any, repository: PostgresCeremonyRepository, secrets: RecordingSecrets
+    state: Any, repository: PostgresRecordingRepository, secrets: RecordingSecrets
 ) -> ConversationArchive | None:
     """The archive, its spools and its stamper; None while this host has no archive store."""
     try:
@@ -127,7 +160,7 @@ def _connect_archive(
         repository=archive_repository,
         spools=spools,
         secrets=secrets,
-        recovery_key=repository.active_recovery_key,
+        organisation_key=state.recording_organisation_keys.active_recipient,
         user_key=repository.active_user_key,
         session_ref=state.session_manager.pseudonymizer.recording_reference,
         # A tenant without a writer credential would spool forever: it cannot record.
@@ -141,6 +174,21 @@ def _connect_archive(
         spools=spools,
         secrets=secrets,
         names=_custodian_directory(state),
+    )
+    verifications = PostgresVerifications(repository.pool)
+    state.recording_verifications = Verifications(
+        store=verifications,
+        directory=_custodian_directory(state),
+        access=state.recording_archive_access,
+    )
+    state.recording_decision_stamper = DecisionStamper(
+        verifications, TimestampAuthority(), lambda: tuple(settings.writers)
+    )
+    revocations = PostgresRevocations(repository.pool)
+    state.recording_revocation = (
+        RevocationCheck(revocations, _custodian_directory(state)),
+        revocations,
+        lambda: tuple(settings.writers),
     )
     state.recording_spools = spools
     state.recording_archive_client = client
@@ -157,10 +205,10 @@ async def _live_sessions(state: Any, tenant_id: str) -> list[str]:
 
 
 def _recording_sessions(
-    state: Any, repository: PostgresCeremonyRepository, archive: ConversationArchive | None
+    state: Any, repository: PostgresRecordingRepository, archive: ConversationArchive | None
 ) -> RecordingSessions:
     async def recovery_key_ready(tenant_id: str) -> bool:
-        return await repository.active_recovery_key(tenant_id) is not None
+        return await state.recording_organisation_keys.active_recipient(tenant_id) is not None
 
     return RecordingSessions(
         store=state.recording_state_store,
@@ -198,10 +246,12 @@ async def recording_stamp_task(state: Any) -> None:
     """Timestamp chain heads whose entries have all reached the archive store (§11.2)."""
     while True:
         await asyncio.sleep(STAMP_INTERVAL_SECONDS)
-        if state.recording_stamper is None:
-            continue
         try:
-            await stamp_once(state)
+            registry = state.recording_organisation_keys
+            if registry is not None:
+                await registry.expire_secrets()
+            if state.recording_stamper is not None:
+                await stamp_once(state)
         except asyncio.CancelledError:
             raise
         except Exception as error:
@@ -235,6 +285,9 @@ async def stamp_once(state: Any) -> None:
     # Before stamping, so a conversation whose session is gone is stamped in this pass.
     await archive.end_orphaned(stamper.tenants())
     await stamper.run_once()
+    decisions = getattr(state, "recording_decision_stamper", None)
+    if decisions is not None:
+        await decisions.run_once()
 
 
 async def connect_recording(state: Any, dsn: str) -> bool:
@@ -252,7 +305,7 @@ async def connect_recording(state: Any, dsn: str) -> bool:
         sys.stderr.write(f"Recording disabled: {error}\n")
         return True
     try:
-        repository = await PostgresCeremonyRepository.create(dsn=dsn, password=_password())
+        repository = await PostgresRecordingRepository.create(dsn=dsn, password=_password())
     except Exception as error:
         sys.stderr.write(f"Recording storage unavailable ({type(error).__name__}); retrying\n")
         return False
@@ -265,32 +318,25 @@ async def connect_recording(state: Any, dsn: str) -> bool:
         sys.stderr.write(f"Recording key registration failed ({type(error).__name__})\n")
         return False
     state.recording_repository = repository
+    state.recording_organisation_keys = OrganisationKeys(repository.pool, secrets.server_layer)
+    state.recording_access_transfer = AccessTransfer(
+        repository.pool, secrets, _custodian_directory(state)
+    )
     state.recording_secrets = secrets
     state.recording_keys = KeyEnrolmentService(
         repository=repository, server_layer=secrets.server_layer
     )
+    confirmations = PostgresKeyConfirmations(repository.pool)
     state.recording_reenrolment = KeyReenrolment(
         store=PostgresKeyReenrolment(repository.pool),
         server_layer=secrets.server_layer,
-        confirmation=ImmediateConfirmation(),
+        confirmation=_confirmation(confirmations),
     )
-    state.recording_ceremony = CeremonyService(
-        repository=repository, directory=_custodian_directory(state), secrets=secrets
-    )
-    state.recording_resharing = ResharingService(
-        repository=repository,
-        directory=_custodian_directory(state),
-        server_layer=secrets.server_layer,
-    )
+    state.recording_key_confirmations = KeyConfirmations(store=confirmations)
     state.recording_leavers = Leavers(
         store=PostgresLeavers(repository.pool), directory=_custodian_directory(state)
     )
     state.recording_retention = PostgresRetentionDecisions(repository.pool)
-    state.recording_recovery_requests = RecoveryRequests(
-        repository=PostgresRecoveryRequests(repository.pool),
-        keys=repository,
-        names=_custodian_directory(state),
-    )
     archive = _connect_archive(state, repository, secrets)
     _attach_sessions(state, _recording_sessions(state, repository, archive))
     sys.stderr.write("Recording keys ready\n")
@@ -316,11 +362,14 @@ async def recording_connect_task(state: Any, dsn: str) -> None:
 
 async def close_recording(dependencies: GatewayDependencies) -> None:
     repository = dependencies.recording_repository
+    dependencies.recording_organisation_keys = None
+    dependencies.recording_access_transfer = None
     dependencies.recording_repository = None
     dependencies.recording_keys = None
     dependencies.recording_ceremony = None
     dependencies.recording_recovery_requests = None
     dependencies.recording_reenrolment = None
+    dependencies.recording_key_confirmations = None
     dependencies.recording_resharing = None
     dependencies.recording_leavers = None
     dependencies.recording_retention = None
@@ -332,6 +381,9 @@ async def close_recording(dependencies: GatewayDependencies) -> None:
     spools, client = dependencies.recording_spools, dependencies.recording_archive_client
     dependencies.recording_archive = None
     dependencies.recording_archive_access = None
+    dependencies.recording_verifications = None
+    dependencies.recording_decision_stamper = None
+    dependencies.recording_revocation = None
     dependencies.recording_spools = None
     dependencies.recording_archive_client = None
     dependencies.recording_stamper = None

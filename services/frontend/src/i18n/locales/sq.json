@@ -1,6 +1,6 @@
 {
   "app": {
-    "name": "KasselDIALOG"
+    "name": "Smart Speech Flow"
   },
   "header": {
     "back": "Prapa",
@@ -22,6 +22,7 @@
   },
   "consent": {
     "intro": "$t(app.name) lehtëson bisedat mes njerëzve që flasin gjuhë të ndryshme. Mund të flisni ose të shkruani tekst. Ajo që thoni ose shkruani përkthehet automatikisht. Mund të ketë gabime. Kërkoni sqarim nëse diçka nuk është e qartë.",
+    "translationWarning": "Ajo që thoni ose shkruani përkthehet automatikisht. Mund të ketë gabime. Kërkoni sqarim nëse diçka nuk është e qartë.",
     "howTo": "Kur nisni bisedën, fillon përkthimi. Me këtë nuk jepni pëlqimin për një regjistrim për qëllime dokumentimi. Nëse parashikohet një regjistrim, do të informoheni veçmas paraprakisht. Çdo pëlqim i nevojshëm sipas politikës së zbatueshme të regjistrimit dhe miratimi për secilën pjesë të regjistrimit do të kërkohen veçmas.",
     "getStarted": "Fillo",
     "loading": "Po ngarkohen informacionet"
@@ -41,6 +42,38 @@
     "reconnecting": "Po rilidhet…",
     "ended": "Kjo bisedë ka përfunduar.",
     "timeoutWarning": "Kjo bisedë do të përfundojë në orën {{time}}."
+  },
+  "guestGuide": {
+    "begin": "Filloni bisedën",
+    "interpreter": "Përkthyes automatik",
+    "welcome": "Përshëndetje, jam përkthyesi juaj automatik. Prekni «Filloni regjistrimin» dhe na tregoni si mund t’ju ndihmojmë.",
+    "listen": "Dëgjoni përshëndetjen",
+    "stopWelcome": "Ndaloni përshëndetjen",
+    "welcomePlaying": "Po luhet përshëndetja…",
+    "welcomeBlocked": "Zëri nuk u aktivizua automatikisht.",
+    "startHint": "Filloni regjistrimin këtu për të përdorur përkthyesin automatik.",
+    "help": "Si funksionon",
+    "closeHelp": "Mbyllni ndihmën",
+    "stepStart": "Prekni «Filloni regjistrimin».",
+    "stepSpeak": "Flisni si zakonisht.",
+    "stepSend": "Dërgoni mesazhin kur të keni mbaruar ose prisni numërimin mbrapsht.",
+    "translation": "Mesazhi juaj do të përkthehet dhe do të lexohet me zë.",
+    "start": "Filloni regjistrimin",
+    "write": "Shkruani",
+    "activating": "Po aktivizohet mikrofoni",
+    "permission": "Lejoni qasjen te mikrofoni nëse shfletuesi e kërkon.",
+    "wait": "Ju lutemi prisni…",
+    "active": "Po regjistrohet",
+    "secondsLeft": "sek. të mbetura",
+    "stopSend": "Ndaloni dhe dërgoni",
+    "discard": "Fshini regjistrimin",
+    "pauseHint": "Keni mbaruar? Prekni «Ndaloni dhe dërgoni».",
+    "countdownLabel": "Deri në dërgimin automatik",
+    "countdownLabelSingle": "Deri në dërgimin automatik",
+    "countdownAnnouncement": "Regjistrimi përfundon pas tre sekondash dhe dërgohet automatikisht.",
+    "finishSentence": "Nëse mundeni, përfundoni fjalinë.",
+    "sending": "Po dërgohet…",
+    "sent": "U dërgua"
   },
   "recording": {
     "label": "Po regjistrohet",

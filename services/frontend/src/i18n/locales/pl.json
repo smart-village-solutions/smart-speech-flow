@@ -1,6 +1,6 @@
 {
   "app": {
-    "name": "KasselDIALOG"
+    "name": "Smart Speech Flow"
   },
   "header": {
     "back": "Wstecz",
@@ -22,6 +22,7 @@
   },
   "consent": {
     "intro": "$t(app.name) ułatwia rozmowy między osobami mówiącymi różnymi językami. Mogą Państwo mówić lub wpisywać tekst. Państwa wypowiedzi są tłumaczone automatycznie. Mogą przy tym wystąpić błędy. Jeśli coś jest niejasne, prosimy poprosić o wyjaśnienie.",
+    "translationWarning": "Państwa wypowiedzi są tłumaczone automatycznie. Mogą przy tym wystąpić błędy. Jeśli coś jest niejasne, prosimy poprosić o wyjaśnienie.",
     "howTo": "Po rozpoczęciu rozmowy rozpoczyna się tłumaczenie. Nie oznacza to wyrażenia przez Państwa zgody na nagranie w celu dokumentacji. Jeśli nagranie jest planowane, otrzymają Państwo wcześniej osobną informację. Ewentualna zgoda wymagana przez obowiązujące zasady nagrywania oraz zatwierdzenie każdego fragmentu nagrania będą uzyskiwane osobno.",
     "getStarted": "Rozpocznij",
     "loading": "Wczytywanie informacji"
@@ -41,6 +42,38 @@
     "reconnecting": "Ponowne łączenie…",
     "ended": "Ta rozmowa została zakończona.",
     "timeoutWarning": "Ta rozmowa zakończy się o {{time}}."
+  },
+  "guestGuide": {
+    "begin": "Rozpocznij rozmowę",
+    "interpreter": "Automatyczny tłumacz ustny",
+    "welcome": "Dzień dobry, jestem Twoim automatycznym tłumaczem. Dotknij „Rozpocznij nagrywanie” i powiedz, jak możemy Ci pomóc.",
+    "listen": "Odsłuchaj powitanie",
+    "stopWelcome": "Zatrzymaj powitanie",
+    "welcomePlaying": "Odtwarzanie powitania…",
+    "welcomeBlocked": "Dźwięk nie uruchomił się automatycznie.",
+    "startHint": "Rozpocznij tu nagrywanie, aby skorzystać z automatycznego tłumacza.",
+    "help": "Jak to działa",
+    "closeHelp": "Zamknij pomoc",
+    "stepStart": "Dotknij „Rozpocznij nagrywanie”.",
+    "stepSpeak": "Mów tak jak zwykle.",
+    "stepSend": "Wyślij wiadomość, gdy skończysz, lub poczekaj na zakończenie odliczania.",
+    "translation": "Twoja wiadomość zostanie przetłumaczona i odczytana na głos.",
+    "start": "Rozpocznij nagrywanie",
+    "write": "Napisz",
+    "activating": "Włączanie mikrofonu",
+    "permission": "Zezwól na dostęp do mikrofonu, jeśli przeglądarka o to poprosi.",
+    "wait": "Poczekaj…",
+    "active": "Trwa nagrywanie",
+    "secondsLeft": "s do końca",
+    "stopSend": "Zatrzymaj i wyślij",
+    "discard": "Usuń nagranie",
+    "pauseHint": "Już koniec? Dotknij „Zatrzymaj i wyślij”.",
+    "countdownLabel": "Do automatycznej wysyłki",
+    "countdownLabelSingle": "Do automatycznej wysyłki",
+    "countdownAnnouncement": "Nagrywanie zakończy się za trzy sekundy, a wiadomość zostanie wysłana automatycznie.",
+    "finishSentence": "Jeśli możesz, dokończ zdanie.",
+    "sending": "Wysyłanie…",
+    "sent": "Wysłano"
   },
   "recording": {
     "label": "Nagrywanie",

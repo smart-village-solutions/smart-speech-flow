@@ -1,6 +1,6 @@
 {
   "app": {
-    "name": "KasselDIALOG"
+    "name": "Smart Speech Flow"
   },
   "header": {
     "back": "Retour",
@@ -22,6 +22,7 @@
   },
   "consent": {
     "intro": "$t(app.name) facilite les conversations entre des personnes qui parlent des langues différentes. Vous pouvez parler ou saisir du texte. Vos interventions sont traduites automatiquement. Des erreurs peuvent se produire. Demandez des précisions si quelque chose n’est pas clair.",
+    "translationWarning": "Vos interventions sont traduites automatiquement. Des erreurs peuvent se produire. Demandez des précisions si quelque chose n’est pas clair.",
     "howTo": "Lorsque vous démarrez la conversation, la traduction commence. Cela ne signifie pas que vous consentez à un enregistrement à des fins de documentation. Si un enregistrement est prévu, vous recevrez au préalable des informations distinctes. Tout consentement requis par la politique d’enregistrement applicable et votre autorisation pour chaque partie de l’enregistrement seront demandés séparément.",
     "getStarted": "Commencer",
     "loading": "Chargement des informations"
@@ -41,6 +42,38 @@
     "reconnecting": "Reconnexion…",
     "ended": "Cette conversation est terminée.",
     "timeoutWarning": "Cette conversation se terminera à {{time}}."
+  },
+  "guestGuide": {
+    "begin": "Commencez la conversation",
+    "interpreter": "Interprète automatique",
+    "welcome": "Bonjour, je suis votre interprète automatique. Appuyez sur « Démarrer l’enregistrement » et dites-nous comment nous pouvons vous aider.",
+    "listen": "Écouter l’accueil",
+    "stopWelcome": "Arrêter l’accueil",
+    "welcomePlaying": "Lecture de l’accueil…",
+    "welcomeBlocked": "Le son n’a pas pu démarrer automatiquement.",
+    "startHint": "Démarrez ici l’enregistrement pour utiliser l’interprète automatique.",
+    "help": "Comment ça marche",
+    "closeHelp": "Fermer l’aide",
+    "stepStart": "Appuyez sur « Démarrer l’enregistrement ».",
+    "stepSpeak": "Parlez comme d’habitude.",
+    "stepSend": "Envoyez votre message ou attendez la fin du compte à rebours.",
+    "translation": "Votre message sera traduit et lu à voix haute.",
+    "start": "Démarrer l’enregistrement",
+    "write": "Écrire",
+    "activating": "Activation du microphone",
+    "permission": "Autorisez l’accès au microphone si le navigateur le demande.",
+    "wait": "Veuillez patienter…",
+    "active": "Enregistrement en cours",
+    "secondsLeft": "s restantes",
+    "stopSend": "Arrêter et envoyer",
+    "discard": "Supprimer",
+    "pauseHint": "Vous avez terminé ? Appuyez sur « Arrêter et envoyer ».",
+    "countdownLabel": "Secondes avant l’envoi automatique",
+    "countdownLabelSingle": "Seconde avant l’envoi automatique",
+    "countdownAnnouncement": "L’enregistrement s’arrête dans trois secondes et sera envoyé automatiquement.",
+    "finishSentence": "Terminez votre phrase si possible.",
+    "sending": "Envoi en cours…",
+    "sent": "Envoyé"
   },
   "recording": {
     "label": "Enregistrement",

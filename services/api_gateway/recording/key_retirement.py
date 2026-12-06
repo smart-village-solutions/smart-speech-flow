@@ -17,6 +17,7 @@ import asyncpg
 from .audit import AuditEvent
 from .recovery_requests_model import SYSTEM_ACTOR
 from .recovery_requests_sql import CURRENT_CUSTODIANS
+from .verification_writes import close_records
 
 # A ceremony still dealing or confirming holds sub-shares sealed to this key, or, for a
 # resharing's dealer, relies on the key that opens the dealer's share (§9.7).
@@ -31,6 +32,11 @@ IN_CEREMONY = (
 )
 # The active recovery key, if the key with this fingerprint is a current custodian's of it.
 CUSTODIAN_OF = f"SELECT r.key_id{CURRENT_CUSTODIANS} AND p.holder_ref = $1 AND p.fingerprint = $2"
+
+
+def reenrolment_ref(sub: str, version: int) -> str:
+    """A pending key's audit ref: with the sub, since an admin or the system may act (§9.9)."""
+    return f"user-key:{sub}:{version}"
 
 
 @dataclass(frozen=True)
@@ -63,6 +69,16 @@ async def retire_key(
     )
     custodian_of = await connection.fetchval(CUSTODIAN_OF, sub, bytes(old["fingerprint"]))
     await _retire(connection, sub, old["key_version"], custodian_of, now, left)
+    events += await _cancel_pending(connection, tenant_id, sub, actor, now)
+    events += await _withdraw_assignments(connection, tenant_id, sub, actor, now)
+    if left:
+        await connection.execute(
+            "UPDATE user_keys SET left_at=$2,encrypted_private=NULL,email=NULL "
+            "WHERE user_sub=$1 AND state IN ('superseded','revoked')",
+            sub,
+            now,
+        )
+        await connection.execute("DELETE FROM key_grants WHERE user_sub=$1", sub)
     deleted = await _delete_user_wraps(connection, tenant_id, sub, actor, now)
     return Retired(events + deleted, custodian_of, len(deleted))
 
@@ -134,7 +150,7 @@ async def _retire(
     await connection.execute(
         "UPDATE user_keys SET retired_at = $3,"
         " left_at = CASE WHEN $5 THEN $3::timestamptz END,"
-        " encrypted_private = CASE WHEN $4 THEN encrypted_private END"
+        " encrypted_private = CASE WHEN $4 THEN encrypted_private END, email = NULL"
         " WHERE user_sub = $1 AND key_version = $2",
         sub,
         version,
@@ -142,6 +158,19 @@ async def _retire(
         custodian_of is not None,
         left,
     )
+
+
+async def _cancel_pending(
+    connection: asyncpg.Connection, tenant_id: str, sub: str, actor: str, now: datetime
+) -> list[AuditEvent]:
+    """A pending key replaces the retired one: its link must not activate it (§9.9)."""
+    version = await connection.fetchval(
+        "DELETE FROM user_key_reenrolments WHERE user_sub = $1 RETURNING key_version", sub
+    )
+    if version is None:
+        return []
+    ref = reenrolment_ref(sub, version)
+    return [AuditEvent(tenant_id, actor, "key_reenrolment.cancelled", ref, now)]
 
 
 async def _delete_user_wraps(
@@ -155,3 +184,72 @@ async def _delete_user_wraps(
     )
     deleted = sorted(str(row["key_id"]) for row in rows)
     return [AuditEvent(tenant_id, actor, "key_wrap.deleted", key_id, now) for key_id in deleted]
+
+
+async def _withdraw_assignments(
+    connection: asyncpg.Connection, tenant_id: str, sub: str, actor: str, now: datetime
+) -> list[AuditEvent]:
+    """A retired key can never decide: its open reviews return to the employee (§10.7, §17)."""
+    rows = await connection.fetch(
+        "SELECT verification_id FROM verifications WHERE reviewer_sub = $1"
+        " AND status IN ('awaiting', 'in_review') ORDER BY verification_id FOR UPDATE",
+        sub,
+    )
+    if not rows:
+        return []
+    ids = [row["verification_id"] for row in rows]
+    await close_records(connection, ids, "withdrawn", "key_retired", now)
+    return [
+        AuditEvent(
+            tenant_id, actor, "recording.verification.withdrawn.key_retired", f"{vid}:{sub}", now
+        )
+        for vid in ids
+    ]
+
+
+async def revoke_personal_version(
+    db: asyncpg.Connection, tenant: str, actor: str, sub: str, version: int, now: datetime
+) -> None:
+    from .preparations import error
+    from .repository import append_audit
+
+    state = await db.fetchval(
+        "SELECT state FROM user_keys WHERE user_sub=$1 AND key_version=$2 FOR UPDATE", sub, version
+    )
+    if state is None:
+        raise error(404, "KEY_NOT_ENROLLED")
+    if state in ("revoked", "left"):
+        return
+    await db.execute(
+        "SELECT 1 FROM conversations c WHERE EXISTS (SELECT 1 FROM key_grants g JOIN conversation_keys k USING (tenant_id,key_id) "
+        "WHERE g.user_sub=$1 AND g.key_version=$2 AND k.conversation_id=c.conversation_id) ORDER BY c.conversation_id FOR UPDATE",
+        sub,
+        version,
+    )
+    records = await db.fetch(
+        "SELECT verification_id FROM verifications WHERE reviewer_sub=$1 AND reviewer_key_version=$2 "
+        "AND status IN ('awaiting','in_review') ORDER BY verification_id FOR UPDATE",
+        sub,
+        version,
+    )
+    await close_records(
+        db, [r["verification_id"] for r in records], "withdrawn", "key_retired", now
+    )
+    await db.execute(
+        "UPDATE user_keys SET retired_at=COALESCE(retired_at,$3),superseded_at=NULL,encrypted_private=NULL,email=NULL WHERE user_sub=$1 AND key_version=$2",
+        sub,
+        version,
+        now,
+    )
+    await db.execute(
+        "DELETE FROM user_key_reenrolments WHERE user_sub=$1 AND replaces_version=$2", sub, version
+    )
+    await db.execute("DELETE FROM key_grants WHERE user_sub=$1 AND key_version=$2", sub, version)
+    await db.execute(
+        "DELETE FROM key_wraps WHERE recipient_kind='user' AND recipient_ref=$1 AND recipient_version=$2",
+        sub,
+        version,
+    )
+    await append_audit(
+        db, AuditEvent(tenant, actor, "recording.key.revoked", reenrolment_ref(sub, version), now)
+    )

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createStaticBrandSource } from '@/domain/brand/StaticBrandSource';
+import kasselProfile from '../../../../branding/kassel/installation.json';
 
 describe('createStaticBrandSource', () => {
   it('lists both brands', () => {
@@ -14,14 +15,13 @@ describe('createStaticBrandSource', () => {
     expect(createStaticBrandSource('kassel').getDefault()).toBe('kassel');
   });
 
-  it('bundles Kassel legal links and none for the neutral brand', () => {
-    const [ssf, kassel] = createStaticBrandSource('ssf').list();
+  it('uses Kassel legal links only when that installation profile is loaded', () => {
+    const [neutral, other] = createStaticBrandSource('ssf').list();
+    const [ssf, kassel] = createStaticBrandSource('kassel', kasselProfile).list();
 
-    expect(ssf.legal).toEqual({
-      imprintUrl: null,
-      privacyPolicyUrl: null,
-      accessibilityStatementUrl: null,
-    });
+    expect(neutral.legal.imprintUrl).toBeNull();
+    expect(other.legal.imprintUrl).toBeNull();
+    expect(ssf.legal).toEqual(kassel.legal);
     expect(kassel.legal).toEqual({
       imprintUrl: 'https://www.kassel.de/impressum.php',
       privacyPolicyUrl: 'https://www.kassel.de/datenschutzerklaerung.php',

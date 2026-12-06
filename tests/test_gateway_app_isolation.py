@@ -40,6 +40,7 @@ CONTAINER_BUILT = (
     "service_health",
     "circuit_breaker_client",
     "speech_pipeline",
+    "text_translation",
     "pipeline_admission",
     "quality_telemetry",
     "quality_telemetry_exporter",
@@ -62,12 +63,15 @@ FEEDBACK = (
 # None without a recording database and its secret files (#614).
 RECORDING = (
     "recording_repository",
+    "recording_organisation_keys",
+    "recording_access_transfer",
     "recording_secrets",
     "recording_keys",
     "recording_ceremony",
     "recording_retention",
     "recording_recovery_requests",
     "recording_reenrolment",
+    "recording_key_confirmations",
     "recording_resharing",
     "recording_leavers",
     "recording_sessions",
@@ -76,6 +80,10 @@ RECORDING = (
     "recording_spools",
     "recording_archive_client",
     "recording_archive_access",
+    "recording_verifications",
+    "recording_decision_stamper",
+    "recording_revocation",
+    "revocation_metrics",
     "recording_stamper",
 )
 

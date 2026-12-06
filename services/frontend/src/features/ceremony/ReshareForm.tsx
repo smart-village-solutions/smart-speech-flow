@@ -2,16 +2,15 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { RecoveryKey } from '@/domain/recovery/recovery.types';
-import { StepUpPrompt } from '@/features/keys/StepUpPrompt';
 import { Button } from '@/ui/primitives/Button';
 import { Checkbox } from '@/ui/primitives/Checkbox';
 import { CandidateList } from './CandidateList';
-import { ThresholdSelect } from './ThresholdSelect';
+import { RecoveryModeChoice } from './RecoveryModeChoice';
+import { thresholdOf, useStudioRecoveryMode } from './useStudioRecoveryMode';
 import { DealerPicker } from './DealerPicker';
-import { CEREMONY_VIEW } from './useCeremony';
 import { type ResharingError, useStartResharing } from './useStartResharing';
 
-const ERROR_KEYS: Record<Exclude<ResharingError, 'stepUp'>, string> = {
+const ERROR_KEYS: Record<ResharingError, string> = {
   dealers: 'admin.ceremony.reshare.errorDealers',
   unusable: 'admin.ceremony.reshare.errorUnusable',
   changed: 'admin.ceremony.reshare.errorChanged',
@@ -34,16 +33,23 @@ export function ReshareForm({ tenantId, recoveryKey, onCancel }: Readonly<Reshar
   const [dealers, setDealers] = useState<number[]>([]);
   const [k, setK] = useState(recoveryKey.k);
   const [paper, setPaper] = useState(false);
-
-  if (error === 'stepUp') return <StepUpPrompt returnTo={CEREMONY_VIEW} />;
+  const studio = useStudioRecoveryMode();
+  const threshold = studio.mode === null ? k : thresholdOf(studio.mode);
 
   const ready =
+    !studio.pending &&
     dealers.length === recoveryKey.k &&
-    custodians.length >= k + 1 &&
+    custodians.length >= threshold + 1 &&
     custodians.length <= MAX_CUSTODIANS;
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
-    void start({ k, custodians, dealers, paper, holdersCeremonyId: recoveryKey.holdersCeremonyId });
+    void start({
+      k: threshold,
+      custodians,
+      dealers,
+      paper,
+      holdersCeremonyId: recoveryKey.holdersCeremonyId,
+    });
   };
 
   return (
@@ -56,7 +62,12 @@ export function ReshareForm({ tenantId, recoveryKey, onCancel }: Readonly<Reshar
       </h2>
       <p className="text-note leading-chat text-fg-muted">{t('admin.ceremony.reshare.intro')}</p>
       <CandidateList chosen={custodians} onChange={setCustodians} />
-      <ThresholdSelect k={k} onChange={setK} />
+      <RecoveryModeChoice
+        k={threshold}
+        onChange={setK}
+        held={recoveryKey.k}
+        fromStudio={studio.mode !== null}
+      />
       <Checkbox checked={paper} onCheckedChange={setPaper}>
         {t('admin.ceremony.paperLabel')}
       </Checkbox>

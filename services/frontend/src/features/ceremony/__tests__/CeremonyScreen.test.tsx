@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { getAdminIdentity, hasPermission, requestStepUp } from '@/app/auth/keycloak';
+import { getAdminIdentity, hasPermission } from '@/app/auth/keycloak';
 import { CeremonyCheckError } from '@/core/crypto/ceremony-crypto.port';
 import { AppError } from '@/core/http/AppError';
 import type { Ceremony } from '@/domain/recovery/recovery.types';
@@ -11,7 +11,6 @@ vi.mock('@/app/auth/keycloak', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/app/auth/keycloak')>()),
   getAdminIdentity: vi.fn(),
   hasPermission: vi.fn(),
-  requestStepUp: vi.fn(),
 }));
 
 function withPaperHolders(open: Ceremony): Ceremony {
@@ -31,7 +30,6 @@ describe('CeremonyScreen', () => {
   beforeEach(() => {
     vi.mocked(getAdminIdentity).mockReturnValue({ tenantId: 'tenant-kassel', userSub: 'anna' });
     vi.mocked(hasPermission).mockImplementation((permission) => permission !== MANAGE);
-    vi.mocked(requestStepUp).mockResolvedValue(undefined);
   });
 
   it('lets the administrator start with paper shares, making this browser the ceremony device', async () => {
@@ -49,15 +47,51 @@ describe('CeremonyScreen', () => {
     expect(paperDevice.current()).toBe(device);
   });
 
-  it('asks for a fresh MFA login and comes back to the ceremony', async () => {
+  it('opens in enhanced mode and starts in standard mode with two recovery approvers', async () => {
     vi.mocked(getAdminIdentity).mockReturnValue({ tenantId: 'tenant-kassel', userSub: 'olga' });
     vi.mocked(hasPermission).mockReturnValue(true);
-    const stepUp = new AppError('validation', { status: 403, serverCode: 'STEP_UP_REQUIRED' });
-    const { remember } = render({ ...noKey, ceremony: null }, { repository: { start: vi.fn().mockRejectedValue(stepUp) } });
-    for (const name of ['Anna', 'Bernd', 'Carla']) await userEvent.click(await screen.findByText(name));
+    const { recoveryCeremony, device } = render({ ...noKey, ceremony: null });
+    expect(await screen.findByRole('radio', { name: /Erweiterte Wiederherstellung/ })).toBeChecked();
+    await userEvent.click(screen.getByRole('radio', { name: /Standard-Wiederherstellung/ }));
+    await userEvent.click(screen.getByText('Anna'));
+    await userEvent.click(screen.getByText('Bernd'));
     await userEvent.click(screen.getByRole('button', { name: 'Zeremonie starten' }));
-    await userEvent.click(await screen.findByRole('button', { name: 'Erneut anmelden' }));
-    expect(remember).toHaveBeenCalledWith('ceremony');
+    await waitFor(() => expect(recoveryCeremony.start).toHaveBeenCalledWith(1, ['anna', 'bernd'], device.publicKey));
+  });
+
+  it('applies the recovery mode Studio sets instead of offering a choice', async () => {
+    vi.mocked(getAdminIdentity).mockReturnValue({ tenantId: 'tenant-kassel', userSub: 'olga' });
+    vi.mocked(hasPermission).mockReturnValue(true);
+    const studioMode = vi.fn().mockResolvedValue('standard');
+    const { recoveryCeremony, device } = render({ ...noKey, ceremony: null }, { repository: { studioMode } });
+    expect(await screen.findByText('In Studio festgelegt')).toBeInTheDocument();
+    const fixed = screen.getByRole('radio', { name: /Standard-Wiederherstellung/ });
+    expect(fixed).toBeChecked();
+    expect(fixed).toBeDisabled();
+    expect(screen.getAllByRole('radio')).toHaveLength(1);
+    await userEvent.click(screen.getByText('Anna'));
+    await userEvent.click(screen.getByText('Bernd'));
+    await userEvent.click(screen.getByRole('button', { name: 'Zeremonie starten' }));
+    await waitFor(() => expect(recoveryCeremony.start).toHaveBeenCalledWith(1, ['anna', 'bernd'], device.publicKey));
+  });
+
+  it('waits for Studio before the ceremony can start', async () => {
+    vi.mocked(getAdminIdentity).mockReturnValue({ tenantId: 'tenant-kassel', userSub: 'olga' });
+    vi.mocked(hasPermission).mockReturnValue(true);
+    const studioMode = vi.fn().mockReturnValue(new Promise(() => {}));
+    render({ ...noKey, ceremony: null }, { repository: { studioMode } });
+    for (const name of ['Anna', 'Bernd', 'Carla']) await userEvent.click(await screen.findByText(name));
+    expect(screen.getByRole('button', { name: 'Zeremonie starten' })).toBeDisabled();
+  });
+
+  it('offers the choice when Studio cannot be read', async () => {
+    vi.mocked(getAdminIdentity).mockReturnValue({ tenantId: 'tenant-kassel', userSub: 'olga' });
+    vi.mocked(hasPermission).mockReturnValue(true);
+    const studioMode = vi.fn().mockRejectedValue(new AppError('server', { status: 503, serverCode: 'STUDIO_UNAVAILABLE' }));
+    render({ ...noKey, ceremony: null }, { repository: { studioMode } });
+    await waitFor(() => expect(studioMode).toHaveBeenCalled());
+    expect(await screen.findAllByRole('radio')).toHaveLength(2);
+    expect(screen.queryByText('In Studio festgelegt')).not.toBeInTheDocument();
   });
 
   it('tells a custodian without a ceremony to wait for the administrator', async () => {
@@ -176,8 +210,9 @@ describe('CeremonyScreen', () => {
       lastFailed: null,
       chain: null,
     });
-    expect(await screen.findByText(/2 von 5 Anteilen öffnen gemeinsam ein Gespräch/)).toBeInTheDocument();
-    expect(screen.queryByText(/nötigen Anteilen nutzbar/)).not.toBeInTheDocument();
+    expect(await screen.findByText(/Erweiterte Wiederherstellung: 2 Freigaben nötig/)).toBeInTheDocument();
+    expect(screen.getByText('Anteile insgesamt: 5')).toBeInTheDocument();
+    expect(screen.queryByText(/Freigabebereite Personen/)).not.toBeInTheDocument();
   });
 
   it('warns when no more than k custodian shares are still usable', async () => {
@@ -187,7 +222,45 @@ describe('CeremonyScreen', () => {
       lastFailed: null,
       chain: null,
     });
-    const line = await screen.findByText('2 von 2 nötigen Anteilen nutzbar');
+    const line = await screen.findByText('Freigabebereite Personen: 2 · Nötige Freigaben: 2');
     expect(line).toHaveClass('text-fg-status-alert');
+  });
+
+  it('flags a key whose mode differs from the one Studio sets', async () => {
+    vi.mocked(getAdminIdentity).mockReturnValue({ tenantId: 'tenant-kassel', userSub: 'olga' });
+    vi.mocked(hasPermission).mockReturnValue(true);
+    const studioMode = vi.fn().mockResolvedValue('standard');
+    render({ recoveryKey: activeKey(), ceremony: null, lastFailed: null, chain: null }, { repository: { studioMode } });
+    expect(await screen.findByText(/entspricht nicht dem in Studio festgelegten Modus/)).toBeInTheDocument();
+  });
+
+  it('never asks Studio on behalf of a custodian', async () => {
+    const studioMode = vi.fn().mockResolvedValue('standard');
+    render({ recoveryKey: activeKey(), ceremony: null, lastFailed: null, chain: null }, { repository: { studioMode } });
+    expect(await screen.findByText(/Erweiterte Wiederherstellung/)).toBeInTheDocument();
+    expect(studioMode).not.toHaveBeenCalled();
+  });
+
+  it('raises no flag when the key matches Studio', async () => {
+    vi.mocked(getAdminIdentity).mockReturnValue({ tenantId: 'tenant-kassel', userSub: 'olga' });
+    vi.mocked(hasPermission).mockReturnValue(true);
+    const studioMode = vi.fn().mockResolvedValue('enhanced');
+    render({ recoveryKey: activeKey(), ceremony: null, lastFailed: null, chain: null }, { repository: { studioMode } });
+    await waitFor(() => expect(studioMode).toHaveBeenCalled());
+    // A flag would follow the answer within milliseconds; give it time to appear.
+    await expect(
+      screen.findByText(/entspricht nicht dem in Studio festgelegten Modus/, {}, { timeout: 300 })
+    ).rejects.toThrow();
+  });
+
+  it('reads correctly for a standard key with a single approval', async () => {
+    render({
+      recoveryKey: activeKey({ k: 1, n: 2, mode: 'standard', usableShares: 2 }),
+      ceremony: null,
+      lastFailed: null,
+      chain: null,
+    });
+    expect(await screen.findByText(/Standard-Wiederherstellung: Eine Freigabe genügt/)).toBeInTheDocument();
+    expect(screen.getByText('Freigabebereite Personen: 2 · Nötige Freigaben: 1')).toHaveClass('text-fg-muted');
   });
 });

@@ -13,7 +13,6 @@ from pathlib import Path
 import asyncpg
 import pytest
 
-from services.api_gateway.recording.archive_access_repository import _APPROVED
 from services.api_gateway.recording.audit import AuditEvent, chain_is_intact
 from services.api_gateway.recording.ceremony import CeremonyService, StartRequest
 from services.api_gateway.recording.ceremony_model import CeremonyError, CeremonyRecord
@@ -23,11 +22,27 @@ from services.api_gateway.recording.crypto.curve import ORDER, decode_point, enc
 from services.api_gateway.recording.crypto.encoding import b64url, from_b64url
 from services.api_gateway.recording.recovery_requests_model import Approval, NewRequest, Refused
 from services.api_gateway.recording.recovery_requests_repository import PostgresRecoveryRequests
-from services.api_gateway.recording.reenrolment_repository import PostgresKeyReenrolment
-from services.api_gateway.recording.repository import UserKeyRecord
+from services.api_gateway.recording.reenrolment_repository import (
+    PostgresKeyReenrolment,
+    lock_active_key,
+    reenrolment_refusal,
+)
+from services.api_gateway.recording.repository import UserKeyRecord, bind_tenant
 from services.api_gateway.recording.resharing import ResharingService
 from services.api_gateway.recording.resharing_model import ResharingStart
 from tests import recording_crypto_reference as ref
+from tests.integration.test_recording_archive_access_database import _legacy_ended as _ended
+from tests.integration.test_recording_archive_database import (  # noqa: F401 - fixtures
+    _ARCHIVE_TABLES,
+    NOW,
+    TENANT,
+    archive,
+    owner,
+)
+from tests.integration.test_recording_recovery_requests_database import (  # noqa: F401
+    file_directly,
+    recovery_key,
+)
 from tests.recording_ceremony_actors import (
     ANNA,
     BERND,
@@ -41,18 +56,18 @@ from tests.recording_ceremony_actors import (
     reshare_dealing,
     share_proof,
 )
-from tests.recording_fakes import FakeCustodianDirectory
-from tests.integration.test_recording_archive_access_database import _ended
-from tests.integration.test_recording_archive_database import (  # noqa: F401 - fixtures
-    _ARCHIVE_TABLES,
-    NOW,
-    TENANT,
-    archive,
-    owner,
-)
-from tests.integration.test_recording_recovery_requests_database import (  # noqa: F401
-    file_directly,
-    recovery_key,
+from tests.recording_fakes import FakeCustodianDirectory, ticking_clock
+from tests.recording_swap import swap_key
+
+_APPROVED = (
+    "(SELECT count(DISTINCT d.holder_index) FROM recovery_decisions d"
+    "  WHERE d.tenant_id = r.tenant_id AND d.request_id = r.request_id"
+    "  AND d.decision = 'approved' AND NOT EXISTS (SELECT 1 FROM recovery_rejections j"
+    "   WHERE j.tenant_id = d.tenant_id AND j.request_id = d.request_id"
+    "   AND j.holder_index = d.holder_index AND j.attempt = d.attempt))"
+    # The k of the holders it was filed under: a later resharing never revokes it (§9.7).
+    " >= (SELECT g.k FROM recovery_ceremonies g"
+    "  WHERE g.tenant_id = r.tenant_id AND g.ceremony_id = r.holders_ceremony_id)"
 )
 
 pytestmark = pytest.mark.integration
@@ -100,10 +115,16 @@ async def store(owner):
 
 
 def _services(store) -> tuple[CeremonyService, ResharingService]:
+    # The rows these tests file are dated NOW, so the services count from NOW too: on the
+    # real clock a request filed at NOW lapses seven days later. One shared clock that
+    # moves on with every call keeps "the latest ceremony" well ordered.
+    clock = ticking_clock(NOW)
     directory = FakeCustodianDirectory({sub: sub.title() for sub in HOLDERS})
     return (
-        CeremonyService(repository=store, directory=directory, secrets=SECRETS),
-        ResharingService(repository=store, directory=directory, server_layer=SECRETS.server_layer),
+        CeremonyService(repository=store, directory=directory, secrets=SECRETS, clock=clock),
+        ResharingService(
+            repository=store, directory=directory, server_layer=SECRETS.server_layer, clock=clock
+        ),
     )
 
 
@@ -764,9 +785,11 @@ async def test_a_dealer_cannot_re_enrol_while_the_resharing_runs(store, owner, a
     ceremonies, resharing = _services(store)
     shares = await _first_generation(ceremonies)
     await _reshare_and_deal(ceremonies, resharing, shares)
-    swap = PostgresKeyReenrolment(archive._pool)
-    assert await swap.check(TENANT, "anna", 1, NOW) == Refused("ceremony_in_progress")
-    assert await swap.check(TENANT, "carla", 1, NOW) is None
+    async with archive._pool.acquire() as connection, connection.transaction():
+        await bind_tenant(connection, TENANT)
+        for sub, refused in (("anna", Refused("ceremony_in_progress")), ("carla", None)):
+            old = await lock_active_key(connection, sub)
+            assert await reenrolment_refusal(connection, old, sub, 1, NOW) == refused
 
 
 async def test_the_swap_waits_for_an_activation_holding_the_key_row(store, owner, archive):
@@ -788,7 +811,7 @@ async def test_the_swap_waits_for_an_activation_holding_the_key_row(store, owner
         await transaction.start()
         await holder.execute("SELECT set_config('ssf.tenant_id', $1, TRUE)", TENANT)
         await holder.execute("SELECT 1 FROM recovery_keys WHERE status = 'active' FOR UPDATE")
-        swap = asyncio.create_task(PostgresKeyReenrolment(archive._pool).swap(record, 1, NOW))
+        swap = asyncio.create_task(swap_key(archive._pool, record, 1, NOW))
         await asyncio.sleep(0.5)
         assert not swap.done()
         await transaction.rollback()

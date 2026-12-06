@@ -6,6 +6,7 @@ import { ConfirmDialog } from '@/ui/patterns/ConfirmDialog';
 import type { CreatedSession } from '@/domain/admin/admin.types';
 import type { InviteCopy } from '@/features/content/staffCopy';
 import { AdminInviteOverlay } from './AdminInviteOverlay';
+import { OVERVIEW } from '@/features/dashboard/filterRows';
 import { ADMIN_SESSIONS_KEY } from './useAdminSessions';
 
 interface AdminNewSessionButtonProps {
@@ -36,12 +37,18 @@ export function AdminNewSessionButton({
   const [confirming, setConfirming] = useState(false);
   const [invite, setInvite] = useState<CreatedSession | null>(null);
 
+  const refreshSessions = () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: OVERVIEW }),
+      queryClient.invalidateQueries({ queryKey: ADMIN_SESSIONS_KEY }),
+    ]);
+
   const create = useMutation({
     mutationFn: () => admin.createSession(),
     onSuccess: (created) => {
       setInvite(created);
       // The gateway ended the admin's previous session, so the list is now stale.
-      void queryClient.invalidateQueries({ queryKey: ADMIN_SESSIONS_KEY });
+      void refreshSessions();
     },
   });
 
@@ -68,7 +75,7 @@ export function AdminNewSessionButton({
     void admin
       .terminateSession(pending.id)
       .catch(() => undefined)
-      .finally(() => queryClient.invalidateQueries({ queryKey: ADMIN_SESSIONS_KEY }));
+      .finally(refreshSessions);
   };
 
   const press = () => {
@@ -85,7 +92,7 @@ export function AdminNewSessionButton({
         type="button"
         onClick={press}
         disabled={create.isPending}
-        className="w-full rounded-2xl bg-accent py-4 text-item font-semibold text-accent-on shadow-lg active:scale-[0.98] disabled:opacity-40"
+        className="ssf-relief-action ssf-relief-action-raised focus-ring w-full rounded-2xl bg-accent py-4 text-item font-semibold text-accent-on disabled:opacity-40"
       >
         {callToAction}
       </button>

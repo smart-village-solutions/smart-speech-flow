@@ -84,6 +84,31 @@ jobs:
           PYTHONPATH: .
         run: pytest --run-integration -q tests/operations/test_keycloak_realm.py
 
+  frontend-image:
+    name: Frontend image headers
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.txt
+          pip install -r services/api_gateway/requirements.txt
+
+      - name: Verify the headers of the built frontend image
+        env:
+          PYTHONPATH: .
+        run: pytest --run-integration -q tests/operations/test_frontend_security_headers.py
+
   feedback-database:
     name: Feedback integration (PostgreSQL)
     runs-on: ubuntu-latest
@@ -110,10 +135,16 @@ jobs:
       - name: Start the feedback and recording database
         run: scripts/ci/start-recording-postgres.sh
 
+      # Re-enrolment links (#632): a plain, a STARTTLS and a TLS relay, with a
+      # certificate the adapter must refuse.
+      - name: Start the mail servers
+        run: scripts/ci/start-mailpit.sh "$RUNNER_TEMP/mailpit"
+
       - name: Run the feedback integration tests
-        # The URLs and passwords arrive from the previous step through GITHUB_ENV.
+        # The URLs and passwords arrive from the previous steps through GITHUB_ENV.
         env:
           PYTHONPATH: .
+          SSF_MAIL_TEST_REQUIRED: "1"
         run: |
           pytest --run-integration -q \
             tests/integration/test_feedback_repository.py \
@@ -121,6 +152,9 @@ jobs:
             tests/integration/test_feedback_read_access.py \
             tests/integration/test_feedback_migration.py \
             tests/integration/test_recording_database.py \
+            tests/integration/test_dashboard_database.py \
+            tests/integration/test_recording_v2_lifecycle.py \
+            tests/integration/test_recording_test_reset_database.py \
             tests/integration/test_recording_ceremony_database.py \
             tests/integration/test_recording_archive_database.py \
             tests/integration/test_recording_archive_access_database.py \
@@ -128,17 +162,25 @@ jobs:
             tests/integration/test_recording_key_recovery_database.py \
             tests/integration/test_recording_resharing_database.py \
             tests/integration/test_recording_leavers_database.py \
+            tests/integration/test_recording_reenrolment_email_database.py \
+            tests/integration/test_recording_verification_database.py \
+            tests/integration/test_recording_revocation_database.py \
+            tests/integration/test_recording_verification_races.py \
+            tests/integration/test_recording_mail_server.py \
             tests/integration/test_recording_retention_database.py \
             tests/integration/test_recording_retention_store.py \
             tests/integration/test_recording_retention_expiry_database.py
 
       - name: Database logs on failure
         if: failure()
-        run: docker logs ssf-postgres-ci
+        run: |
+          docker logs ssf-postgres-ci
+          docker logs ssf-mailpit-ci
+          docker logs ssf-mailpit-ci-tls
 
       - name: Stop the database
         if: always()
-        run: docker rm -f ssf-postgres-ci
+        run: docker rm -f ssf-postgres-ci ssf-mailpit-ci ssf-mailpit-ci-tls
 
   archive-storage:
     name: Archive storage integration (SeaweedFS)

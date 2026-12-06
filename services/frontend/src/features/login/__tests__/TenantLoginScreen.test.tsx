@@ -105,9 +105,9 @@ describe('TenantLoginScreen', () => {
     renderScreen(async () => []);
 
     expect(screen.getByRole('banner')).toHaveClass('bg-white');
-    expect(screen.getByRole('img', { name: 'KasselDIALOG' })).toHaveAttribute(
+    expect(screen.getByRole('img', { name: 'Logo KasselDIALOG' })).toHaveAttribute(
       'src',
-      '/assets/Logo.png'
+      'https://dialog.kassel.de/assets/Logo.png'
     );
 
     await screen.findByText('Derzeit sind keine Organisationen verfügbar.');

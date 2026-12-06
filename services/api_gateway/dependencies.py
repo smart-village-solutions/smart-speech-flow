@@ -27,6 +27,7 @@ if TYPE_CHECKING:
     from .quality_telemetry import QualityTelemetry
     from .realtime_ticket import RealtimeTicketStore
     from .recording.retention.metrics import RetentionWorkerMetrics
+    from .recording.revocation import RevocationMetrics
     from .service_health import ServiceHealthManager
     from .session_lifecycle import SessionLifecycleService
     from .session_manager import TenantSessionManager
@@ -35,6 +36,7 @@ if TYPE_CHECKING:
     from .studio_login_directory import StudioLoginDirectoryService
     from .studio_runtime_flow import StudioRuntimeFlow
     from .studio_runtime_token import StudioRuntimeTokenProvider
+    from .text_translation import TextTranslationMetrics, TextTranslationService
     from .translation_refiner import BaseTranslationRefiner
     from .websocket import WebSocketManager
     from .websocket_monitor import WebSocketMetrics, WebSocketMonitor
@@ -76,6 +78,7 @@ class GatewayDependencies:
     speech_pipeline: SpeechPipeline
     websocket_monitor: WebSocketMonitor
     oidc_key_cache: OidcKeyCache
+    text_translation: TextTranslationService | None = None
     pipeline_admission: PipelineAdmission | None = None
     quality_telemetry: QualityTelemetry | None = None
     quality_telemetry_exporter: Any = None
@@ -86,6 +89,8 @@ class GatewayDependencies:
     feedback_read_service: Any = None
     feedback_maintenance: Any = None
     # Recording mode (#614); None until its database and secrets are wired.
+    recording_organisation_keys: Any = None
+    recording_access_transfer: Any = None
     recording_repository: Any = None
     recording_secrets: Any = None
     recording_keys: Any = None
@@ -102,10 +107,17 @@ class GatewayDependencies:
     recording_stamper: Any = None
     # The employee's own archive (#616), wired with the archive.
     recording_archive_access: Any = None
+    # Verification by assigned reviewers (#619), wired with the archive.
+    recording_verifications: Any = None
+    recording_decision_stamper: Any = None
+    # The nightly revocation check (#619): (check, runs, writer tenants), wired with the archive.
+    recording_revocation: Any = None
+    revocation_metrics: Any = None
     # Exceptional access through custodian approval (#617a), wired with the keys.
     recording_recovery_requests: Any = None
     # Employee key recovery's re-enrolment (#617b), wired with the keys.
     recording_reenrolment: Any = None
+    recording_key_confirmations: Any = None
     recording_resharing: Any = None
     # Leavers (#617d), wired with the keys.
     recording_leavers: Any = None
@@ -130,6 +142,8 @@ def build_gateway_dependencies(
     audio_store: AudioStore | None = None,
     audio_storage_metrics: AudioStorageMetrics | None = None,
     retention_worker_metrics: RetentionWorkerMetrics | None = None,
+    revocation_metrics: RevocationMetrics | None = None,
+    text_translation_metrics: TextTranslationMetrics | None = None,
 ) -> GatewayDependencies:
     """Construct one app's collaborators.
 
@@ -159,6 +173,7 @@ def build_gateway_dependencies(
     from .auth import OidcKeyCache
     from .circuit_breaker_client import CircuitBreakerServiceClient
     from .conversation_service import ConversationService
+    from .conversation_usage import ConversationUsage
     from .feedback.service import configured_grace_window
     from .pipeline_logic import SpeechPipeline
     from .realtime_ticket import (
@@ -167,6 +182,7 @@ def build_gateway_dependencies(
         RedisRealtimeTicketBackend,
     )
     from .recording.retention.metrics import RetentionWorkerMetrics
+    from .recording.revocation import RevocationMetrics
     from .recording.session_store import MemoryRecordingStateStore, RedisRecordingStateStore
     from .service_health import ServiceHealthManager
     from .session_lifecycle import SessionLifecycleService
@@ -178,6 +194,7 @@ def build_gateway_dependencies(
     from .studio_content_metrics import StudioContentMetrics
     from .studio_content_service import StudioContentService
     from .studio_login_directory import login_directory_from_environment
+    from .text_translation import TextTranslationConfig, TextTranslationService
     from .websocket import WebSocketManager
     from .websocket_monitor import WebSocketMetrics, WebSocketMonitor
     from .websocket_polling_routes import TenantPollingStore
@@ -206,6 +223,7 @@ def build_gateway_dependencies(
         realtime_tickets=realtime_tickets,
         polling_store=polling_store,
         pseudonymizer=pseudonymizer,
+        usage=ConversationUsage.from_environment(),
     )
     websocket_manager = WebSocketManager(session_manager, polling_store, monitor=websocket_monitor)
     if studio_content is None:
@@ -216,6 +234,21 @@ def build_gateway_dependencies(
             metrics=StudioContentMetrics(CollectorRegistry()),
         )
     service_health = ServiceHealthManager()
+    try:
+        text_translation = TextTranslationService(
+            service_health.circuit_breakers["translation"],
+            TextTranslationConfig.from_environment(),
+            background_busy=(
+                (lambda: pipeline_admission.background_busy)
+                if pipeline_admission is not None
+                else None
+            ),
+            metrics=text_translation_metrics,
+        )
+    except ValueError:
+        # Invalid optional laboratory configuration must fail closed without
+        # taking down the conversation gateway.
+        text_translation = None
     speech_pipeline = SpeechPipeline(
         speech=HttpSpeechServices(service_health.circuit_breakers),
         refiner=translation_refiner,
@@ -249,6 +282,7 @@ def build_gateway_dependencies(
         websocket_monitor=websocket_monitor,
         # Empty until the first bearer token, as in a new process.
         oidc_key_cache=OidcKeyCache(),
+        text_translation=text_translation,
         pipeline_admission=pipeline_admission,
         quality_telemetry=quality_telemetry,
         quality_telemetry_exporter=quality_telemetry_exporter,
@@ -260,6 +294,7 @@ def build_gateway_dependencies(
         retention_worker_metrics=(
             retention_worker_metrics or RetentionWorkerMetrics(CollectorRegistry())
         ),
+        revocation_metrics=revocation_metrics or RevocationMetrics(CollectorRegistry()),
     )
 
 
@@ -335,3 +370,8 @@ def get_oidc_key_cache(connection: HTTPConnection) -> OidcKeyCache:
 
 def get_quality_telemetry(connection: HTTPConnection) -> QualityTelemetry | None:
     return _container(connection).quality_telemetry
+
+
+def get_text_translation_service(connection: HTTPConnection) -> TextTranslationService | None:
+    container = optional_container(connection)
+    return container.text_translation if container is not None else None

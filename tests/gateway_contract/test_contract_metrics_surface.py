@@ -73,6 +73,16 @@ EXPECTED_SURFACE: dict[str, Family] = {
         frozenset(),
     ),
     "gateway_requests_total": ("counter", "Total API Gateway requests", frozenset()),
+    "text_translation_requests_total": (
+        "counter",
+        "Laboratory translation HTTP outcomes",
+        frozenset({"operation", "outcome"}),
+    ),
+    "text_translation_request_seconds": (
+        "histogram",
+        "Laboratory translation HTTP latency",
+        frozenset({"operation"}),
+    ),
     "process_cpu_seconds_total": (
         "counter",
         "Total user and system CPU time spent in seconds.",
@@ -128,6 +138,11 @@ EXPECTED_SURFACE: dict[str, Family] = {
         "Versions held on a site although no hold applies, awaiting a hold_off decision",
         frozenset({"site"}),
     ),
+    "ssf_retention_unconfirmed_since_timestamp_seconds": (
+        "gauge",
+        "When the oldest stored version a site has never read was stored; 0 when none",
+        frozenset({"site"}),
+    ),
     "ssf_retention_worker_failing_seconds": (
         "gauge",
         "How long the oldest overdue or failing retention step on each site has waited",
@@ -137,6 +152,11 @@ EXPECTED_SURFACE: dict[str, Family] = {
         "gauge",
         "1 while a site's worker holds destructive steps back after a database restore",
         frozenset({"site"}),
+    ),
+    "ssf_recording_revocation_last_success_timestamp_seconds": (
+        "gauge",
+        "When the nightly revocation check last succeeded, for the tenant it is oldest for",
+        frozenset(),
     ),
     "ssf_retention_worker_last_beat_timestamp_seconds": (
         "gauge",

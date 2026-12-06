@@ -14,6 +14,7 @@ import { createMessageRepository } from '@/domain/message/message.repository';
 import type { MessageRepository } from '@/domain/message/message.repository';
 import { createFeedbackRepository } from '@/domain/feedback/feedback.repository';
 import type { FeedbackSink } from '@/domain/feedback/feedback.port';
+import { createDashboardRepository } from '@/domain/dashboard/dashboard.repository';
 import { createAdminRepository } from '@/domain/admin/admin.repository';
 import type { AdminRepository } from '@/domain/admin/admin.repository';
 import { createHealthRepository } from '@/domain/health/health.repository';
@@ -27,6 +28,8 @@ import type { ContentSource } from '@/domain/content/content.port';
 import type { ArchiveCrypto, KeyVault, PassphraseStrength } from '@/core/crypto/archive-crypto.port';
 import { createArchiveRepository } from '@/domain/archive/archive.repository';
 import type { ArchiveRepository } from '@/domain/archive/archive.repository';
+import { createReviewRepository } from '@/domain/review/review.repository';
+import type { ReviewRepository } from '@/domain/review/review.repository';
 import type { CeremonyCrypto, PaperDeviceHolder } from '@/core/crypto/ceremony-crypto.port';
 import { createKeyVault } from '@/core/crypto/key-vault';
 import { createPaperDeviceHolder } from '@/core/crypto/paper-device-holder';
@@ -37,6 +40,8 @@ import { createWebRecoveryCrypto } from '@/core/crypto/web-recovery-crypto';
 import { createZxcvbnStrength } from '@/core/crypto/zxcvbn-strength';
 import { createResumeMemory } from '@/core/storage/resume-memory';
 import type { ResumeMemory } from '@/core/storage/resume-memory.port';
+import { createKeyConfirmationRepository } from '@/domain/recording/keyConfirmation.repository';
+import type { KeyConfirmationRepository } from '@/domain/recording/keyConfirmation.repository';
 import { createRecordingKeysRepository } from '@/domain/recording/recording.repository';
 import type { RecordingKeysRepository } from '@/domain/recording/recording.repository';
 import { createRecordingSessionRepository } from '@/domain/recording/recordingSession.repository';
@@ -52,6 +57,7 @@ export interface Services {
   language: LanguageRepository;
   message: MessageRepository;
   health: HealthRepository;
+  dashboard: ReturnType<typeof createDashboardRepository>;
   admin: AdminRepository;
   loginTenant: LoginTenantRepository;
   content: ContentSource;
@@ -61,8 +67,10 @@ export interface Services {
   clips: ClipLoader;
   createRealtime: () => RealtimeTransport;
   recordingKeys: RecordingKeysRepository;
+  keyConfirmation: KeyConfirmationRepository;
   recordingSession: RecordingSessionRepository;
   archive: ArchiveRepository;
+  reviews: ReviewRepository;
   archiveCrypto: ArchiveCrypto;
   keyVault: KeyVault;
   passphraseStrength: PassphraseStrength;
@@ -94,14 +102,17 @@ export function createServices(config: AppConfig, getLocale: () => string): Serv
     feedback: createFeedbackRepository(http),
     health: createHealthRepository(http),
     admin,
+    dashboard: createDashboardRepository(http),
     loginTenant: createLoginTenantRepository(http),
     content: createContentRepository(http),
     brand: createStaticBrandSource(config.brand),
     audio,
     clips: createBrowserClipLoader(http, audio),
     recordingKeys: createRecordingKeysRepository(http),
+    keyConfirmation: createKeyConfirmationRepository(http),
     recordingSession: createRecordingSessionRepository(http),
     archive: createArchiveRepository(http),
+    reviews: createReviewRepository(http),
     archiveCrypto: createWebArchiveCrypto(),
     // Lives as long as these services: a reload or sign-out locks the keys.
     keyVault: createKeyVault(),

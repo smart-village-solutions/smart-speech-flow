@@ -14,7 +14,7 @@ export function useConsentScreen() {
   const { session } = useServices();
   const queryClient = useQueryClient();
   const languages = useGuestLanguages(sessionId);
-  const { ready, legalInformation } = useConsentContent(sessionId, languageCode);
+  const { ready, explanationHtml, legalInformation } = useConsentContent(sessionId, languageCode);
 
   useScreenLocale(languageCode ?? '');
 
@@ -30,7 +30,7 @@ export function useConsentScreen() {
       queryClient.setQueryData<Session>(['session', sessionId], (previous) =>
         mergeActivatedSession(activated, previous)
       );
-      void navigate(`/s/${sessionId}/live`);
+      void navigate(`/s/${sessionId}/live`, { state: { guestWelcome: true } });
     },
   });
 
@@ -38,6 +38,7 @@ export function useConsentScreen() {
     sessionId,
     language: entry && languageChoice(entry),
     ready,
+    explanationHtml,
     legalInformation,
     start,
     goBack: () => void navigate(`/s/${sessionId}/language`),

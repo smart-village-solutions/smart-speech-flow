@@ -1,27 +1,22 @@
 import { cn } from '@/lib/cn';
 import { useBrand } from '@/app/providers/brand';
-import { useTheme } from '@/app/providers/theme';
 import ssfLogoPaths from '@/ui/assets/ssfLogoPaths';
-import kasselWhite from '@/ui/assets/kassel-dialog-white.png';
-import kasselBlack from '@/ui/assets/kassel-dialog-black.png';
 
 interface BrandLogoProps {
   className?: string;
 }
 
 /**
- * The SSF mark is inline SVG so it inherits the theme foreground; the Kassel
- * mark ships as one PNG per theme, exactly as the export does. All 18 paths
+ * The SSF mark is inline SVG so it inherits the theme foreground. All 18 paths
  * share currentColor with no opacity, so their paint order is immaterial.
  */
 export function BrandLogo({ className }: Readonly<BrandLogoProps>) {
-  const { brand, displayName } = useBrand();
-  const { theme } = useTheme();
+  const { logo, displayName } = useBrand();
 
-  if (brand === 'kassel') {
+  if (logo) {
     return (
       <img
-        src={theme === 'dark' ? kasselWhite : kasselBlack}
+        src={logo}
         alt={displayName}
         className={cn('h-8 object-contain', className)}
       />

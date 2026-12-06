@@ -1,12 +1,4 @@
-"""Staff routes of the recovery-key ceremony (spec §9.2).
-
-The tenant administrator starts a ceremony and, when paper shares are wanted,
-runs the ceremony device; custodians deal and confirm. Starting, dealing and
-confirming need a fresh MFA login. Aborting does not, so that a custodian
-whose browser finds a fault can always stop the ceremony; the paper
-confirmation does not either, because a step-up redirect would wipe the
-device key it depends on. Both are audited.
-"""
+"""Isolated legacy ceremony routes for authorized administrators and custodians."""
 
 from __future__ import annotations
 
@@ -17,7 +9,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends, Request, status
 from pydantic import BaseModel, ConfigDict, Field
 
-from ..dependencies import optional_container
+from ..dependencies import get_studio_runtime_flow, optional_container
 from ..recording.ceremony import CeremonyService, CeremonyState, HolderView, StartRequest
 from ..recording.ceremony_model import (
     CeremonyError,
@@ -34,10 +26,11 @@ from ..recording.permissions import (
     coded,
     permissions_of,
     require_permission,
-    require_step_up,
 )
 from ..recording.repository import RecordingStorageUnavailable
-from ..studio_runtime_flow import correlation_id_from_request
+from ..studio_runtime_flow import StudioRuntimeFlow, correlation_id_from_request
+from ..studio_v1 import StudioV1ClientError
+from ..studio_v2 import StudioContractError
 from ..tenant_context import StudioTenantContext, require_studio_tenant_context
 from ..value_free_validation import ValueFreeValidationRoute
 from .recording_generations import generation_body
@@ -57,7 +50,6 @@ Staff = Annotated[
     dict[str, Any], Depends(require_permission(TENANT_MANAGE, *RECORDING_PERMISSIONS))
 ]
 TenantContext = Annotated[StudioTenantContext, Depends(require_studio_tenant_context)]
-StepUp = [Depends(require_step_up)]
 POINT = 87  # a 65-byte point in unpadded base64url
 SCALAR = 43  # 32 bytes
 _SIGNATURE = 86  # 64 bytes
@@ -248,6 +240,26 @@ async def ceremony_state(
     return _dealer_view(state, claims["sub"])
 
 
+@router.get("/studio-mode")
+async def studio_recovery_mode(
+    context: TenantContext,
+    _admin: Admin,
+    flow: Annotated[StudioRuntimeFlow | None, Depends(get_studio_runtime_flow)],
+) -> dict[str, Any]:
+    """The recovery mode the tenant's Studio policy sets (#680); None without a policy.
+
+    Read once by the administrator's forms, not polled with the ceremony state.
+    """
+    if flow is None:
+        return {"recovery_mode": None}
+    try:
+        runtime = await flow.client.fetch(context.tenant_id, f"recovery-mode-{uuid.uuid4().hex}")
+    except (StudioV1ClientError, StudioContractError):
+        raise coded(503, "STUDIO_UNAVAILABLE", "Studio cannot be read right now") from None
+    policy = runtime.policy.recording
+    return {"recovery_mode": None if policy is None else policy.recovery_mode}
+
+
 @router.get("/candidates")
 async def candidates(
     request: Request, context: TenantContext, claims: Admin, service: Ceremonies
@@ -270,7 +282,7 @@ async def candidates(
     }
 
 
-@router.post("", status_code=status.HTTP_201_CREATED, dependencies=StepUp)
+@router.post("", status_code=status.HTTP_201_CREATED)
 async def start(
     body: StartBody,
     request: Request,
@@ -293,7 +305,7 @@ async def start(
     return ceremony_body(snapshot)
 
 
-@router.post("/{ceremony_id}/dealings", status_code=status.HTTP_201_CREATED, dependencies=StepUp)
+@router.post("/{ceremony_id}/dealings", status_code=status.HTTP_201_CREATED)
 async def deal(
     ceremony_id: uuid.UUID,
     body: DealingBody,
@@ -337,9 +349,7 @@ async def subshares(
     }
 
 
-@router.post(
-    "/{ceremony_id}/confirmations", status_code=status.HTTP_201_CREATED, dependencies=StepUp
-)
+@router.post("/{ceremony_id}/confirmations", status_code=status.HTTP_201_CREATED)
 async def confirm(
     ceremony_id: uuid.UUID,
     body: ConfirmationBody,

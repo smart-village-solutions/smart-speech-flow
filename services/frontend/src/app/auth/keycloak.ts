@@ -35,17 +35,19 @@ export function subscribeToKeycloakExpiration(listener: () => void): () => void 
 }
 
 function expireSession(session: ActiveKeycloakSession): void {
+  if (active !== session) return;
+  // Clear the active marker first: clearToken may synchronously call onAuthLogout.
+  active = null;
+  expired = true;
   clearSession(session);
-  if (active === session) {
-    active = null;
-    expired = true;
-    for (const listener of expirationListeners) listener();
-  }
+  for (const listener of expirationListeners) listener();
 }
 
 function clearSession(session: ActiveKeycloakSession): void {
   // clearToken otherwise starts another login when init used login-required.
   session.client.loginRequired = false;
+  // Deliberate teardown is not an independently detected logout (e.g. a tenant switch).
+  session.client.onAuthLogout = undefined;
   session.client.clearToken();
   notifyAuthorizationChanged();
 }
@@ -79,6 +81,14 @@ export async function requireKeycloakLogin(
   session.client.onAuthRefreshSuccess = () => {
     if (active === session) notifyAuthorizationChanged();
   };
+  session.client.onAuthLogout = () => expireSession(session);
+  session.client.onAuthRefreshError = () => expireSession(session);
+  session.client.onTokenExpired = () => {
+    if (active !== session) return;
+    void getAdminAccessToken().catch(() => {
+      // The failed refresh has already published session expiration.
+    });
+  };
   if (session.initialized) return session.client.authenticated === true;
   session.initialization ??= session.client.init({
     onLoad: 'login-required',
@@ -107,46 +117,6 @@ function authenticatedSession(): ActiveKeycloakSession | null {
     return null;
   }
   return active;
-}
-
-/** The `acr` the realm maps to a fresh MFA login; the gateway's STEP_UP_ACR is the same value. */
-const STEP_UP_ACR = 'mfa';
-/** The gateway accepts 300 s; asking a minute early leaves time to finish the action. */
-const STEP_UP_FRESH_SECONDS = 240;
-/** The gateway's own limit (STEP_UP_MAX_AGE_SECONDS). */
-const STEP_UP_ACCEPTED_SECONDS = 300;
-
-/** Seconds left of `limit` since the MFA login; -Infinity without one. */
-function stepUpLeft(limit: number, nowSeconds: number): number {
-  const claims = authenticatedSession()?.client.tokenParsed;
-  const authTime: unknown = claims?.auth_time;
-  if (claims?.acr !== STEP_UP_ACR || typeof authTime !== 'number') return -Infinity;
-  return limit - (nowSeconds - authTime);
-}
-
-export function hasFreshStepUp(nowSeconds: number = Date.now() / 1000): boolean {
-  return stepUpLeft(STEP_UP_FRESH_SECONDS, nowSeconds) >= 0;
-}
-
-/** How long the gateway still takes this step-up: long work checks it as it goes (§9.6). */
-export function stepUpSecondsLeft(nowSeconds: number = Date.now() / 1000): number {
-  return stepUpLeft(STEP_UP_ACCEPTED_SECONDS, nowSeconds);
-}
-
-/** Whether the gateway would still take it: checked after long work, before posting it (§9.6). */
-export function hasAcceptedStepUp(nowSeconds: number = Date.now() / 1000): boolean {
-  return stepUpSecondsLeft(nowSeconds) >= 0;
-}
-
-/** Redirects to Keycloak for a fresh MFA login, then back to this tenant's page. */
-export async function requestStepUp(): Promise<void> {
-  const session = authenticatedSession();
-  if (session === null) throw new Error('Keycloak session not ready');
-  await session.client.login({
-    acrValues: STEP_UP_ACR,
-    maxAge: 0,
-    redirectUri: tenantCallback(session.tenantId),
-  });
 }
 
 /** Navigation hint only: the gateway checks every permission itself. */

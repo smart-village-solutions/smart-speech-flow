@@ -7,13 +7,14 @@ interface I18nProviderProps {
   children: ReactNode;
   /** Follows the language the customer chose; defaults to German. */
   locale?: string;
+  appName?: string;
 }
 
-export function I18nProvider({ children, locale = 'de' }: Readonly<I18nProviderProps>) {
+export function I18nProvider({ children, locale = 'de', appName }: Readonly<I18nProviderProps>) {
   // Created once; the locale is switched through the effect below rather than
   // by rebuilding the instance.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const instance = useMemo(() => createI18n(locale), []);
+  const instance = useMemo(() => createI18n(locale, appName), []);
 
   useEffect(() => {
     if (instance.language !== locale) {

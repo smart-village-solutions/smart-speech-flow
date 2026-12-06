@@ -10,9 +10,9 @@ from types import SimpleNamespace
 import pytest
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import ec
+from fastapi import HTTPException
 
 from services.api_gateway.recording import wiring
-from services.api_gateway.recording.ceremony_model import CeremonyError
 from services.api_gateway.recording.secrets import BLOB_KEY_FILE_ENV, SIGNING_KEY_FILE_ENV
 from services.api_gateway.recording.session_service import RecordingUnavailableError
 from services.api_gateway.recording.session_store import MemoryRecordingStateStore
@@ -44,6 +44,9 @@ def _state() -> SimpleNamespace:
         recording_spools=None,
         recording_archive_client=None,
         recording_archive_access=None,
+        recording_verifications=None,
+        recording_decision_stamper=None,
+        recording_revocation=None,
         recording_stamper=None,
         websocket_manager=SimpleNamespace(recording=None),
         session_manager=SimpleNamespace(
@@ -112,7 +115,7 @@ async def test_an_unreachable_database_asks_for_a_retry(secrets_on_disk, monkeyp
     async def refuse(**_):
         raise OSError("connection refused")
 
-    monkeypatch.setattr(wiring.PostgresCeremonyRepository, "create", refuse)
+    monkeypatch.setattr(wiring.PostgresRecordingRepository, "create", refuse)
     assert await wiring.connect_recording(_state(), DSN) is False
 
 
@@ -122,11 +125,12 @@ async def test_a_connected_gateway_registers_its_signing_key(secrets_on_disk, mo
     async def create(**_):
         return repository
 
-    monkeypatch.setattr(wiring.PostgresCeremonyRepository, "create", create)
+    monkeypatch.setattr(wiring.PostgresRecordingRepository, "create", create)
     state = _state()
     assert await wiring.connect_recording(state, DSN) is True
     assert state.recording_keys is not None
-    assert state.recording_ceremony is not None
+    assert state.recording_organisation_keys is not None
+    assert state.recording_ceremony is None
     assert state.recording_retention is not None
     assert repository.registered == [state.recording_secrets.signing_key_id]
     sessions = state.recording_sessions
@@ -140,17 +144,19 @@ async def test_a_connected_gateway_registers_its_signing_key(secrets_on_disk, mo
     assert state.session_manager.recording is None
 
 
-async def test_without_studio_the_ceremony_cannot_name_custodians(secrets_on_disk, monkeypatch):
+async def test_without_studio_access_transfer_cannot_authorize(secrets_on_disk, monkeypatch):
     async def create(**_):
         return _Repository()
 
-    monkeypatch.setattr(wiring.PostgresCeremonyRepository, "create", create)
+    monkeypatch.setattr(wiring.PostgresRecordingRepository, "create", create)
     monkeypatch.delenv("STUDIO_RUNTIME_CONFIGURATION_BASE_URL", raising=False)
     state = _state()
     await wiring.connect_recording(state, DSN)
-    with pytest.raises(CeremonyError) as caught:
-        await state.recording_ceremony.candidates("tenant-test", "corr")
-    assert caught.value.code == "DIRECTORY_UNAVAILABLE"
+    with pytest.raises(HTTPException) as caught:
+        await state.recording_access_transfer.authorize(
+            "tenant-test", "actor", "recording.access.transfer"
+        )
+    assert caught.value.detail["error_code"] == "RECORDING_UNAVAILABLE"
 
 
 async def test_without_an_archive_store_recording_is_wired_but_unavailable(
@@ -159,7 +165,7 @@ async def test_without_an_archive_store_recording_is_wired_but_unavailable(
     async def create(**_):
         return _Repository()
 
-    monkeypatch.setattr(wiring.PostgresCeremonyRepository, "create", create)
+    monkeypatch.setattr(wiring.PostgresRecordingRepository, "create", create)
     monkeypatch.delenv("SSF_ARCHIVE_ENDPOINT", raising=False)
     state = _state()
     await wiring.connect_recording(state, DSN)
@@ -167,9 +173,10 @@ async def test_without_an_archive_store_recording_is_wired_but_unavailable(
     assert state.recording_archive is None and state.recording_stamper is None
     assert state.recording_archive_access is None
     # Exceptional access needs the keys only, not the store (#617a).
-    assert state.recording_recovery_requests is not None
+    assert state.recording_recovery_requests is None
+    assert state.recording_access_transfer is not None
     assert state.recording_reenrolment is not None
-    assert state.recording_resharing is not None
+    assert state.recording_resharing is None
     with pytest.raises(RecordingUnavailableError) as caught:
         await state.recording_sessions.check_available("tenant-test")
     assert caught.value.code == "ARCHIVE_UNAVAILABLE"
@@ -186,7 +193,7 @@ async def test_an_archive_store_wires_spools_that_stop_with_recording(
     writers.write_text(
         json.dumps({"tenant-test": {"access_key_id": "k", "secret_access_key": "s"}})
     )
-    monkeypatch.setattr(wiring.PostgresCeremonyRepository, "create", create)
+    monkeypatch.setattr(wiring.PostgresRecordingRepository, "create", create)
     monkeypatch.setenv("SSF_ARCHIVE_ENDPOINT", "http://archive.test:8333")
     monkeypatch.setenv("SSF_ARCHIVE_WRITERS_FILE", str(writers))
     monkeypatch.setenv("SSF_ARCHIVE_SPOOL_DIR", str(tmp_path / "spool"))
@@ -198,6 +205,9 @@ async def test_an_archive_store_wires_spools_that_stop_with_recording(
     access = state.recording_archive_access
     assert access is not None
     assert access._spools is state.recording_spools
+    assert state.recording_verifications._access is access
+    check, runs, tenants = state.recording_revocation
+    assert tenants() == ("tenant-test",) and state.recording_decision_stamper is not None
     assert (tmp_path / "spool").is_dir()
     spools = state.recording_spools
     spools.spool("tenant-test")
@@ -205,6 +215,8 @@ async def test_an_archive_store_wires_spools_that_stop_with_recording(
     await wiring.close_recording(state)
     assert spools._tasks == {} and state.recording_archive is None
     assert state.recording_archive_access is None
+    assert state.recording_verifications is None and state.recording_revocation is None
+    assert state.recording_decision_stamper is None
     assert state.recording_recovery_requests is None
     assert state.recording_reenrolment is None
     assert state.recording_resharing is None
@@ -220,7 +232,7 @@ async def test_the_archive_counts_a_session_live_until_it_ends(
     writers.write_text(
         json.dumps({"tenant-test": {"access_key_id": "k", "secret_access_key": "s"}})
     )
-    monkeypatch.setattr(wiring.PostgresCeremonyRepository, "create", create)
+    monkeypatch.setattr(wiring.PostgresRecordingRepository, "create", create)
     monkeypatch.setenv("SSF_ARCHIVE_ENDPOINT", "http://archive.test:8333")
     monkeypatch.setenv("SSF_ARCHIVE_WRITERS_FILE", str(writers))
     monkeypatch.setenv("SSF_ARCHIVE_SPOOL_DIR", str(tmp_path / "spool"))
@@ -267,6 +279,13 @@ async def test_a_stamp_pass_ends_orphans_before_it_stamps():
 
     assert calls == ["retry", ("orphans", ("tenant-test",)), "stamp"]
 
+    async def decisions():
+        calls.append("decisions")
+
+    state.recording_decision_stamper = SimpleNamespace(run_once=decisions)
+    await wiring.stamp_once(state)
+    assert calls[-2:] == ["stamp", "decisions"]  # decisions after the chain heads (#619)
+
 
 async def test_a_tenant_missing_from_the_writers_file_cannot_record(
     secrets_on_disk, monkeypatch, tmp_path
@@ -278,7 +297,7 @@ async def test_a_tenant_missing_from_the_writers_file_cannot_record(
     writers.write_text(
         json.dumps({"tenant-test": {"access_key_id": "k", "secret_access_key": "s"}})
     )
-    monkeypatch.setattr(wiring.PostgresCeremonyRepository, "create", create)
+    monkeypatch.setattr(wiring.PostgresRecordingRepository, "create", create)
     monkeypatch.setenv("SSF_ARCHIVE_ENDPOINT", "http://archive.test:8333")
     monkeypatch.setenv("SSF_ARCHIVE_WRITERS_FILE", str(writers))
     monkeypatch.setenv("SSF_ARCHIVE_SPOOL_DIR", str(tmp_path / "spool"))
@@ -298,7 +317,7 @@ async def test_an_unreadable_writers_file_leaves_the_archive_off(
     async def create(**_):
         return _Repository()
 
-    monkeypatch.setattr(wiring.PostgresCeremonyRepository, "create", create)
+    monkeypatch.setattr(wiring.PostgresRecordingRepository, "create", create)
     monkeypatch.setenv("SSF_ARCHIVE_ENDPOINT", "http://archive.test:8333")
     monkeypatch.setenv("SSF_ARCHIVE_WRITERS_FILE", str(tmp_path / "absent.json"))
     state = _state()
@@ -307,3 +326,48 @@ async def test_an_unreadable_writers_file_leaves_the_archive_off(
     assert state.recording_archive is None
     assert state.recording_sessions is not None
     await wiring.close_recording(state)
+
+
+def _clear_mail(monkeypatch) -> None:
+    for name in ("SSF_SMTP_HOST", "SSF_SMTP_PORT", "SSF_SMTP_SECURITY", "SSF_SMTP_FROM"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.delenv("SSF_SMTP_USERNAME", raising=False)
+    monkeypatch.delenv("SSF_SMTP_PASSWORD_FILE", raising=False)
+
+
+@pytest.mark.parametrize(
+    ("environment", "reason"),
+    [
+        ({}, "SSF_SMTP_HOST is not set"),
+        ({"SSF_SMTP_HOST": "mail.example.org", "SSF_SMTP_PORT": "x"}, "SSF_SMTP_FROM is required"),
+    ],
+)
+def test_re_enrolment_mail_is_off_without_a_usable_relay(monkeypatch, capsys, environment, reason):
+    _clear_mail(monkeypatch)
+    for name, value in environment.items():
+        monkeypatch.setenv(name, value)
+    monkeypatch.setenv("CLIENT_BASE_URL", "https://dialog.example.org")
+
+    confirmation = wiring._confirmation(object())
+
+    assert confirmation.available is False
+    assert reason in capsys.readouterr().err
+
+
+def test_re_enrolment_mail_is_off_without_a_link_origin(monkeypatch, capsys):
+    _clear_mail(monkeypatch)
+    relay = {
+        "SSF_SMTP_HOST": "mail.example.org",
+        "SSF_SMTP_PORT": "587",
+        "SSF_SMTP_SECURITY": "starttls",
+        "SSF_SMTP_FROM": "noreply@example.org",
+    }
+    for name, value in relay.items():
+        monkeypatch.setenv(name, value)
+    monkeypatch.delenv("CLIENT_BASE_URL", raising=False)
+
+    assert wiring._confirmation(object()).available is False
+    assert "CLIENT_BASE_URL" in capsys.readouterr().err
+
+    monkeypatch.setenv("CLIENT_BASE_URL", "https://dialog.example.org")
+    assert wiring._confirmation(object()).available is True

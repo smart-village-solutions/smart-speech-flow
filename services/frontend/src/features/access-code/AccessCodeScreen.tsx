@@ -90,7 +90,7 @@ export function AccessCodeScreen() {
         <Button
           disabled={!isComplete || submit.isPending}
           onClick={() => submit.mutate(normalized)}
-          className="bg-accent text-accent-on"
+          className="ssf-relief-action bg-accent text-accent-on"
         >
           {copy.send}
           <ArrowRight size={16} strokeWidth={2.5} />
