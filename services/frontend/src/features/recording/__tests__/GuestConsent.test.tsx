@@ -311,11 +311,14 @@ describe('the consent question, as the guest answers it', () => {
   it('holds the yes while a changed text is read again', async () => {
     let reads = 0;
     let release = () => {};
+    const changedTextReleased = new Promise<void>((resolve) => {
+      release = resolve;
+    });
     gateway({}, 'CONSENT_TEXT_MISMATCH');
     server.use(
       http.get(`*/api/customer/session/${SESSION}/recording/consent`, async () => {
         reads += 1;
-        if (reads > 1) await new Promise<void>((resolve) => (release = resolve));
+        if (reads > 1) await changedTextReleased;
         return HttpResponse.json({
           request_id: 'r-1',
           consent_kind: 'first',

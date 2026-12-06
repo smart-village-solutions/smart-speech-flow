@@ -107,9 +107,24 @@ describe('createHttpClient', () => {
   ])('sends the guest token to %s: %s', async (url, expected) => {
     let seen: Headers | undefined;
     server.use(
-      http.all('*', ({ request }) => {
+      http.options(
+        'http://elsewhere.test/*',
+        () =>
+          new HttpResponse(null, {
+            status: 204,
+            headers: {
+              'Access-Control-Allow-Origin': 'http://api.test',
+              'Access-Control-Allow-Methods': 'GET',
+              'Access-Control-Allow-Headers': 'X-Correlation-Id, Accept-Language',
+            },
+          })
+      ),
+      http.get('*', ({ request }) => {
         seen = request.headers;
-        return HttpResponse.json({});
+        return HttpResponse.json(
+          {},
+          { headers: { 'Access-Control-Allow-Origin': 'http://api.test' } }
+        );
       })
     );
     const tokens = {
