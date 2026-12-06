@@ -57,7 +57,8 @@ body > .pf-v5-c-login {
 }
 
 body::after {
-  --footer-content-width: calc(100% - 40px);
+  /* Background positions resolve percentages against the space left by each image. */
+  --footer-content-width: calc(100vw - 40px);
   --footer-logo-gap: 16px;
   --footer-logo-width: min(
     389px,
@@ -66,6 +67,9 @@ body::after {
   --footer-logo-offset: calc(
     (var(--footer-content-width) + var(--footer-logo-gap)) / 4
   );
+  /* Align the visible city marks to the flag, as in StartPageFooter.css. */
+  --footer-city-x: calc(50% + var(--footer-logo-offset) - var(--footer-logo-width) * 0.06);
+  --footer-city-y: calc(50% + var(--footer-logo-width) * 0.042);
 
   display: block;
   box-sizing: border-box;
@@ -77,8 +81,8 @@ body::after {
   background:
     url('../img/footer-funding.png') calc(50% - var(--footer-logo-offset)) center /
       var(--footer-logo-width) auto no-repeat,
-    url('../img/footer-city.png') calc(50% + var(--footer-logo-offset)) center /
-      var(--footer-logo-width) auto no-repeat,
+    url('../img/footer-city.png') var(--footer-city-x) var(--footer-city-y) /
+      calc(var(--footer-logo-width) * 1.49) auto no-repeat,
     var(--surface-card);
   box-shadow: 0 -2px 6px rgb(0 0 0 / 0.08);
   content: '';
@@ -98,14 +102,14 @@ body::after {
 
 @media (min-width: 640px) {
   body::after {
-    --footer-content-width: min(calc(100% - 64px), 736px);
+    --footer-content-width: min(calc(100vw - 64px), 736px);
     --footer-logo-gap: 48px;
   }
 }
 
 @media (min-width: 1024px) {
   body::after {
-    --footer-content-width: min(calc(100% - 96px), 704px);
+    --footer-content-width: min(calc(100vw - 96px), 704px);
     --footer-logo-gap: 112px;
   }
 }
