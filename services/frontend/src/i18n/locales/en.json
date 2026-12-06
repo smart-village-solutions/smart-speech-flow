@@ -22,6 +22,7 @@
   },
   "consent": {
     "intro": "$t(app.name) supports conversations between people who speak different languages. You can speak or type text. Your contributions are translated automatically. Errors may occur. Please ask if anything is unclear.",
+    "translationWarning": "Your contributions are translated automatically. Errors may occur. Please ask if anything is unclear.",
     "howTo": "When you start the conversation, translation begins. This does not mean you consent to a recording for documentation purposes. If a recording is planned, you will be informed separately beforehand. Any consent required by the applicable recording policy, and the release of each recording segment, are handled separately.",
     "getStarted": "Get started",
     "loading": "Loading the information"
@@ -46,7 +47,6 @@
     "begin": "Start the conversation",
     "interpreter": "Automatic interpreter",
     "welcome": "Hello, I’m your automatic interpreter. Tap “Start recording” and tell us how we can help you.",
-    "audioNotice": "You’ll hear a brief welcome next.",
     "listen": "Listen to the welcome",
     "stopWelcome": "Stop the welcome",
     "welcomePlaying": "Playing the welcome …",

@@ -69,7 +69,7 @@ describe('the language the customer sees', () => {
     });
 
     const start = await screen.findByRole('button', { name: 'Get started' });
-    expect(start).toHaveAccessibleDescription('You’ll hear a brief welcome next.');
+    expect(start).not.toHaveAccessibleDescription();
   });
 
   it('follows the session language on the conversation screen, which carries no code in its url', async () => {
