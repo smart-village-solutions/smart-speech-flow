@@ -21,6 +21,7 @@ import { contentKeys } from '@/features/content/contentQuery';
 import type { GuestContent } from '@/domain/content/content.types';
 import ar from '@/i18n/locales/ar.json';
 import en from '@/i18n/locales/en.json';
+import zh from '@/i18n/locales/zh.json';
 
 function tree(live: React.ReactNode = <p>conversation screen</p>, language = 'en') {
   return (
@@ -228,24 +229,33 @@ describe('ConsentScreen', () => {
       }
     );
 
-    it.each(['</p><p>', '<br>'])(
-      'does not repeat notices split by %s in Studio markup',
-      async (separator) => {
-        const translation = en.consent.translationWarning.replace('. ', `.${separator}`);
-        const recording = en.consent.howTo.replace('. ', `.${separator}`);
+    it.each([
+      ['en', '</p><p>', en.consent, '.', ' '],
+      ['en', '<br>', en.consent, '.', ' '],
+      ['zh', '</p><p>', zh.consent, '。', ''],
+      ['zh', '<br>', zh.consent, '。', ''],
+    ] as const)(
+      'does not repeat %s notices split by %s in Studio markup',
+      async (language, separator, consent, fullStop, spacing) => {
+        const sentenceBreak = `${fullStop}${spacing}`;
+        const markupBreak = `${fullStop}${separator}`;
+        const translation = consent.translationWarning.replace(sentenceBreak, markupBreak);
+        const recording = consent.howTo.replace(sentenceBreak, markupBreak);
         server.use(
-          guestContentHandler((language) =>
+          guestContentHandler(() =>
             HttpResponse.json({
-              ...guestContentBody(language),
+              ...guestContentBody('en'),
               explanationHtml: `<p>${translation}</p><p>${recording}</p>`,
             })
           )
         );
-        renderWithProviders(tree(), { route });
+        renderWithProviders(tree(undefined, language), { route: `/s/A1B2C3D4/info/${language}` });
         await settled();
 
-        expect(screen.getByText(/^Your contributions are translated automatically\./)).toBeVisible();
-        expect(screen.getByText(/^When you start the conversation, translation begins\./)).toBeVisible();
+        for (const notice of [consent.translationWarning, consent.howTo]) {
+          const firstSentence = notice.slice(0, notice.indexOf(fullStop) + 1);
+          expect(screen.getByText((text) => text.startsWith(firstSentence))).toBeVisible();
+        }
       }
     );
 

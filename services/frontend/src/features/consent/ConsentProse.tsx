@@ -2,7 +2,12 @@ import { useTranslation } from 'react-i18next';
 import { RichText } from '@/ui/patterns/RichText';
 import { DROPPED_RICH_TEXT_ELEMENTS } from '@/ui/patterns/richTextContent';
 
-const normalize = (text: string) => text.replace(/\s+/gu, ' ').trim();
+const HAN_TEXT_GAP = /(?<=[\p{Script_Extensions=Han}，；：！？（）“”‘’])\s+(?=[\p{Script_Extensions=Han}，；：！？（）“”‘’])/gu;
+
+function normalize(text: string): string {
+  // Wrapping Chinese text can introduce whitespace between otherwise adjacent characters.
+  return text.replace(HAN_TEXT_GAP, '').replace(/\s+/gu, ' ').trim();
+}
 
 function visibleText(html: string | undefined): string {
   if (!html) return '';
