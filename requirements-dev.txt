@@ -70,8 +70,6 @@ flake8-import-order==0.18.2
     # via -r requirements-dev.in
 h11==0.16.0
     # via httpcore
-html5lib==1.1
-    # via pip-audit
 httpcore==1.0.9
     # via httpx
 httpx==0.28.1
@@ -127,7 +125,7 @@ pep8-naming==0.15.1
     # via -r requirements-dev.in
 pip-api==0.0.34
     # via pip-audit
-pip-audit==2.7.3
+pip-audit==2.10.1
     # via -r requirements-dev.in
 pip-requirements-parser==32.0.1
     # via pip-audit
@@ -136,6 +134,7 @@ pip-tools==7.6.2
 platformdirs==4.10.1
     # via
     #   black
+    #   pip-audit
     #   virtualenv
 pluggy==1.6.0
     # via
@@ -192,15 +191,15 @@ rich==15.0.0
     # via
     #   bandit
     #   pip-audit
-six==1.17.0
-    # via html5lib
 snowballstemmer==3.1.1
     # via pydocstyle
 sortedcontainers==2.4.0
     # via cyclonedx-python-lib
 stevedore==5.9.0
     # via bandit
-toml==0.10.2
+tomli==2.5.0
+    # via pip-audit
+tomli-w==1.2.0
     # via pip-audit
 types-cffi==2.0.0.20260518
     # via types-pyopenssl
@@ -225,8 +224,6 @@ virtualenv==21.15.13
     # via
     #   -r requirements-dev.in
     #   pre-commit
-webencodings==0.5.1
-    # via html5lib
 wheel==0.47.0
     # via pip-tools
 
