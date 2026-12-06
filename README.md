@@ -285,24 +285,25 @@ uvicorn services/api_gateway/app:app --port 8000 --reload
 
 ### Python Dependency Locking
 
-Python dependencies are maintained from `requirements.in` source files and
-compiled into pinned `requirements.txt` lockfiles.
+Regenerate the development and service lockfiles from the repository root in
+an active Python 3.12 environment. The Gateway image uses Python 3.15, so its
+lock needs pip-tools running under Python 3.15 to include the conditional
+`audioop-lts` dependency. Python 3.12 ignores that pin and uses its standard
+library `audioop` module.
 
 ```bash
-# Regenerate all pinned Python requirements
-./scripts/compile_requirements.sh
-
-# Validate resolution, installation and vulnerability status
-./scripts/check_dependencies.sh
+python3.15 -m venv .venv/gateway-lock
+.venv/gateway-lock/bin/python -m pip install pip-tools==7.7.0
+GATEWAY_PIP_COMPILE="$PWD/.venv/gateway-lock/bin/pip-compile" ./scripts/compile_requirements.sh
 ```
 
-Relevant files:
-- `requirements-dev.in` -> `requirements-dev.txt`
-- `services/*/requirements.in` -> `services/*/requirements.txt`
-
-The current CI baseline is Python `3.12`. Python `3.13` compatibility is
-tracked separately because the standard-library `audioop` removal requires an
-application change before that lane can be enabled again.
+To regenerate only the Gateway lock, run `./scripts/generate_container_locks.sh api_gateway`
+with the same override, or use `pip-compile` from the Python 3.15 environment on
+your `PATH`. To regenerate the inference locks without a Python
+3.15 environment, run `./scripts/generate_container_locks.sh asr translation tts`
+with pip-tools 7.7.0 under Python 3.12. `./scripts/check_dependencies.sh` validates
+resolution and installation in the local Python environment and reports security
+advisories.
 
 ## 🧪 Testing
 

@@ -1,12 +1,12 @@
-FROM python:3.12-slim AS wheel-builder
+FROM python:3.15-slim AS wheel-builder
 
 WORKDIR /build
 COPY services/api_gateway/requirements.txt ./requirements.txt
 
 # Pin the installer before it resolves the hash-locked application dependencies.
 RUN printf '%s%s\n' \
-    'pip==25.1.1 --hash=sha256:' \
-    '2913a38a2abf4ea6b64ab507bd9e967f3b53dc1ede74b01b0931e1ce548751af' \
+    'pip==26.2.2 --hash=sha256:' \
+    'fd7f4dfa8190e014013b9f08f3e973f4e4c26ffd179a204895533a7254813a70' \
     > /tmp/pip-bootstrap.txt \
     && python -m pip install \
         --disable-pip-version-check \
@@ -32,15 +32,15 @@ RUN python -m pip wheel \
     --wheel-dir /wheels \
     -r requirements.txt
 
-FROM python:3.12-slim
+FROM python:3.15-slim
 
 WORKDIR /app
 COPY --from=wheel-builder /wheels /wheels
 COPY services/api_gateway/requirements.txt ./requirements.txt
 
 RUN printf '%s%s\n' \
-    'pip==25.1.1 --hash=sha256:' \
-    '2913a38a2abf4ea6b64ab507bd9e967f3b53dc1ede74b01b0931e1ce548751af' \
+    'pip==26.2.2 --hash=sha256:' \
+    'fd7f4dfa8190e014013b9f08f3e973f4e4c26ffd179a204895533a7254813a70' \
     > /tmp/pip-bootstrap.txt \
     && python -m pip install \
         --disable-pip-version-check \

@@ -33,7 +33,7 @@ pip install -r requirements-dev.txt
 pytest
 ```
 
-The dependency sources are `requirements*.in` and `services/*/requirements.in`. Regenerate lock files with `./scripts/compile_requirements.sh` and validate them with `./scripts/check_dependencies.sh`.
+The development, ASR, translation, and TTS lockfiles use Python 3.12. Regenerate the API Gateway lockfile with Python 3.15 to include its conditional `audioop-lts` dependency. [Lock regeneration commands](README.md#python-dependency-locking)
 
 ## Services
 
