@@ -39,7 +39,7 @@ click==8.4.2
     #   pip-tools
 coverage[toml]==7.15.2
     # via pytest-cov
-cryptography==50.0.2
+cryptography==51.0.0
     # via
     #   -r requirements-dev.in
     #   types-pyopenssl
