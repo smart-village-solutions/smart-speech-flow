@@ -23,7 +23,7 @@ virtualenv>=21.15.13
 
 # Code Quality Extensions
 flake8-docstrings==1.7.0
-flake8-import-order==0.18.2
+flake8-import-order==0.19.2
 flake8-bugbear==26.11.22
 pep8-naming==0.15.1
 

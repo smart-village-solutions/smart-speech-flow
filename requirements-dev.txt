@@ -66,7 +66,7 @@ flake8-bugbear==26.11.22
     # via -r requirements-dev.in
 flake8-docstrings==1.7.0
     # via -r requirements-dev.in
-flake8-import-order==0.18.2
+flake8-import-order==0.19.2
     # via -r requirements-dev.in
 h11==0.16.0
     # via httpcore
