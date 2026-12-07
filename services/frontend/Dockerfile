@@ -80,6 +80,15 @@ RUN VITE_API_BASE_URL="${VITE_API_BASE_URL}" \
 # Stage 2: Serve with non-root Nginx
 FROM nginxinc/nginx-unprivileged:alpine
 
+USER root
+# Require patched Alpine packages in the Nginx runtime.
+RUN apk add --no-cache \
+      'brotli-libs>=1.2.1-r0' \
+      'curl>=8.23.0-r0' \
+      'libcurl>=8.23.0-r0' \
+      'zlib>=1.4-r0'
+USER 101
+
 ARG VITE_API_BASE_URL
 ARG VITE_WS_BASE_URL
 ARG VITE_KEYCLOAK_URL
