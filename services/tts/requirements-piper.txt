@@ -1,5 +1,10 @@
 # Installed with --no-deps: piper-tts 1.8.0 declares onnxruntime, the CPU
 # build, which the service replaces with onnxruntime-gpu, and pathvalidate,
 # which requirements.txt locks by hand. It also imports numpy, locked there too.
-piper-tts==1.8.0 \
-    --hash=sha256:25b4d3f31ff70c8fa7151908e00aaa5650cbdf16bca8fcf21299f3941b89a7d3
+piper-tts==1.9.0 \
+    --hash=sha256:1934ffb206587cf19503dfb3f80d9ff6d85504bce28c452cbd7c04dceab15f6c \
+    --hash=sha256:2ee82c61cfece029fa2e892357321c0a94e579663bf48277019dbd67d8aacc5d \
+    --hash=sha256:4be8082097089185fcdc69b7b818413a0294522119d21e90dad511f6b7ab5dc9 \
+    --hash=sha256:58f34a4fb6e95f9a114edde28c3bce238e241e867ccebae0ac56f760f2e6d0f8 \
+    --hash=sha256:8be22714a4f25954222c01995a00b07a227396139de870f90015d2e49cee80f1 \
+    --hash=sha256:906f77eee7695d42ce15fda6a69559ad281ce834822462d096a4061575015320
