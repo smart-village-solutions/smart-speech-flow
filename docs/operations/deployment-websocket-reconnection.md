@@ -242,8 +242,7 @@ docker rm ssf-backend_api_gateway_1
 docker-compose up -d --no-deps api_gateway
 
 # Manually start dependencies if needed
-docker start ssf-backend_redis_1
-docker start ssf-backend_ollama_1
+docker-compose up -d redis vllm
 ```
 
 ## Session Persistence

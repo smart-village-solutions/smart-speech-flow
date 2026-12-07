@@ -307,8 +307,7 @@ docker rm ssf-backend_api_gateway_1
 docker-compose up -d --no-deps api_gateway
 
 # Manually start dependencies if stopped
-docker start ssf-backend_redis_1
-docker start ssf-backend_ollama_1
+docker-compose up -d redis vllm
 
 # Verify all containers running
 docker ps
