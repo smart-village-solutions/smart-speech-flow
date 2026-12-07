@@ -33,6 +33,24 @@ Studio tenant routers from `traefik/dynamic`. Put installation routes in a
 dedicated YAML file in that directory so they can be managed separately from
 Studio's files. Verify DNS for any local ACME-enabled route before adding it.
 
+## Change the text translation rate limit
+
+Set `SSF_TEXT_TRANSLATION_REQUESTS_PER_MINUTE` to a positive integer in the
+installation's protected production `.env`. The default is six requests per
+rolling minute per client IP. The Havelland setting is
+`SSF_TEXT_TRANSLATION_REQUESTS_PER_MINUTE=10`.
+
+With an image containing this setting, recreate the gateway from the
+production checkout using the standard production Compose configuration.
+
+```bash
+source scripts/lib/production-common.sh
+production_compose up -d --no-deps --force-recreate api_gateway
+```
+
+The gateway can briefly interrupt connections while Compose recreates it.
+The gateway starts with an empty rate-limit window.
+
 ## Build and verify the frontend
 
 Choose a new, versioned `prod-...` tag in `SSF_FRONTEND_IMAGE` for a local
