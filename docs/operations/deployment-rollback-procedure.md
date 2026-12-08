@@ -298,20 +298,26 @@ ERROR: for api_gateway  Cannot create container for service api_gateway
 ```
 
 **Solution:**
+Use Docker Compose v2 with the installation's deployed project name, project
+directory, Compose files and environment files. Replace the placeholders below.
+If the deployment uses multiple files, pass each `--env-file` and `-f` in the
+original order.
+
 ```bash
-# Workaround: Manual container management
-docker stop ssf-backend_api_gateway_1
-docker rm ssf-backend_api_gateway_1
+prod_compose=(docker compose --project-name '<deployed-project>'
+  --project-directory '/absolute/path/to/project'
+  --env-file '/absolute/path/to/production.env'
+  -f '/absolute/path/to/deployed-compose.yml')
+"${prod_compose[@]}" ps --all api_gateway redis vllm
 
-# Recreate without dependencies
-docker-compose up -d --no-deps api_gateway
+# Run this only if these existing dependencies were stopped.
+"${prod_compose[@]}" start redis vllm
 
-# Manually start dependencies if stopped
-docker start ssf-backend_redis_1
-docker start ssf-backend_ollama_1
-
-# Verify all containers running
-docker ps
+# Recreate only the gateway using the locally available production image.
+"${prod_compose[@]}" stop api_gateway
+"${prod_compose[@]}" rm --force api_gateway
+"${prod_compose[@]}" up -d --no-deps --no-build --pull never api_gateway
+"${prod_compose[@]}" ps api_gateway redis vllm
 ```
 
 ### Scenario 2: Database Migration Required
