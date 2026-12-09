@@ -36,7 +36,6 @@ required=(
   environment.env
   git-revision.txt
   grafana.db
-  ollama-models.txt
 )
 
 cleanup() {
@@ -74,10 +73,6 @@ if docker volume inspect "${SSF_PROJECT_NAME}_ssf-postgres-data" >/dev/null 2>&1
 else
   printf 'WARNING: the feedback database has never been deployed on this host; skipping its backup\n' >&2
 fi
-
-# Ollama model weights are reproducible downloads. Preserve the requested model
-# identifiers for recovery without retaining a large duplicate of their volume.
-production_compose exec -T ollama ollama list > "$staging_dir/ollama-models.txt"
 
 # Grafana stores its mutable state in SQLite. Use SQLite's backup API for a
 # consistent snapshot instead of copying a live database and its WAL files.

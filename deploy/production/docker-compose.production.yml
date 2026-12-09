@@ -130,6 +130,7 @@ services:
     - SSF_TEXT_TRANSLATION_INTERNAL_TOKEN=${SSF_TEXT_TRANSLATION_INTERNAL_TOKEN:-}
     - SSF_TEXT_TRANSLATION_API_KEY=${SSF_TEXT_TRANSLATION_API_KEY:-}
     - SSF_TEXT_TRANSLATION_LANGUAGES=${SSF_TEXT_TRANSLATION_LANGUAGES:-de,en,fr,es,ar,tr}
+    - SSF_TEXT_TRANSLATION_REQUESTS_PER_MINUTE=${SSF_TEXT_TRANSLATION_REQUESTS_PER_MINUTE:-6}
     # Bounds concurrent GPU pipeline work. Set here, not left to the code
     # default, so the limit production runs on can be tuned from the env file
     # without a gateway build. Five is measured on this card (2026-09-24):
@@ -139,23 +140,19 @@ services:
     - MAX_CONCURRENT_PIPELINES=${MAX_CONCURRENT_PIPELINES:-5}
     - PIPELINE_QUEUE_WAIT_SECONDS=${PIPELINE_QUEUE_WAIT_SECONDS:-10.0}
     - LLM_REFINEMENT_ENABLED=${LLM_REFINEMENT_ENABLED:-true}
-    # No default here: an explicit default would always win over the
-    # backend-aware default translation_refiner.py resolves (ollama keeps
-    # gpt-oss:20b, vllm gets qwen3.5-4b), breaking the one-variable switch.
+    # Leave the model unset so the gateway uses its backend-specific default.
     - LLM_REFINEMENT_MODEL=${LLM_REFINEMENT_MODEL-}
     - LLM_REFINEMENT_MODE=${LLM_REFINEMENT_MODE:-primary_only}
     - LLM_REFINEMENT_PRIMARY_MODEL=${LLM_REFINEMENT_PRIMARY_MODEL-}
     - LLM_REFINEMENT_CANDIDATE_MODEL=${LLM_REFINEMENT_CANDIDATE_MODEL:-phi4-mini}
     - LLM_REFINEMENT_SHADOW_QUEUE_LIMIT=${LLM_REFINEMENT_SHADOW_QUEUE_LIMIT:-4}
-    # Blank, not defaulted to Ollama's address: an explicit value here would
-    # always win over LLM_REFINEMENT_BACKEND's own endpoint default, which
-    # would break the one-variable backend switch.
+    # Leave the endpoint unset so the gateway uses its backend-specific default.
     - LLM_REFINEMENT_ENDPOINT=${LLM_REFINEMENT_ENDPOINT:-}
     - LLM_REFINEMENT_TIMEOUT=${LLM_REFINEMENT_TIMEOUT:-4.0}
     - LLM_REFINEMENT_TEMPERATURE=${LLM_REFINEMENT_TEMPERATURE:-0.0}
     - LLM_REFINEMENT_THINK=${LLM_REFINEMENT_THINK:-false}
     - LLM_REFINEMENT_MAX_RETRIES=${LLM_REFINEMENT_MAX_RETRIES:-1}
-    - LLM_REFINEMENT_BACKEND=${LLM_REFINEMENT_BACKEND:-ollama}
+    - LLM_REFINEMENT_BACKEND=${LLM_REFINEMENT_BACKEND:-vllm}
     - LLM_REFINEMENT_MAX_TOKENS=${LLM_REFINEMENT_MAX_TOKENS:-256}
     # No colon before the dash: an explicitly empty value must survive so
     # "refine everything" is reachable through compose (see I4).
@@ -239,7 +236,7 @@ services:
     depends_on:
       redis:
         condition: service_started
-      ollama:
+      vllm:
         condition: service_started
       ssf-postgres:
         condition: service_started
@@ -253,24 +250,6 @@ services:
     - traefik.http.middlewares.websocket-headers.headers.customrequestheaders.X-Forwarded-Proto=https
     restart: unless-stopped
     image: ssf-backend-api_gateway:prod-24c088e8
-    pull_policy: never
-  ollama:
-    image: ollama/ollama@sha256:57f573b47f1f71ebb445789f279fe3e596a8beab182f7cf486db9205bad87c5a
-    expose:
-    - '11434'
-    environment:
-    - OLLAMA_HOST=0.0.0.0
-    volumes:
-    - ollama-data:/root/.ollama
-    deploy:
-      resources:
-        reservations:
-          devices:
-          - driver: nvidia
-            count: all
-            capabilities:
-            - gpu
-    restart: unless-stopped
     pull_policy: never
   vllm:
     # The production gateway uses vLLM for refinement, so routine deployments
@@ -599,7 +578,6 @@ services:
     - ../../monitoring/promtail-data:/var/lib/promtail
     pull_policy: never
 volumes:
-  ollama-data: null
   vllm-models: null
   archive-spool: null
   conversation-usage: null

@@ -20,27 +20,34 @@ if [[ ! "$source_database" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]]; then
 fi
 
 drill_suffix="$(date -u +%Y%m%d%H%M%S)"
-container="ssf-restore-drill-${drill_suffix}"
+container=""
 target_database="ssf_restore_drill_${drill_suffix}"
 clickhouse_image="clickhouse/clickhouse-server@sha256:2ef11bbe2e44ab7022f37ff3019b3f2125ed09e919ea6194660be6130b7ca4b7"
 
 cleanup() {
-  docker rm --force "$container" >/dev/null 2>&1 || true
+  if [[ -n "$container" ]]; then
+    docker rm --force --volumes "$container" >/dev/null 2>&1 || true
+  fi
 }
 trap cleanup EXIT
 
-docker run --detach --pull=never --network none --name "$container" \
-  --volume "$backup_dir:/var/lib/clickhouse/backups/backups:ro" "$clickhouse_image" >/dev/null
+container="$(docker run --detach --pull=never --network none --hostname localhost \
+  --name "ssf-restore-drill-${drill_suffix}" "$clickhouse_image")"
 
 for _ in $(seq 1 30); do
-  if docker exec "$container" clickhouse-client --query 'SELECT 1' >/dev/null 2>&1; then
+  if docker exec "$container" clickhouse-client --host 127.0.0.1 --query 'SELECT 1' >/dev/null 2>&1; then
     break
   fi
   sleep 1
 done
-docker exec "$container" clickhouse-client --query 'SELECT 1' >/dev/null
-docker exec "$container" clickhouse-client --query \
+docker exec "$container" clickhouse-client --host 127.0.0.1 --query 'SELECT 1' >/dev/null
+
+# Keep the host backup private and copy only the archive into ClickHouse's allowed backup path.
+docker exec -i --user clickhouse "$container" sh -ec \
+  'umask 077; mkdir -p /var/lib/clickhouse/backups; cat > /var/lib/clickhouse/backups/clickhouse-native-backup.zip' \
+  < "$backup_dir/clickhouse-native-backup.zip"
+docker exec "$container" clickhouse-client --host 127.0.0.1 --query \
   "RESTORE DATABASE \`${source_database}\` AS \`${target_database}\` FROM File('clickhouse-native-backup.zip')"
-docker exec "$container" clickhouse-client --query \
+docker exec "$container" clickhouse-client --host 127.0.0.1 --query \
   "EXISTS DATABASE \`${target_database}\`" | grep -qx 1
 printf 'Isolated ClickHouse restore drill passed for %s.\n' "$backup_dir"
