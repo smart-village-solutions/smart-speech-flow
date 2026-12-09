@@ -3,7 +3,7 @@
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock
 
-from services.api_gateway.feedback.translation import translate_feedback
+from services.api_gateway.feedback.translation import FeedbackLanguageDetector, translate_feedback
 from services.api_gateway.text_translation import unavailable
 
 
@@ -17,7 +17,7 @@ async def test_translates_the_answer_language_and_keeps_german_original() -> Non
         "arabic": "كانت الترجمة واضحة. أتمنى أن أتمكن من قراءة الرسالة مرة أخرى قبل الرد.",
         "german": "Die Übersetzung war verständlich. Ich konnte die Nachricht gut lesen.",
     }
-    result = await translate_feedback(answers, "en", service)
+    result = await translate_feedback(answers, "en", service, FeedbackLanguageDetector())
 
     assert result["arabic"].status == "translated"
     assert result["arabic"].source_language == "ar"
@@ -41,6 +41,7 @@ async def test_ambiguous_language_or_an_outage_only_affects_the_translation() ->
         {"en": "It would be helpful to show the translated message for longer.", "blank": "123"},
         None,
         service,
+        FeedbackLanguageDetector(),
     )
     assert result["en"].status == "unavailable"
     assert result["en"].source_language == "en"

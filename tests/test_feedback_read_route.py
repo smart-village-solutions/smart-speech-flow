@@ -359,7 +359,7 @@ def test_studio_detail_translates_only_after_the_scoped_audited_read(
 
     service = DetailService()
 
-    async def translate(answers, locale, service_translator):
+    async def translate(answers, locale, service_translator, detector):
         assert service.authorized_read
         assert (answers, locale) == (_detail().text_answers, "en")
         return {"improvementIdeas": FeedbackTranslation("translated", "en", "Bitte mehr Sprachen.")}

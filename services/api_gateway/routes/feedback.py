@@ -30,7 +30,11 @@ from fastapi import APIRouter, Body, Depends, HTTPException, Query, Request, Res
 from pydantic import AwareDatetime, BaseModel
 
 from ..auth import require_ssf_privileged_user
-from ..dependencies import get_text_translation_service, optional_container
+from ..dependencies import (
+    get_feedback_language_detector,
+    get_text_translation_service,
+    optional_container,
+)
 from ..feedback.answers import FeedbackFormChanged
 from ..feedback.forms import FeedbackFormUnavailable
 from ..feedback.models import (
@@ -50,7 +54,7 @@ from ..feedback.read import (
 )
 from ..feedback.repository import FeedbackReportFilter, FeedbackStorageUnavailable
 from ..feedback.service import FeedbackRequestInvalid, FeedbackService, UnknownSession
-from ..feedback.translation import FeedbackTranslation, translate_feedback
+from ..feedback.translation import FeedbackLanguageDetector, FeedbackTranslation, translate_feedback
 from ..recording.permissions import require_permission
 from ..studio_runtime_flow import correlation_id_from_request
 from ..tenant_context import StudioTenantContext, require_studio_tenant_context
@@ -385,11 +389,14 @@ async def studio_feedback_detail(
     claims: Annotated[dict, Depends(require_permission("ssf.feedback.review"))],
     service: Annotated[FeedbackReadService, Depends(get_feedback_read_service)],
     translator: Annotated[TextTranslationService | None, Depends(get_text_translation_service)],
+    detector: Annotated[FeedbackLanguageDetector | None, Depends(get_feedback_language_detector)],
 ) -> StudioFeedbackDetailResponse:
     detail = await _feedback_detail(
         service, feedback_id, context.tenant_id, _operator(claims), active_only=True
     )
-    translations = await translate_feedback(detail.text_answers, detail.summary.locale, translator)
+    translations = await translate_feedback(
+        detail.text_answers, detail.summary.locale, translator, detector
+    )
     response.headers["Cache-Control"] = "no-store"
     return StudioFeedbackDetailResponse(
         **FeedbackDetailResponse.of_detail(detail).model_dump(),
