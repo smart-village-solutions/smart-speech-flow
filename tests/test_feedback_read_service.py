@@ -398,3 +398,42 @@ async def test_review_excludes_expired_feedback_before_audit_or_decryption() -> 
             active_only=True,
         )
     assert repository.audited == []
+
+
+async def test_report_audits_the_page_and_keeps_full_aggregate_counts(monkeypatch) -> None:
+    from services.api_gateway.feedback.repository import FeedbackReportFilter, FeedbackReportRows
+
+    record = _record()
+    service, repository = _service([record])
+    filters = FeedbackReportFilter(CREATED, EXPIRES, "en-u-ca-gregory", 1, 25)
+
+    async def report_rows(*, tenant_id, filters):
+        assert tenant_id == TENANT
+        assert filters.language == "en-u-ca-gregory"
+        return FeedbackReportRows(
+            [record],
+            [{"locale": "en-u-ca-gregory", "count": 39}],
+            [{"locale": "en-u-ca-gregory", "count": 39}, {"locale": None, "count": 8}],
+            [
+                {
+                    "question_id": "translationQuality",
+                    "kind": "rating",
+                    "minimum": 1,
+                    "maximum": 5,
+                    "score": 4,
+                    "count": 39,
+                }
+            ],
+        )
+
+    monkeypatch.setattr(repository, "report_rows", report_rows, raising=False)
+
+    report = await service.report_for_tenant(
+        tenant_id=TENANT, accessed_by=OPERATOR, filters=filters
+    )
+
+    assert [item.feedback_id for item in report.items] == [record.feedback_id]
+    assert [row.count for row in report.languages] == [39]
+    assert [row.count for row in report.language_options] == [39, 8]
+    assert report.ratings[0].count == 39
+    assert repository.audited == [(record.feedback_id, TENANT, OPERATOR, "list")]
