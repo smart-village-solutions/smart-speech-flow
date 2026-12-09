@@ -1,6 +1,6 @@
 """piper-tts is installed without its dependencies.
 
-piper-tts 1.8.0 declares onnxruntime and pathvalidate. onnxruntime is the CPU
+piper-tts 1.9.0 declares onnxruntime and pathvalidate. onnxruntime is the CPU
 build and installs into the same module directory as onnxruntime-gpu, so the
 service lock carries onnxruntime-gpu instead, piper-tts is pinned on its own
 and installed with --no-deps, and every other declared dependency has to be in
@@ -38,8 +38,8 @@ def test_every_other_piper_dependency_is_locked():
 
 def test_piper_is_pinned_alone_with_a_hash():
     text = (TTS / "requirements-piper.txt").read_text()
-    assert _pins(TTS / "requirements-piper.txt") == {"piper-tts": "1.8.0"}
-    assert "--hash=sha256:25b4d3f31ff70c8fa7151908e00aaa5650cbdf16bca8fcf21299f3941b89a7d3" in text
+    assert _pins(TTS / "requirements-piper.txt") == {"piper-tts": "1.9.0"}
+    assert "--hash=sha256:4be8082097089185fcdc69b7b818413a0294522119d21e90dad511f6b7ab5dc9" in text
 
 
 def test_the_dockerfile_downloads_piper_without_dependencies():
