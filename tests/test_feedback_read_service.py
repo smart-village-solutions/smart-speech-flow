@@ -383,3 +383,18 @@ async def test_a_legacy_field_stays_null_when_its_id_was_asked_on_another_scale(
     assert summary.translation_quality is None
     assert summary.performance == 5
     assert summary.numeric_answers["translationQuality"] == 9
+
+
+async def test_review_excludes_expired_feedback_before_audit_or_decryption() -> None:
+    from dataclasses import replace
+
+    record = replace(_record(), expires_at=CREATED)
+    service, repository = _service([record])
+    with pytest.raises(FeedbackNotFound):
+        await service.read_for_tenant(
+            feedback_id=record.feedback_id,
+            tenant_id=TENANT,
+            accessed_by=OPERATOR,
+            active_only=True,
+        )
+    assert repository.audited == []

@@ -9,11 +9,12 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any
 from uuid import UUID
 
 from . import bundled_form
+from .repository import FeedbackReportFilter
 from .text_answers import LEGACY_TEXT_ID, open_text_answers
 
 logger = logging.getLogger(__name__)
@@ -57,6 +58,31 @@ class FeedbackNotFound(LookupError):
 
 
 @dataclass(frozen=True, slots=True)
+class FeedbackLanguageCount:
+    locale: str | None
+    count: int
+
+
+@dataclass(frozen=True, slots=True)
+class FeedbackScoreCount:
+    question_id: str
+    kind: str
+    minimum: int
+    maximum: int
+    score: int
+    count: int
+    question_label: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class FeedbackReport:
+    items: list[FeedbackSummary]
+    languages: list[FeedbackLanguageCount]
+    language_options: list[FeedbackLanguageCount]
+    ratings: list[FeedbackScoreCount]
+
+
+@dataclass(frozen=True, slots=True)
 class FeedbackDetail:
     """One record with its free text decrypted, for an audited disclosure.
 
@@ -92,6 +118,25 @@ class FeedbackReadService:
             tenant_id=tenant_id, limit=limit, offset=offset
         )
         summaries = [_summarise(record) for record in records]
+        await self._audit_list(summaries, tenant_id=tenant_id, accessed_by=accessed_by)
+        return summaries
+
+    async def report_for_tenant(
+        self, *, tenant_id: str, accessed_by: str, filters: FeedbackReportFilter
+    ) -> FeedbackReport:
+        rows = await self._repository.report_rows(tenant_id=tenant_id, filters=filters)
+        items = [_summarise(record) for record in rows.page]
+        await self._audit_list(items, tenant_id=tenant_id, accessed_by=accessed_by)
+        return FeedbackReport(
+            items=items,
+            languages=[FeedbackLanguageCount(**dict(row)) for row in rows.languages],
+            language_options=[FeedbackLanguageCount(**dict(row)) for row in rows.language_options],
+            ratings=[FeedbackScoreCount(**dict(row)) for row in rows.ratings],
+        )
+
+    async def _audit_list(
+        self, summaries: list[FeedbackSummary], *, tenant_id: str, accessed_by: str
+    ) -> None:
         if summaries:
             # One write, not one per row: record_access takes a pooled
             # connection each time, and a full page on a pool of five would
@@ -102,13 +147,12 @@ class FeedbackReadService:
                 accessed_by=accessed_by,
                 access_scope="list",
             )
-        return summaries
 
     async def read_for_tenant(
-        self, *, feedback_id: UUID, tenant_id: str, accessed_by: str
+        self, *, feedback_id: UUID, tenant_id: str, accessed_by: str, active_only: bool = False
     ) -> FeedbackDetail:
         record = await self._repository.fetch_record(feedback_id=feedback_id, tenant_id=tenant_id)
-        if record is None:
+        if record is None or (active_only and record.expires_at <= datetime.now(timezone.utc)):
             # Audited deliberately nowhere: nothing was disclosed, and a row
             # here would let a caller write audit entries for ids they cannot
             # read.

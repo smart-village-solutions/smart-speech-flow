@@ -305,7 +305,9 @@ class TextTranslationService:
                 if acquired:
                     self._lock.release()
 
-    def _capabilities(self, deadline: float, cancelled: threading.Event) -> list[str]:
+    def _capabilities(
+        self, deadline: float, cancelled: threading.Event, *, public_only: bool = True
+    ) -> list[str]:
         remaining = self._remaining(deadline, cancelled)
         try:
             # Discovery never takes a half-open inference probe or changes
@@ -325,7 +327,11 @@ class TextTranslationService:
                 )
             ):
                 raise unavailable()
-            result = sorted(set(languages).intersection(self.config.languages))
+            result = sorted(
+                set(languages).intersection(self.config.languages)
+                if public_only
+                else set(languages)
+            )
             if not result:
                 raise unavailable()
             return result
@@ -344,10 +350,22 @@ class TextTranslationService:
             lambda cancelled: self._translate(payload, deadline, cancelled), deadline
         )
 
+    async def translate_local(self, payload: TranslationRequest, deadline: float) -> list[str]:
+        """Use installation languages for authorized, internal translation calls."""
+        return await self._submit(
+            lambda cancelled: self._translate(payload, deadline, cancelled, public_only=False),
+            deadline,
+        )
+
     def _translate(
-        self, payload: TranslationRequest, deadline: float, cancelled: threading.Event
+        self,
+        payload: TranslationRequest,
+        deadline: float,
+        cancelled: threading.Event,
+        *,
+        public_only: bool = True,
     ) -> list[str]:
-        languages = self._capabilities(deadline, cancelled)
+        languages = self._capabilities(deadline, cancelled, public_only=public_only)
         self._remaining(deadline, cancelled)
         if payload.source_lang not in languages or payload.target_lang not in languages:
             raise TranslationError(422, "UNSUPPORTED_LANGUAGE", "Unsupported language code.")

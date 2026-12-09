@@ -26,11 +26,11 @@ from datetime import datetime
 from typing import Annotated, Any
 from uuid import UUID
 
-from fastapi import APIRouter, Body, Depends, HTTPException, Query, Request, status
-from pydantic import BaseModel
+from fastapi import APIRouter, Body, Depends, HTTPException, Query, Request, Response, status
+from pydantic import AwareDatetime, BaseModel
 
 from ..auth import require_ssf_privileged_user
-from ..dependencies import optional_container
+from ..dependencies import get_text_translation_service, optional_container
 from ..feedback.answers import FeedbackFormChanged
 from ..feedback.forms import FeedbackFormUnavailable
 from ..feedback.models import (
@@ -40,15 +40,20 @@ from ..feedback.models import (
 )
 from ..feedback.read import (
     FeedbackDetail,
+    FeedbackLanguageCount,
     FeedbackNotFound,
     FeedbackReadService,
+    FeedbackScoreCount,
     FeedbackSummary,
     FeedbackTextUnreadable,
 )
-from ..feedback.repository import FeedbackStorageUnavailable
+from ..feedback.repository import FeedbackReportFilter, FeedbackStorageUnavailable
 from ..feedback.service import FeedbackRequestInvalid, FeedbackService, UnknownSession
+from ..feedback.translation import FeedbackTranslation, translate_feedback
+from ..recording.permissions import require_permission
 from ..studio_runtime_flow import correlation_id_from_request
 from ..tenant_context import StudioTenantContext, require_studio_tenant_context
+from ..text_translation import TextTranslationService
 from ..value_free_validation import ValueFreeValidationRoute
 
 logger = logging.getLogger(__name__)
@@ -196,6 +201,29 @@ class FeedbackListResponse(BaseModel):
     items: list[FeedbackSummaryResponse]
 
 
+class FeedbackReportResponse(FeedbackListResponse):
+    """Aggregates cover all matching submissions, independently of page size."""
+
+    total: int
+    languages: list[FeedbackLanguageCount]
+    language_options: list[FeedbackLanguageCount]
+    ratings: list[FeedbackScoreCount]
+
+
+def report_filters(
+    start: AwareDatetime,
+    end: AwareDatetime,
+    limit: Annotated[int, Query(ge=1, le=MAX_PAGE_SIZE)] = DEFAULT_PAGE_SIZE,
+    offset: Annotated[int, Query(ge=0, le=2_147_483_647)] = 0,
+    language: Annotated[
+        str | None, Query(pattern=r"^(?:none|[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})*)$", max_length=35)
+    ] = None,
+) -> FeedbackReportFilter:
+    if start >= end:
+        raise HTTPException(422, "Start must precede end")
+    return FeedbackReportFilter(start, end, language, limit, offset)
+
+
 def get_feedback_read_service(request: Request):
     """FastAPI provider for the authorised read path.
 
@@ -244,6 +272,24 @@ def _operator(claims: dict) -> str:
     return subject if isinstance(subject, str) and subject else "unknown"
 
 
+async def _feedback_report(
+    service: FeedbackReadService, tenant_id: str, operator: str, filters: FeedbackReportFilter
+) -> FeedbackReportResponse:
+    try:
+        report = await service.report_for_tenant(
+            tenant_id=tenant_id, accessed_by=operator, filters=filters
+        )
+    except FeedbackStorageUnavailable:
+        raise _read_unavailable() from None
+    return FeedbackReportResponse(
+        items=[FeedbackSummaryResponse.of(item) for item in report.items],
+        total=sum(bucket.count for bucket in report.languages),
+        languages=report.languages,
+        language_options=report.language_options,
+        ratings=report.ratings,
+    )
+
+
 class FeedbackDetailResponse(FeedbackSummaryResponse):
     """A listed record plus the text it was hiding. Audited on every read.
 
@@ -273,11 +319,24 @@ async def read_feedback(
     claims: Annotated[dict, Depends(require_ssf_privileged_user)],
     service: Annotated[FeedbackReadService, Depends(get_feedback_read_service)],
 ) -> FeedbackDetailResponse:
+    detail = await _feedback_detail(service, feedback_id, context.tenant_id, _operator(claims))
+    return FeedbackDetailResponse.of_detail(detail)
+
+
+async def _feedback_detail(
+    service: FeedbackReadService,
+    feedback_id: UUID,
+    tenant_id: str,
+    operator: str,
+    *,
+    active_only: bool = False,
+) -> FeedbackDetail:
     try:
-        detail = await service.read_for_tenant(
+        return await service.read_for_tenant(
             feedback_id=feedback_id,
-            tenant_id=context.tenant_id,
-            accessed_by=_operator(claims),
+            tenant_id=tenant_id,
+            accessed_by=operator,
+            active_only=active_only,
         )
     except FeedbackNotFound:
         raise HTTPException(
@@ -294,7 +353,47 @@ async def read_feedback(
         ) from None
     except FeedbackStorageUnavailable:
         raise _read_unavailable() from None
-    return FeedbackDetailResponse.of_detail(detail)
+
+
+class StudioFeedbackDetailResponse(FeedbackDetailResponse):
+    translations: dict[str, FeedbackTranslation]
+
+
+@router.get(
+    "/admin/feedback/review/report", summary="Report feedback across the authorized review scope"
+)
+async def studio_feedback_report(
+    response: Response,
+    context: Annotated[StudioTenantContext, Depends(require_studio_tenant_context)],
+    claims: Annotated[dict, Depends(require_permission("ssf.feedback.review"))],
+    service: Annotated[FeedbackReadService, Depends(get_feedback_read_service)],
+    filters: Annotated[FeedbackReportFilter, Depends(report_filters)],
+) -> FeedbackReportResponse:
+    response.headers["Cache-Control"] = "no-store"
+    return await _feedback_report(service, context.tenant_id, _operator(claims), filters)
+
+
+@router.get(
+    "/admin/feedback/review/{feedback_id}",
+    summary="Review one feedback submission with German translations",
+)
+async def studio_feedback_detail(
+    feedback_id: UUID,
+    response: Response,
+    context: Annotated[StudioTenantContext, Depends(require_studio_tenant_context)],
+    claims: Annotated[dict, Depends(require_permission("ssf.feedback.review"))],
+    service: Annotated[FeedbackReadService, Depends(get_feedback_read_service)],
+    translator: Annotated[TextTranslationService | None, Depends(get_text_translation_service)],
+) -> StudioFeedbackDetailResponse:
+    detail = await _feedback_detail(
+        service, feedback_id, context.tenant_id, _operator(claims), active_only=True
+    )
+    translations = await translate_feedback(detail.text_answers, detail.summary.locale, translator)
+    response.headers["Cache-Control"] = "no-store"
+    return StudioFeedbackDetailResponse(
+        **FeedbackDetailResponse.of_detail(detail).model_dump(),
+        translations=translations,
+    )
 
 
 def _read_unavailable() -> HTTPException:

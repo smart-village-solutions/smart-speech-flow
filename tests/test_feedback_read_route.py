@@ -101,7 +101,7 @@ class StubDetailService(StubReadService):
         self._missing = missing
         self.read: list = []
 
-    async def read_for_tenant(self, *, feedback_id, tenant_id, accessed_by):
+    async def read_for_tenant(self, *, feedback_id, tenant_id, accessed_by, active_only=False):
         from services.api_gateway.feedback.read import FeedbackNotFound
 
         self.read.append((feedback_id, tenant_id, accessed_by))
@@ -283,3 +283,97 @@ def test_an_unreachable_store_answers_a_retryable_503(client_for, path) -> None:
 
     assert response.status_code == 503
     assert response.headers["Retry-After"] == "30"
+
+
+@pytest.mark.parametrize("endpoint", ["report", str(RECORD_ID)])
+def test_studio_review_requires_its_own_permission(client_for, endpoint) -> None:
+    service = StubDetailService(detail=_detail())
+    response = client_for(service).get(
+        f"/api/admin/feedback/review/{endpoint}",
+        params={"start": CREATED.isoformat(), "end": EXPIRES.isoformat()},
+    )
+    assert response.status_code == 403
+    assert service.read == []
+    assert service.listed == []
+
+
+def test_studio_report_uses_verified_actor_and_returns_totals_separately(client_for) -> None:
+    from services.api_gateway.feedback.read import FeedbackLanguageCount, FeedbackReport
+
+    class ReportService:
+        async def report_for_tenant(self, *, tenant_id, accessed_by, filters):
+            assert (tenant_id, accessed_by) == (TENANT, "operator-1")
+            assert (filters.language, filters.limit, filters.offset) == ("en", 1, 25)
+            return FeedbackReport(
+                [_summary()],
+                [FeedbackLanguageCount("en", 39)],
+                [FeedbackLanguageCount("en", 39), FeedbackLanguageCount(None, 3)],
+                [],
+            )
+
+    client = client_for(ReportService())
+    app.dependency_overrides[require_ssf_user] = lambda: {
+        "sub": "operator-1",
+        "_ssf_verified_tenant_id": TENANT,
+        "ssf_permissions": ["ssf.feedback.review"],
+    }
+    params = {
+        "start": CREATED.isoformat(),
+        "end": EXPIRES.isoformat(),
+        "language": "en",
+        "limit": 1,
+        "offset": 25,
+    }
+    response = client.get("/api/admin/feedback/review/report", params=params)
+    assert response.status_code == 200
+    assert response.headers["Cache-Control"] == "no-store"
+    assert response.json()["total"] == 39
+    assert len(response.json()["items"]) == 1
+    assert "text_answers" not in response.json()["items"][0]
+    assert (
+        client.get(
+            "/api/admin/feedback/review/report", params={**params, "tenantId": "other"}
+        ).status_code
+        == 400
+    )
+
+
+def test_studio_detail_translates_only_after_the_scoped_audited_read(
+    client_for, monkeypatch
+) -> None:
+    from services.api_gateway.feedback.read import FeedbackNotFound
+    from services.api_gateway.feedback.translation import FeedbackTranslation
+
+    class DetailService:
+        authorized_read = False
+
+        async def read_for_tenant(self, *, feedback_id, tenant_id, accessed_by, active_only):
+            assert (tenant_id, accessed_by, active_only) == (TENANT, "operator-1", True)
+            if feedback_id != RECORD_ID:
+                raise FeedbackNotFound()
+            self.authorized_read = True
+            return _detail()
+
+    service = DetailService()
+
+    async def translate(answers, locale, service_translator):
+        assert service.authorized_read
+        assert (answers, locale) == (_detail().text_answers, "en")
+        return {"improvementIdeas": FeedbackTranslation("translated", "en", "Bitte mehr Sprachen.")}
+
+    client = client_for(service)
+    app.dependency_overrides[require_ssf_user] = lambda: {
+        "sub": "operator-1",
+        "_ssf_verified_tenant_id": TENANT,
+        "ssf_permissions": ["ssf.feedback.review"],
+    }
+    monkeypatch.setattr("services.api_gateway.routes.feedback.translate_feedback", translate)
+    assert (
+        client.get("/api/admin/feedback/review/11111111-2222-4333-8444-555555555556").status_code
+        == 404
+    )
+    response = client.get(f"/api/admin/feedback/review/{RECORD_ID}")
+    assert response.status_code == 200
+    assert response.headers["Cache-Control"] == "no-store"
+    assert response.json()["text_answers"]["improvementIdeas"] == _detail().improvements
+    assert response.json()["translations"]["improvementIdeas"]["text"] == "Bitte mehr Sprachen."
