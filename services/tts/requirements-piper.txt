@@ -1,4 +1,4 @@
-# Installed with --no-deps: piper-tts 1.8.0 declares onnxruntime, the CPU
+# Installed with --no-deps: piper-tts 1.9.0 declares onnxruntime, the CPU
 # build, which the service replaces with onnxruntime-gpu, and pathvalidate,
 # which requirements.txt locks by hand. It also imports numpy, locked there too.
 piper-tts==1.9.0 \
