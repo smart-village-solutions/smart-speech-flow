@@ -109,6 +109,27 @@ jobs:
           PYTHONPATH: .
         run: pytest --run-integration -q tests/operations/test_frontend_security_headers.py
 
+      - name: Scan the tested frontend image with Grype
+        run: |
+          set -euo pipefail
+          grype_dir="$(mktemp -d "$RUNNER_TEMP/grype.XXXXXXXX")"
+          trap 'rm -rf -- "$grype_dir"' EXIT
+          archive="$grype_dir/grype.tar.gz"
+          curl --fail --silent --show-error --location --retry 3 \
+            https://github.com/anchore/grype/releases/download/v0.122.1/grype_0.122.1_linux_amd64.tar.gz \
+            --output "$archive"
+          printf '%s  %s\n' f1ba7e2917ee1395618de20a98da0aa7c0fb1788927797651047c50502a37538 "$archive" | sha256sum --check
+          tar -xzf "$archive" -C "$grype_dir" grype
+          image_id="$(docker image inspect ssf-frontend-security-headers-test --format '{{.Id}}')"
+          "$grype_dir/grype" "docker:$image_id" --output json > "$RUNNER_TEMP/frontend-grype.json"
+
+      - name: Upload the Grype report
+        uses: actions/upload-artifact@v7
+        with:
+          name: frontend-grype
+          path: ${{ runner.temp }}/frontend-grype.json
+          if-no-files-found: error
+
   feedback-database:
     name: Feedback integration (PostgreSQL)
     runs-on: ubuntu-latest
