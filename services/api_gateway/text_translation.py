@@ -120,6 +120,9 @@ class TextTranslationConfig:
             internal_token=os.getenv("SSF_TEXT_TRANSLATION_INTERNAL_TOKEN", "").strip(),
             api_key=os.getenv("SSF_TEXT_TRANSLATION_API_KEY", "").strip(),
             languages=languages,
+            requests_per_minute=int(
+                os.getenv("SSF_TEXT_TRANSLATION_REQUESTS_PER_MINUTE", str(cls.requests_per_minute))
+            ),
         )
 
 

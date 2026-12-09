@@ -48,10 +48,8 @@ configuration and state directories, checksum manifests, and archive
 readability validation. Redis and delivery audio are not backed up: outside a
 recording a conversation leaves nothing behind (#615). The database and Prometheus raw volumes are
 intentionally not archived because they are actively written and their
-consistent native snapshots are the recovery source. `ollama-models.txt`
-records the installed model identifiers; after recovery, pull those models
-again from the configured Ollama registry. This keeps recurring backups small
-while retaining the information needed to restore the service configuration.
+consistent native snapshots are the recovery source. The vLLM model cache can
+be repopulated from the model repository specified in the deployment configuration.
 The configuration archive includes `traefik/dynamic`; restoring it recovers
 the explicit Studio tenant routers before Traefik is restarted.
 The Grafana SQLite database is captured separately using a consistent SQLite

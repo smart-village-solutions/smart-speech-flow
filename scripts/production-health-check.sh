@@ -18,10 +18,7 @@ fi
 
 load_production_endpoints
 
-# Services that must be running. This array names the containers checked by
-# all_containers_running(). It lists 'vllm' because that is the refinement
-# backend production runs; Ollama is kept running only as a rollback, so it is
-# deliberately absent -- stopping it must not fail the gate.
+# Require vLLM because it serves production refinement.
 required_services=(
   traefik asr translation tts api_gateway vllm redis clickhouse
   keycloak-postgres ssf-postgres keycloak frontend prometheus
