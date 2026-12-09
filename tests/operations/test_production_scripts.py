@@ -128,12 +128,7 @@ def test_health_check_respects_an_explicit_login_directory_probe(tmp_path):
 
 
 def test_health_check_fails_when_the_refinement_backend_is_not_running(tmp_path):
-    """The gate must watch whichever backend serves refinement.
-
-    Production switched to vLLM on 2026-09-23 while this list still named
-    Ollama, so the check stayed green with refinement dead. Ollama is kept
-    running as a rollback, which is why its absence must not fail the gate.
-    """
+    """The gate requires vLLM to serve production refinement."""
     without_vllm = PRODUCTION_SERVICES.replace(" vllm", " ollama")
     environment = fake_health_check_environment(tmp_path, without_vllm)
 
@@ -475,8 +470,6 @@ elif [[ "$arguments" == *"exec -T redis cat /tmp/ssf-backup.rdb"* ]]; then
   printf 'redis dump\\n'
 elif [[ "$arguments" == *"exec -T clickhouse cat /var/lib/clickhouse/backups/"* ]]; then
   printf 'clickhouse dump\\n'
-elif [[ "$arguments" == *"exec -T ollama ollama list"* ]]; then
-  printf 'NAME ID SIZE MODIFIED\\ngpt-oss:20b abc 13 GB now\\n'
 elif [[ "${1:-}" == "run" ]]; then
   backup_mount=''
   for argument in "$@"; do
@@ -534,7 +527,7 @@ fi
     )
 
 
-def test_backup_records_ollama_models_without_archiving_model_volume(tmp_path):
+def test_backup_captures_persistent_production_state(tmp_path):
     environment, backup_root, docker_log, grafana_database, source_connection = (
         _prepare_backup_fixture(tmp_path)
     )
@@ -547,7 +540,7 @@ def test_backup_records_ollama_models_without_archiving_model_volume(tmp_path):
     backup = next(path for path in backup_root.iterdir() if path.is_dir())
     manifest = json.loads((backup / "manifest.json").read_text())
     assert "grafana.db" in manifest["required"]
-    assert "ollama-models.txt" in manifest["required"]
+    assert "ollama-models.txt" not in manifest["required"]
     # The authoritative feedback store: retained for twelve months, and until
     # this line it was the one stateful service with no recovery path.
     assert "ssf-postgres.sql.gz" in manifest["required"]
@@ -557,7 +550,7 @@ def test_backup_records_ollama_models_without_archiving_model_volume(tmp_path):
     assert not (backup / "redis.rdb").exists()
     assert not any("audio" in item for item in manifest["required"])
     assert "volumes/ssf-backend_ollama-data.tar.gz" not in manifest["required"]
-    assert "gpt-oss:20b" in (backup / "ollama-models.txt").read_text()
+    assert not (backup / "ollama-models.txt").exists()
     docker_calls = docker_log.read_text()
     for volume in (
         "ssf-backend_ollama-data",
@@ -570,6 +563,7 @@ def test_backup_records_ollama_models_without_archiving_model_volume(tmp_path):
         assert volume not in manifest["required"]
         assert volume not in docker_calls
     assert "exec -T redis" not in docker_calls
+    assert "exec -T ollama" not in docker_calls
     with sqlite3.connect(backup / "grafana.db") as connection:
         assert connection.execute("SELECT value FROM backup_check").fetchone() == (
             "consistent snapshot",
