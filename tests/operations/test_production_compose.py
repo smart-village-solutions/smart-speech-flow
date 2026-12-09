@@ -31,7 +31,7 @@ def test_production_compose_contains_the_running_workload():
         "asr",
         "translation",
         "tts",
-        "ollama",
+        "vllm",
         "redis",
         "clickhouse",
         "keycloak",
@@ -110,6 +110,14 @@ def test_vllm_runs_in_default_production_deployments_after_backend_activation():
     production = load_compose(PRODUCTION_COMPOSE)
     assert development["services"]["vllm"]["profiles"] == ["vllm"]
     assert "profiles" not in production["services"]["vllm"]
+    assert "ollama" not in production["services"]
+    assert "ollama-data" not in production["volumes"]
+    gateway = production["services"]["api_gateway"]
+    assert "ollama" not in gateway["depends_on"]
+    assert gateway["depends_on"]["vllm"]["condition"] == "service_started"
+    assert _environment_by_name(gateway)["LLM_REFINEMENT_BACKEND"] == (
+        "${LLM_REFINEMENT_BACKEND:-vllm}"
+    )
 
 
 def _served_model_arg(vllm_service):

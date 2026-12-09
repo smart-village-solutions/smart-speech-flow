@@ -35,11 +35,14 @@ TTS language list. Unknown fields and generation/debug options are rejected.
 An input array contains 1–10 nonblank strings totaling at most 5,000 Unicode
 code points, counting original whitespace. The HTTP body is limited to 64 KiB.
 One API request runs at a time and up to four wait in memory; a 30-second total
-deadline includes queueing. Caller rate is limited to six requests per minute
-with bounded client tracking. Caller identity uses the server's resolved socket
-address, not arbitrary forwarded headers. Configure trusted proxy handling at
-the server boundary if individual client IP limits are needed behind a proxy;
-otherwise those callers share the proxy's allowance.
+deadline includes queueing. The two routes share a per-IP limit of six requests
+per rolling minute by default. `SSF_TEXT_TRANSLATION_REQUESTS_PER_MINUTE` in
+the Compose environment sets the limit at startup. See the
+[production runbook](../../docs/operations/runbooks/production-installation-configuration.md#change-the-text-translation-rate-limit)
+for applying an override. Caller identity uses
+the server's resolved socket address, not arbitrary forwarded headers. Configure
+trusted proxy handling at the server boundary if individual client IP limits
+are needed behind a proxy; otherwise those callers share the proxy's allowance.
 
 Long text is split using the actual model tokenizer, preserving paragraph
 separators. Incomplete output triggers bounded subdivision, never successful

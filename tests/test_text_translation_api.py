@@ -170,6 +170,18 @@ def test_rate_limit_ignores_forged_proxy_headers(translation_client):
     assert response.headers["Retry-After"]
 
 
+def test_configured_rate_limit_applies_to_both_routes(translation_client, monkeypatch):
+    client, _ = translation_client
+    monkeypatch.setenv("SSF_TEXT_TRANSLATION_REQUESTS_PER_MINUTE", "10")
+    with installed_gateway_dependencies(app):
+        assert client.get("/api/v1/languages").status_code == 200
+        for _ in range(9):
+            assert client.post("/api/v1/translate", json=PAYLOAD).status_code == 200
+        response = client.post("/api/v1/translate", json=PAYLOAD)
+    assert response.status_code == 429
+    assert response.json()["error"]["code"] == "RATE_LIMIT_EXCEEDED"
+
+
 @pytest.mark.parametrize("path", ["/api/v1/languages", "/api/v1/translate"])
 def test_disabled_returns_404_with_no_store(monkeypatch, path):
     monkeypatch.delenv("SSF_TEXT_TRANSLATION_ENABLED", raising=False)
