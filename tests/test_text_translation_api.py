@@ -671,3 +671,20 @@ def test_enabled_without_client_api_key_fails_closed(translation_client, monkeyp
         response = client.get("/api/v1/languages")
     assert response.status_code == 503
     assert response.json()["error"]["code"] == "UNAVAILABLE"
+
+
+async def test_local_translation_can_use_installed_languages_outside_public_allowlist(
+    translation_client, monkeypatch
+):
+    from services.api_gateway.text_translation import TranslationRequest
+
+    client, dependencies = translation_client
+    payload = {"text": ["كانت الترجمة واضحة."], "source_lang": "ar", "target_lang": "de"}
+    assert client.post("/api/v1/translate", json=payload).status_code == 422
+    monkeypatch.setattr(
+        requests, "post", lambda *args, **kwargs: Reply({"translations": ["Sie war verständlich."]})
+    )
+    result = await dependencies.text_translation.translate_local(
+        TranslationRequest(**payload), time.monotonic() + 2
+    )
+    assert result == ["Sie war verständlich."]

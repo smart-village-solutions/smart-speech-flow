@@ -179,3 +179,18 @@ class TestTheReadPathFailsTheSameWay:
             await repository.record_access(
                 feedback_id=feedback_id, tenant_id="t", accessed_by="op", access_scope="detail"
             )
+
+    @pytest.mark.parametrize("error", ERRORS)
+    async def test_report_is_reported_as_unavailable(self, error) -> None:
+        from datetime import datetime, timezone
+
+        from services.api_gateway.feedback.repository import (
+            FeedbackReportFilter,
+            FeedbackStorageUnavailable,
+        )
+
+        now = datetime.now(timezone.utc)
+        filters = FeedbackReportFilter(now, now, None, 1, 0)
+        repository = self._repository(error)
+        with pytest.raises(FeedbackStorageUnavailable, match="could not be read"):
+            await repository.report_rows(tenant_id="t", filters=filters)

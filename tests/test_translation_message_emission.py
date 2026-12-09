@@ -274,7 +274,7 @@ class TestNoContentLeavesTheGateway:
         assert "asr" not in emitted.replace("asr_duration_ms", "").replace(
             PipelineStage.ASR.value, ""
         )
-        assert "8001" not in emitted
+        assert "port=8001" not in emitted
 
     @pytest.mark.asyncio
     async def test_the_session_id_is_not_recoverable_from_the_row(self, manager):

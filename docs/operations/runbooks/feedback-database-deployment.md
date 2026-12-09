@@ -413,6 +413,32 @@ production_compose exec -T ssf-postgres sh -ec \
 A refused read writes nothing: nothing was disclosed, and an audit row for an
 id the caller cannot read would let anyone fill the table with ids they guessed.
 
+### Studio feedback results
+
+Open **Applications → Smart Speech Flow → Feedback results**. Assign
+`ssf.feedback.review` to the tenant role that should see submissions and
+reconcile its SSF Keycloak permission projection. Users need an updated login
+token after a permission change. Studio uses the existing SSF gateway origin
+and user token exchange configured for SSF recording administration.
+
+The Studio endpoints are `GET /api/admin/feedback/review/report` and
+`GET /api/admin/feedback/review/{feedback_id}`. The report reads the retained
+PostgreSQL records, including rows whose analytics delivery failed. It filters
+by the stored questionnaire locale and treats an absent locale as a distinct
+filter option.
+
+For German translations, set `SSF_TEXT_TRANSLATION_ENABLED=1` on both
+the translation and gateway containers. Configure the same
+`SSF_TEXT_TRANSLATION_INTERNAL_TOKEN` on both. The gateway activity endpoint
+must be enabled so the strict translator can check request cancellation.
+Feedback uses the languages available to the installed model and does not
+require the public laboratory API key. Verify with a synthetic
+foreign-language submission that Studio shows the German translation
+immediately below the original. Check the same record
+with a tenant lacking access, and verify that no text is returned. If the
+translator cannot detect the language or return German, Studio shows the
+original and a retry action.
+
 **Confirm every stored tenant is one an operator can actually read.** This
 is the check Step 1 refers to, and the failure it catches is silent: stored
 rows that no token can ever reach. List the tenants the rows were written
@@ -626,11 +652,8 @@ passes are not interchangeable.
 
 These are properties of the design, not defects to report:
 
-- **Reading is an API, not a UI.** `GET /api/feedback` and
-  `GET /api/feedback/{feedback_id}` serve Studio (Step 9), and every read is
-  audited. There is still no feedback-review page in SSF itself — a browsing
-  surface was explicitly out of scope for #301 — so an operator without Studio
-  reads these through an authenticated HTTP client or not at all.
+- **SSF client feedback is submission-only.** Review individual answers from
+  the authorized Studio page or through the authenticated SSF read endpoints.
 - **Rating averages are not retry-safe.** ClickHouse `avgState` has no
   distinct-by form, so a re-emitted submission contributes twice to the gold
   table's rating averages. Counts and rates stay exact. Read averages from

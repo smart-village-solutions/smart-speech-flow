@@ -41,6 +41,7 @@ CONTAINER_BUILT = (
     "circuit_breaker_client",
     "speech_pipeline",
     "text_translation",
+    "feedback_language_detector",
     "pipeline_admission",
     "quality_telemetry",
     "quality_telemetry_exporter",

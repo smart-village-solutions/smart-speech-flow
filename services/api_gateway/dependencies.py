@@ -22,6 +22,7 @@ if TYPE_CHECKING:
     from .auth import OidcKeyCache
     from .circuit_breaker_client import CircuitBreakerServiceClient
     from .conversation_service import ConversationService
+    from .feedback.translation import FeedbackLanguageDetector
     from .pipeline_admission import PipelineAdmission
     from .pipeline_logic import SpeechPipeline
     from .quality_telemetry import QualityTelemetry
@@ -87,6 +88,7 @@ class GatewayDependencies:
     feedback_read_repository: Any = None
     feedback_service: Any = None
     feedback_read_service: Any = None
+    feedback_language_detector: FeedbackLanguageDetector | None = None
     feedback_maintenance: Any = None
     # Recording mode (#614); None until its database and secrets are wired.
     recording_organisation_keys: Any = None
@@ -175,6 +177,7 @@ def build_gateway_dependencies(
     from .conversation_service import ConversationService
     from .conversation_usage import ConversationUsage
     from .feedback.service import configured_grace_window
+    from .feedback.translation import FeedbackLanguageDetector
     from .pipeline_logic import SpeechPipeline
     from .realtime_ticket import (
         MemoryRealtimeTicketBackend,
@@ -283,6 +286,7 @@ def build_gateway_dependencies(
         # Empty until the first bearer token, as in a new process.
         oidc_key_cache=OidcKeyCache(),
         text_translation=text_translation,
+        feedback_language_detector=FeedbackLanguageDetector(),
         pipeline_admission=pipeline_admission,
         quality_telemetry=quality_telemetry,
         quality_telemetry_exporter=quality_telemetry_exporter,
@@ -375,3 +379,8 @@ def get_quality_telemetry(connection: HTTPConnection) -> QualityTelemetry | None
 def get_text_translation_service(connection: HTTPConnection) -> TextTranslationService | None:
     container = optional_container(connection)
     return container.text_translation if container is not None else None
+
+
+def get_feedback_language_detector(connection: HTTPConnection) -> FeedbackLanguageDetector | None:
+    container = optional_container(connection)
+    return container.feedback_language_detector if container is not None else None

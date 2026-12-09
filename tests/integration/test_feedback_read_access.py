@@ -246,3 +246,58 @@ class TestTheAccessAuditIsTenantScopedToo:
             )
 
         assert visible == 1
+
+
+async def test_report_filters_aggregate_before_paging_and_preserve_tenant_isolation(
+    owner, repository
+) -> None:
+    from services.api_gateway.feedback.repository import FeedbackReportFilter
+
+    now = datetime.now(timezone.utc)
+    first, second, missing, expired, old = [await _seed(owner, TENANT_A) for _ in range(5)]
+    foreign = await _seed(owner, TENANT_B)
+    await owner.execute(
+        """
+        UPDATE feedback
+        SET form_locale = 'ar', form_snapshot =
+            '[{"id":"translationQuality","type":"rating","min":1,"max":5}]'::jsonb
+        WHERE feedback_id = ANY($1::uuid[])
+        """,
+        [first, second, foreign, expired, old],
+    )
+    await owner.execute(
+        """
+        UPDATE feedback
+        SET form_snapshot = '[{"id":"translationQuality","type":"scale","min":0,"max":10}]'::jsonb
+        WHERE feedback_id = $1
+        """,
+        second,
+    )
+    await owner.execute(
+        "UPDATE feedback SET created_at = $1, expires_at = $2 WHERE feedback_id = $3",
+        now - timedelta(days=2),
+        now - timedelta(days=1),
+        expired,
+    )
+    await owner.execute(
+        "UPDATE feedback SET created_at = $1 WHERE feedback_id = $2",
+        now - timedelta(days=35),
+        old,
+    )
+    start, end = now - timedelta(days=30), now + timedelta(hours=1)
+    report = await repository.report_rows(
+        tenant_id=TENANT_A, filters=FeedbackReportFilter(start, end, "ar", 1, 0)
+    )
+    assert len(report.page) == 1
+    assert report.page[0].feedback_id in {first, second}
+    assert [tuple(row) for row in report.languages] == [("ar", 2)]
+    assert [tuple(row) for row in report.language_options] == [("ar", 2), (None, 1)]
+    assert {(row["minimum"], row["maximum"], row["count"]) for row in report.ratings} == {
+        (1, 5, 1),
+        (0, 10, 1),
+    }
+
+    unknown_language = await repository.report_rows(
+        tenant_id=TENANT_A, filters=FeedbackReportFilter(start, end, "none", 10, 0)
+    )
+    assert [row.feedback_id for row in unknown_language.page] == [missing]

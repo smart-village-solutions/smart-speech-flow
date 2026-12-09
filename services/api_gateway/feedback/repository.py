@@ -333,6 +333,62 @@ FROM feedback
 WHERE feedback_id = $1
 """
 
+_REPORT_PERIOD = "created_at >= $1 AND created_at < $2 AND expires_at > CURRENT_TIMESTAMP"
+_REPORT_LANGUAGE = """
+CASE WHEN $3::text IS NULL THEN TRUE
+     WHEN $3 = 'none' THEN form_locale IS NULL
+     ELSE lower(form_locale) = lower($3)
+END
+"""
+_REPORT_PAGE = f"""
+SELECT {_SELECT_COLUMNS}
+FROM feedback
+WHERE {_REPORT_PERIOD} AND ({_REPORT_LANGUAGE})
+ORDER BY created_at DESC, feedback_id
+LIMIT $4 OFFSET $5
+"""
+_REPORT_LANGUAGES = f"""
+SELECT lower(form_locale) AS locale, count(*) AS count
+FROM feedback
+WHERE {_REPORT_PERIOD} AND ({_REPORT_LANGUAGE})
+GROUP BY lower(form_locale)
+ORDER BY count DESC, locale NULLS LAST
+"""
+_REPORT_RATINGS = f"""
+SELECT question->>'id' AS question_id, question->>'type' AS kind,
+       (question->>'min')::int AS minimum, (question->>'max')::int AS maximum,
+       (numeric_answers->>(question->>'id'))::int AS score, count(*) AS count,
+       COALESCE(
+           max(question->>'question') FILTER (WHERE lower(form_locale) ~ '^de($|-)'),
+           max(question->>'question')
+       ) AS question_label
+FROM feedback
+CROSS JOIN LATERAL jsonb_array_elements(form_snapshot) AS questions(question)
+WHERE {_REPORT_PERIOD} AND ({_REPORT_LANGUAGE})
+  AND question->>'type' IN ('rating', 'scale')
+  AND numeric_answers ? (question->>'id')
+GROUP BY 1, 2, 3, 4, 5
+ORDER BY 1, 2, 3, 4, 5
+"""
+
+
+@dataclass(frozen=True, slots=True)
+class FeedbackReportFilter:
+    start: datetime
+    end: datetime
+    language: str | None
+    limit: int
+    offset: int
+
+
+@dataclass(frozen=True, slots=True)
+class FeedbackReportRows:
+    page: Sequence[FeedbackRecord]
+    languages: Sequence[asyncpg.Record]
+    language_options: Sequence[asyncpg.Record]
+    ratings: Sequence[asyncpg.Record]
+
+
 _AUDIT_ACCESS = """
 INSERT INTO feedback_access_audit (
     feedback_id, tenant_id, accessed_by, accessed_at, access_scope
@@ -383,6 +439,31 @@ class PostgresFeedbackReadRepository:
         except _DRIVER_FAILURE as error:
             raise _read_failed(error) from None
         return _record_from_row(row) if row is not None else None
+
+    async def report_rows(
+        self, *, tenant_id: str, filters: FeedbackReportFilter
+    ) -> FeedbackReportRows:
+        params = filters.start, filters.end, filters.language
+        try:
+            async with self._pool.acquire() as connection:
+                # All sections represent the same snapshot, including concurrent submissions.
+                async with connection.transaction(isolation="repeatable_read", readonly=True):
+                    await _bind_tenant(connection, tenant_id)
+                    page = await connection.fetch(
+                        _REPORT_PAGE, *params, filters.limit, filters.offset
+                    )
+                    languages = await connection.fetch(_REPORT_LANGUAGES, *params)
+                    options = (
+                        languages
+                        if filters.language is None
+                        else await connection.fetch(_REPORT_LANGUAGES, *params[:2], None)
+                    )
+                    ratings = await connection.fetch(_REPORT_RATINGS, *params)
+        except _DRIVER_FAILURE as error:
+            raise _read_failed(error) from None
+        return FeedbackReportRows(
+            [_record_from_row(row) for row in page], languages, options, ratings
+        )
 
     async def record_accesses(
         self,

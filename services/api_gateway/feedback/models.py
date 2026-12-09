@@ -11,6 +11,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Discriminator, Field, SkipValidation, Tag
 
 MAX_IMPROVEMENTS_LENGTH: Final[int] = 4000
+FEEDBACK_LOCALE_SEGMENTS: Final[str] = r"[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*"
 CURRENT_FORM_VERSION: Final[str] = "v1"
 # Stored as form_version for v2 bodies; form_source and the snapshot say the rest.
 V2_FORM_VERSION: Final[str] = "v2"
@@ -83,7 +84,7 @@ class FeedbackSubmissionV2(BaseModel):
 
     audience: Audience
     session_id: str | None = Field(default=None, max_length=128)
-    locale: str = Field(min_length=2, max_length=35, pattern=r"^[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*$")
+    locale: str = Field(min_length=2, max_length=35, pattern=rf"^{FEEDBACK_LOCALE_SEGMENTS}$")
     form_source: FormSource
     configuration_revision: str | None = Field(default=None, max_length=128)
     answers: SkipValidation[dict[str, int | str | None]]
