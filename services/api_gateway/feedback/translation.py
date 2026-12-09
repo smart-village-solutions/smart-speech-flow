@@ -10,7 +10,7 @@ from importlib.resources import files
 from threading import Lock
 from typing import Literal
 
-from langdetect import DetectorFactory, LangDetectException  # type: ignore[import-untyped]
+from langdetect import DetectorFactory, LangDetectException
 
 from ..text_translation import TextTranslationService, TranslationError, TranslationRequest
 
