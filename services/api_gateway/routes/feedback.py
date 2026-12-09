@@ -34,6 +34,7 @@ from ..dependencies import get_text_translation_service, optional_container
 from ..feedback.answers import FeedbackFormChanged
 from ..feedback.forms import FeedbackFormUnavailable
 from ..feedback.models import (
+    FEEDBACK_LOCALE_SEGMENTS,
     FeedbackAcceptedResponse,
     FeedbackSubmission,
     FeedbackTextTooLong,
@@ -216,7 +217,7 @@ def report_filters(
     limit: Annotated[int, Query(ge=1, le=MAX_PAGE_SIZE)] = DEFAULT_PAGE_SIZE,
     offset: Annotated[int, Query(ge=0, le=2_147_483_647)] = 0,
     language: Annotated[
-        str | None, Query(pattern=r"^(?:none|[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})*)$", max_length=35)
+        str | None, Query(pattern=rf"^(?:none|{FEEDBACK_LOCALE_SEGMENTS})$", max_length=35)
     ] = None,
 ) -> FeedbackReportFilter:
     if start >= end:

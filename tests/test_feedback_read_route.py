@@ -297,13 +297,16 @@ def test_studio_review_requires_its_own_permission(client_for, endpoint) -> None
     assert service.listed == []
 
 
-def test_studio_report_uses_verified_actor_and_returns_totals_separately(client_for) -> None:
+@pytest.mark.parametrize("locale", ["en", "en-u-ca-gregory", "de-x-private"])
+def test_studio_report_uses_verified_actor_and_returns_totals_separately(
+    client_for, locale
+) -> None:
     from services.api_gateway.feedback.read import FeedbackLanguageCount, FeedbackReport
 
     class ReportService:
         async def report_for_tenant(self, *, tenant_id, accessed_by, filters):
             assert (tenant_id, accessed_by) == (TENANT, "operator-1")
-            assert (filters.language, filters.limit, filters.offset) == ("en", 1, 25)
+            assert (filters.language, filters.limit, filters.offset) == (locale, 1, 25)
             return FeedbackReport(
                 [_summary()],
                 [FeedbackLanguageCount("en", 39)],
@@ -320,7 +323,7 @@ def test_studio_report_uses_verified_actor_and_returns_totals_separately(client_
     params = {
         "start": CREATED.isoformat(),
         "end": EXPIRES.isoformat(),
-        "language": "en",
+        "language": locale,
         "limit": 1,
         "offset": 25,
     }

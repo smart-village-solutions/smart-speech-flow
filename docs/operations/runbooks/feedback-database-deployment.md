@@ -427,12 +427,14 @@ PostgreSQL records, including rows whose analytics delivery failed. It filters
 by the stored questionnaire locale and treats an absent locale as a distinct
 filter option.
 
-For German translations, set `SSF_TEXT_TRANSLATION_ENABLED=1` on the
-translation container and configure the same
-`SSF_TEXT_TRANSLATION_INTERNAL_TOKEN` on both translation and gateway.
+For German translations, set `SSF_TEXT_TRANSLATION_ENABLED=1` on both
+the translation and gateway containers. Configure the same
+`SSF_TEXT_TRANSLATION_INTERNAL_TOKEN` on both. The gateway activity endpoint
+must be enabled so the strict translator can check request cancellation.
 Feedback uses the languages available to the installed model and does not
-require the public laboratory API key. Verify with a synthetic foreign-language submission that Studio shows
-the German translation immediately below the original. Check the same record
+require the public laboratory API key. Verify with a synthetic
+foreign-language submission that Studio shows the German translation
+immediately below the original. Check the same record
 with a tenant lacking access, and verify that no text is returned. If the
 translator cannot detect the language or return German, Studio shows the
 original and a retry action.

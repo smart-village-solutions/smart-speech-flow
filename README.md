@@ -11,12 +11,18 @@ Ein containerisiertes Microservice-Backend für Echtzeit-Sprachverarbeitung und 
 
 - 🎤 **Automatic Speech Recognition** – Transkription mit OpenAI Whisper large-v3-turbo
 - 🌍 **Multi-Language Translation** – 100+ Sprachen mit Facebook M2M100
-- 🔊 **Text-to-Speech** – Natürliche Sprachsynthese mit Coqui-TTS & HuggingFace MMS
+- 🔊 **Text-to-Speech** – Piper voices and Meta MMS-TTS for Amharic
 - ⚡ **GPU-Accelerated** – CUDA-Support für optimale Performance
 - 🔄 **WebSocket Real-Time** – Live-Kommunikation für Admin & Customer
 - 📊 **Production Monitoring** – Prometheus & Grafana Integration
-- 🎛️ **LLM Refinement** – Optional mit Ollama (gpt-oss:20b)
+- 🎛️ **LLM Refinement** – Optional, with Qwen3.5-4B on vLLM in the production configuration
 - 🐳 **Cloud-Ready** – Vollständig containerisiert mit Docker Compose
+
+## Accessibility, fairness, and known limitations
+
+SSF supports spoken and typed conversations. Speech recognition can be less reliable for some accents and speech impairments, and machine translation can introduce errors or reinforce gender stereotypes. Translation refinement is skipped for selected target languages where testing found quality problems or earlier language exclusions still apply.
+
+Full accessibility conformance and comparable performance across user groups have not been established for SSF. See [the model evaluations and open questions](docs/architecture/models.md#accessibility-fairness-and-known-limitations).
 
 ## 🤖 AI-Assisted Development
 
@@ -173,7 +179,7 @@ Der aktuelle Haupt-Workflow fuer Admin/Customer-Kommunikation ist sessionbasiert
 
 ### 3. TTS Service (Text-to-Speech)
 - **Port:** 8000, nur im Compose-Netz (`http://tts:8000`)
-- **Funktion:** Sprachsynthese für viele Sprachen mit Coqui-TTS und HuggingFace MMS-TTS
+- **Function:** Speech synthesis with Piper voices and Meta MMS-TTS for Amharic
 - **Endpunkte:** `/synthesize` (POST), `/health` (GET), `/metrics` (GET), `/supported-languages` (GET)
 - **Beispiel:**
    ```bash
@@ -195,7 +201,7 @@ Der aktuelle Haupt-Workflow fuer Admin/Customer-Kommunikation ist sessionbasiert
 - **Besonderheiten:** AOF aktiviert, Fallback auf In-Memory-Store falls Redis nicht erreichbar
 - **Konfiguration:** `REDIS_URL` & `REDIS_NAMESPACE` steuern Ziel-Instance und Namensraum
 
-### 6. Ollama Translation Refinement (optional)
+### 6. Local Ollama translation refinement (optional)
 - **Port:** 11434
 - **Funktion:** LLM-basierte Nachbearbeitung von Übersetzungen mit `gpt-oss:20b`
 - **GPU:** Nutzt über das NVIDIA Container Toolkit die vorhandenen GPUs automatisch
@@ -206,7 +212,7 @@ Der aktuelle Haupt-Workflow fuer Admin/Customer-Kommunikation ist sessionbasiert
 
 1. **ASR:** Audiodatei wird in Text transkribiert
 2. **Translation:** Transkribierter Text wird in die Zielsprache übersetzt (mit Romanisierung für TTS)
-3. **(Optional) LLM-Veredelung:** Bei aktivem Flag wird der Übersetzungstext über Ollama nachbearbeitet
+3. **Optional translation refinement:** The gateway uses the configured backend for eligible target languages.
 4. **TTS:** Übersetzter Text wird als Sprache synthetisiert (WAV)
 5. **API-Gateway:** Orchestriert alle Schritte und gibt die finale WAV-Datei zurück
 
@@ -381,14 +387,9 @@ Der ASR-Service akzeptiert nicht nur WAV-Dateien, sondern auch weitere Audioform
 
 Die Format-Erkennung erfolgt automatisch beim Upload. Die Rückgabe erfolgt immer als WAV-Datei (synthetisierte Sprache).
 
-## 🤖 Modellübersicht
+## Model overview
 
-Eine ausführliche Dokumentation zu den in den Services verwendeten KI-Modellen, deren Quellen und Lizenzen findest du unter [models.md](./models.md).
-
-### Hauptmodelle
-- **ASR:** OpenAI Whisper large-v3-turbo
-- **Translation:** Facebook M2M100 (1.2B Parameter)
-- **TTS:** Coqui-TTS (europäische Sprachen), HuggingFace MMS-TTS (weitere Sprachen)
+See the [model documentation](docs/architecture/models.md) for model versions, voices, licenses, and evaluation findings.
 
 ## 📊 Monitoring & Betrieb
 

@@ -1211,6 +1211,31 @@
         "title": "FeedbackDetailResponse",
         "type": "object"
       },
+      "FeedbackLanguageCount": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "locale": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Locale"
+          }
+        },
+        "required": [
+          "locale",
+          "count"
+        ],
+        "title": "FeedbackLanguageCount",
+        "type": "object"
+      },
       "FeedbackListResponse": {
         "description": "One page of a tenant's feedback.",
         "properties": {
@@ -1226,6 +1251,101 @@
           "items"
         ],
         "title": "FeedbackListResponse",
+        "type": "object"
+      },
+      "FeedbackReportResponse": {
+        "description": "Aggregates cover all matching submissions, independently of page size.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/FeedbackSummaryResponse"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "language_options": {
+            "items": {
+              "$ref": "#/components/schemas/FeedbackLanguageCount"
+            },
+            "title": "Language Options",
+            "type": "array"
+          },
+          "languages": {
+            "items": {
+              "$ref": "#/components/schemas/FeedbackLanguageCount"
+            },
+            "title": "Languages",
+            "type": "array"
+          },
+          "ratings": {
+            "items": {
+              "$ref": "#/components/schemas/FeedbackScoreCount"
+            },
+            "title": "Ratings",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "languages",
+          "language_options",
+          "ratings"
+        ],
+        "title": "FeedbackReportResponse",
+        "type": "object"
+      },
+      "FeedbackScoreCount": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "maximum": {
+            "title": "Maximum",
+            "type": "integer"
+          },
+          "minimum": {
+            "title": "Minimum",
+            "type": "integer"
+          },
+          "question_id": {
+            "title": "Question Id",
+            "type": "string"
+          },
+          "question_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Question Label"
+          },
+          "score": {
+            "title": "Score",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "question_id",
+          "kind",
+          "minimum",
+          "maximum",
+          "score",
+          "count"
+        ],
+        "title": "FeedbackScoreCount",
         "type": "object"
       },
       "FeedbackSubmissionRequest": {
@@ -1518,6 +1638,47 @@
           "form_snapshot"
         ],
         "title": "FeedbackSummaryResponse",
+        "type": "object"
+      },
+      "FeedbackTranslation": {
+        "properties": {
+          "source_language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Language"
+          },
+          "status": {
+            "enum": [
+              "translated",
+              "original_german",
+              "unavailable"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          }
+        },
+        "required": [
+          "status",
+          "source_language"
+        ],
+        "title": "FeedbackTranslation",
         "type": "object"
       },
       "GuestLanguagesResponse": {
@@ -2908,6 +3069,179 @@
         "title": "StaffContentResponse",
         "type": "object"
       },
+      "StudioFeedbackDetailResponse": {
+        "properties": {
+          "analytics_state": {
+            "title": "Analytics State",
+            "type": "string"
+          },
+          "audience": {
+            "title": "Audience",
+            "type": "string"
+          },
+          "configuration_revision": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Configuration Revision"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "feedback_id": {
+            "format": "uuid",
+            "title": "Feedback Id",
+            "type": "string"
+          },
+          "form_snapshot": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Form Snapshot",
+            "type": "array"
+          },
+          "form_source": {
+            "title": "Form Source",
+            "type": "string"
+          },
+          "form_version": {
+            "title": "Form Version",
+            "type": "string"
+          },
+          "has_improvements": {
+            "title": "Has Improvements",
+            "type": "boolean"
+          },
+          "improvements": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Improvements"
+          },
+          "locale": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Locale"
+          },
+          "net_promoter_score": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Net Promoter Score"
+          },
+          "numeric_answers": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Numeric Answers",
+            "type": "object"
+          },
+          "performance": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Performance"
+          },
+          "session_ref": {
+            "title": "Session Ref",
+            "type": "string"
+          },
+          "text_answers": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Text Answers",
+            "type": "object"
+          },
+          "translation_quality": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Translation Quality"
+          },
+          "translations": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/FeedbackTranslation"
+            },
+            "title": "Translations",
+            "type": "object"
+          },
+          "usability": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usability"
+          }
+        },
+        "required": [
+          "feedback_id",
+          "session_ref",
+          "translation_quality",
+          "performance",
+          "usability",
+          "net_promoter_score",
+          "has_improvements",
+          "form_version",
+          "analytics_state",
+          "created_at",
+          "expires_at",
+          "audience",
+          "form_source",
+          "configuration_revision",
+          "locale",
+          "numeric_answers",
+          "form_snapshot",
+          "improvements",
+          "text_answers",
+          "translations"
+        ],
+        "title": "StudioFeedbackDetailResponse",
+        "type": "object"
+      },
       "Submission": {
         "additionalProperties": false,
         "properties": {
@@ -3516,6 +3850,146 @@
         "tags": [
           "admin",
           "admin"
+        ]
+      }
+    },
+    "/api/admin/feedback/review/report": {
+      "get": {
+        "operationId": "studio_feedback_report_api_admin_feedback_review_report_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "start",
+            "required": true,
+            "schema": {
+              "format": "date-time",
+              "title": "Start",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "end",
+            "required": true,
+            "schema": {
+              "format": "date-time",
+              "title": "End",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "maximum": 2147483647,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "language",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 35,
+                  "pattern": "^(?:none|[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*)$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Language"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackReportResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Report feedback across the authorized review scope",
+        "tags": [
+          "feedback",
+          "feedback"
+        ]
+      }
+    },
+    "/api/admin/feedback/review/{feedback_id}": {
+      "get": {
+        "operationId": "studio_feedback_detail_api_admin_feedback_review__feedback_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "feedback_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Feedback Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudioFeedbackDetailResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Review one feedback submission with German translations",
+        "tags": [
+          "feedback",
+          "feedback"
         ]
       }
     },
