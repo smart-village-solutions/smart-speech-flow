@@ -6,6 +6,12 @@
 
 Smart Speech Flow is a containerized microservice backend for real-time speech processing and translation. It orchestrates a speech-to-speech pipeline consisting of automatic speech recognition (ASR), translation, text-to-speech (TTS), session management, and optional LLM refinement.
 
+## Accessibility, fairness, and known limitations
+
+SSF supports spoken and typed conversations. Speech recognition can be less reliable for some accents and speech impairments, and machine translation can introduce errors or reinforce gender stereotypes. Translation refinement is skipped for selected target languages where testing found quality problems or earlier language exclusions still apply.
+
+Full accessibility conformance and comparable performance across user groups have not been established for SSF. See [the model evaluations and open questions](docs/architecture/models.md#accessibility-fairness-and-known-limitations).
+
 ## Quick start
 
 ```bash

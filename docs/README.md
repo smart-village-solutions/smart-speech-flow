@@ -10,6 +10,7 @@ Welcome to the Smart Speech Flow Backend documentation! This guide helps you fin
 - [Internal Product Vision](PRODUCT_VISION_INTERNAL.md) - Strategic platform, operating-model, and business vision
 - [Product Roadmap](PRODUCT_ROADMAP.md) - Path from the current MVP to the product vision
 - [Architecture Overview](architecture/SYSTEM_ARCHITECTURE.md) - System design and components
+- [AI models and known limitations](architecture/models.md#accessibility-fairness-and-known-limitations) - Model evaluations, language-specific behavior, and accessibility and fairness evidence
 - [Roles and Permissions](architecture/roles-and-permissions.md) - Target model for multi-tenant roles and authorization
 - [Customer Journey](architecture/customer-journey.md) - Tenant lifecycle from onboarding through decommissioning
 - [SVA Studio Control Plane](architecture/sva-studio-control-plane.md) - Canonical SSF administrative boundary, first delivery scope, and later-stage limits
@@ -63,7 +64,7 @@ High-level system design, component interactions, and architectural decisions.
 - `websocket-architecture-analysis.md` - Architecture analysis and patterns
 - `websocket-message-flow-diagrams.md` - Message flow visualizations
 - `session-flow.md` - Session lifecycle and state management
-- `models.md` - Data models and schemas
+- `models.md` - AI model versions, voices, licenses, and evaluation findings
 - `roles-and-permissions.md` - Target role hierarchy, responsibilities, and authorization principles
 - `customer-journey.md` - Tenant lifecycle, role handoffs, and shutdown process
 - `sva-studio-control-plane.md` - Canonical Studio–SSF administrative boundary, first delivery scope, and later-stage limits
