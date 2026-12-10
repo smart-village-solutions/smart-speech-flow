@@ -6,6 +6,7 @@ const localAsset = z.string().regex(/^\/(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+\.[a-
 const legalUrl = z.string().refine(isSafeHttpsUrl).nullable();
 
 const profileSchema = z.object({
+  recordingMaxSeconds: z.number().int().positive().optional(),
   logo: localAsset.nullable(),
   icon: localAsset,
   touchIcon: localAsset.nullable(),

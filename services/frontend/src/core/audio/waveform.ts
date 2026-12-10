@@ -1,9 +1,11 @@
 /** Waveform geometry, transcribed from the Figma export (App.tsx:687-697, 712-721). */
 
+import { installation } from '@/app/config/installation';
+
 export const BAR_COUNT = 50;
 /** The export renders the first five bars as flat 4px stubs. */
 export const LEAD_BARS = 5;
-export const RECORDING_SECONDS = 20;
+export const RECORDING_SECONDS = installation.recordingMaxSeconds ?? 20;
 
 /**
  * The export generates bar heights with Math.random() at import time, so the
