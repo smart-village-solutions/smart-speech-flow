@@ -1,4 +1,5 @@
 {
+  "recordingMaxSeconds": 60,
   "logo": "/assets/Logo.png",
   "icon": "/favicon-32x32.png",
   "touchIcon": "/apple-touch-icon.png",
