@@ -1,10 +1,9 @@
 {
   "current": {
-    "commit": "89f2c909f7a48d543d173561c55cf38609daa4a4",
+    "commit": "2b0c108e509a0c2c1a5a48f134d63a4421d09380",
     "csp": "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' blob: https://api.dialog.kassel.de wss://api.dialog.kassel.de https://auth.dialog.kassel.de; media-src 'self' blob:; frame-src https://auth.dialog.kassel.de; worker-src 'none'; manifest-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'",
     "cspHeader": "Content-Security-Policy-Report-Only",
     "files": {
-      "50x.html": "876766b4e80133fd490603e073d3567425b88794828a9292104244c9e40875ed",
       "android-chrome-192x192.png": "d2bf3486434a8446b1b4ef9db2a023b29662c4f1ad54ba070c7f7a3e02fad84d",
       "apple-touch-icon.png": "8a82081bda68f0d1d9329b68406fb219b4fe8ad5aad87188114b2327c35bac62",
       "assets/Foerdermittelgeber.png": "addd8a68d183aabeb903ae75494d0eff6e1214d27a6043085c8e9f002a93d414",
@@ -19,8 +18,10 @@
       "assets/dist-B72SMmQL.js": "7ec02525f6bd8221972ca4f2ed4f5ef58bddbd58712d38b1c8fd9d94299739cf",
       "assets/dist-DUoORJZU.js": "79a37f69d4baf1a6deb84d6c7b102708a53badfe4b8b28949e9c4aed32d70f3f",
       "assets/dist-Das1M7fa.js": "a4414723676314f32957d00f7cf9dda927773fad56fef9284a397857a7a26b81",
-      "assets/index-BMwnjuBq.css": "9199a07ac0995c50a4cae30c654bbd7b61645ed8812c22d0881b93719d2ef6b9",
-      "assets/index-D6Iyzwf1.js": "5197db7ab51f7045011a9bc646443c74aa259ba617af459cebd5393ee4015e8d",
+      "assets/index-BkPKtLTf.js": "62bd16d21889c07cbac709003fb81e8120cc051edd59187721df792b3f90578d",
+      "assets/index-DZxKGxBy.css": "fee92fd6011a225534f76128d8818812743021e21d9e341ec7742e817ec57d4a",
+      "assets/kassel-dialog-black.png": "4a8d37ea6ccab442c3760a3845b8191976a3f50ab1faa617ba4f147b29d2f1ff",
+      "assets/kassel-dialog-white.png": "8dd07820c42ac25dbdf5b1ba64c62934f50e313d8c37e26943f65fa619442ec3",
       "favicon-16x16.png": "11bf180ed68b2c16f8f9a21e2ac1514cef72b30b9cbba21dd70c530cc510835b",
       "favicon-200x200.png": "a5ee6cba012e8d6e37423900f56014ab7cb4507369488c2e025551d6c1591b97",
       "favicon-32x32.png": "76d14994c77d06d4c8807482855862eb09a98bab63d008c4d06c6dfbdc941028",
@@ -45,16 +46,24 @@
       "flags/sa.png": "3975f7397e7245947868c3654494842fe4160f7f68127817dbb3b8548e5104a8",
       "flags/tr.png": "b6e2a52640a4660e853995e2900d6349679aace2add82ce389b54aecab141b4c",
       "flags/ua.png": "b23a5033c063a1564993cfb7961444fab4966daae0185718eeca190f3c8c2304",
+      "fonts/HankenGrotesk-OFL.txt": "e02ccb89a86839b22feff7872ff5cc355cc0f58318d29eee20e2cf83a612f16d",
+      "fonts/HankenGrotesk-Variable.woff2": "515697e2d4f91e01b3f9c21282b8ded937e932f5d4353c77abfcacf1068d59cf",
       "fonts/Inter-Variable.woff2": "693b77d4f32ee9b8bfc995589b5fad5e99adf2832738661f5402f9978429a8e3",
-      "index.html": "90875a248fd6de392c9f84ab1314fb65b35885465a540c89f97437a4839aea78",
+      "fonts/NotoSansArabic-OFL.txt": "07fc70bfeb985cc1a87a8587d0a0c80bab11c86c9dc3fd95b6f0cb332f983e96",
+      "fonts/NotoSansArabic-Variable.woff2": "d383af9d4bce176d3d619bdc9b35c8d494ac15e410ce7efafc4ed9621bbc3d19",
+      "index.html": "f32cdc6def60e1af140f32411a4a388742b709161b4bf37f2392ea35f09ade99",
+      "ssf-icon.svg": "d91cf7283221577d22b87df88a13ec3b90f109f33e00ab2d655ec0b1d4884f10",
       "theme-init.js": "8cfb63ee44ba739741f064a96adbfbbf7f79ddea92d2ab421edae38f2b36958a",
-      "vite.svg": "4a748afd443918bb16591c834c401dae33e87861ab5dbad0811c3a3b4a9214fb"
+      "vite.svg": "4a748afd443918bb16591c834c401dae33e87861ab5dbad0811c3a3b4a9214fb",
+      "welcome/de.wav": "46564817d0ac2ab6926cba09291d37274692e5c4aec0ded390a1365b25dd8edd",
+      "welcome/en.wav": "290aa3179985cebb009ed9121bf789bbef8cc22756f293dca6c70d49b73df98e",
+      "welcome/es.wav": "a4b1347441bc42e193a4e9998ef08248af958a2dea3321badf250228b32af2a1"
     },
-    "image": "ssf-backend-frontend:prod-dashboard-ui-89f2c909",
-    "recordedAt": "2026-11-18T22:50:42Z"
+    "image": "ssf-backend-frontend:prod-kassel-recording-2b0c108e",
+    "recordedAt": "2026-12-10T13:55:24Z"
   },
   "previous": {
-    "commit": "d0199c03da4388a439bc9b779d86a746b80cb819",
+    "commit": "bcdeb2bd9f2d8ace55935452286a760b376a762e",
     "csp": "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' blob: https://api.dialog.kassel.de wss://api.dialog.kassel.de https://auth.dialog.kassel.de; media-src 'self' blob:; frame-src https://auth.dialog.kassel.de; worker-src 'none'; manifest-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'",
     "cspHeader": "Content-Security-Policy-Report-Only",
     "files": {
@@ -73,8 +82,10 @@
       "assets/dist-B72SMmQL.js": "7ec02525f6bd8221972ca4f2ed4f5ef58bddbd58712d38b1c8fd9d94299739cf",
       "assets/dist-DUoORJZU.js": "79a37f69d4baf1a6deb84d6c7b102708a53badfe4b8b28949e9c4aed32d70f3f",
       "assets/dist-Das1M7fa.js": "a4414723676314f32957d00f7cf9dda927773fad56fef9284a397857a7a26b81",
-      "assets/index-0fCDsusr.js": "2897a8a017c6bd1f7c1584d730e4c39531ec78d8fdca65a18ca4706caa9883fe",
-      "assets/index-CDe-CyJ9.css": "16b0559e7e615abadc3f9061667607edd917bd9cac88b7ceea32a7735f937610",
+      "assets/index-C2nvAXLt.js": "c6da5b0ba8eb72a238922d9a60228b7b2fcfce1c82efa2828f782920f0b789bb",
+      "assets/index-DZxKGxBy.css": "fee92fd6011a225534f76128d8818812743021e21d9e341ec7742e817ec57d4a",
+      "assets/kassel-dialog-black.png": "4a8d37ea6ccab442c3760a3845b8191976a3f50ab1faa617ba4f147b29d2f1ff",
+      "assets/kassel-dialog-white.png": "8dd07820c42ac25dbdf5b1ba64c62934f50e313d8c37e26943f65fa619442ec3",
       "favicon-16x16.png": "11bf180ed68b2c16f8f9a21e2ac1514cef72b30b9cbba21dd70c530cc510835b",
       "favicon-200x200.png": "a5ee6cba012e8d6e37423900f56014ab7cb4507369488c2e025551d6c1591b97",
       "favicon-32x32.png": "76d14994c77d06d4c8807482855862eb09a98bab63d008c4d06c6dfbdc941028",
@@ -99,13 +110,21 @@
       "flags/sa.png": "3975f7397e7245947868c3654494842fe4160f7f68127817dbb3b8548e5104a8",
       "flags/tr.png": "b6e2a52640a4660e853995e2900d6349679aace2add82ce389b54aecab141b4c",
       "flags/ua.png": "b23a5033c063a1564993cfb7961444fab4966daae0185718eeca190f3c8c2304",
+      "fonts/HankenGrotesk-OFL.txt": "e02ccb89a86839b22feff7872ff5cc355cc0f58318d29eee20e2cf83a612f16d",
+      "fonts/HankenGrotesk-Variable.woff2": "515697e2d4f91e01b3f9c21282b8ded937e932f5d4353c77abfcacf1068d59cf",
       "fonts/Inter-Variable.woff2": "693b77d4f32ee9b8bfc995589b5fad5e99adf2832738661f5402f9978429a8e3",
-      "index.html": "c17dbdfe74ac8e9298babe7f89eb9271a0b32dcb991812887d8e4cfeba1f61db",
+      "fonts/NotoSansArabic-OFL.txt": "07fc70bfeb985cc1a87a8587d0a0c80bab11c86c9dc3fd95b6f0cb332f983e96",
+      "fonts/NotoSansArabic-Variable.woff2": "d383af9d4bce176d3d619bdc9b35c8d494ac15e410ce7efafc4ed9621bbc3d19",
+      "index.html": "7a7d7f5afdc46872aa1195c75f7b0ac0eb547680a4c9ce86ba1a30c5f84f8d23",
+      "ssf-icon.svg": "d91cf7283221577d22b87df88a13ec3b90f109f33e00ab2d655ec0b1d4884f10",
       "theme-init.js": "8cfb63ee44ba739741f064a96adbfbbf7f79ddea92d2ab421edae38f2b36958a",
-      "vite.svg": "4a748afd443918bb16591c834c401dae33e87861ab5dbad0811c3a3b4a9214fb"
+      "vite.svg": "4a748afd443918bb16591c834c401dae33e87861ab5dbad0811c3a3b4a9214fb",
+      "welcome/de.wav": "46564817d0ac2ab6926cba09291d37274692e5c4aec0ded390a1365b25dd8edd",
+      "welcome/en.wav": "290aa3179985cebb009ed9121bf789bbef8cc22756f293dca6c70d49b73df98e",
+      "welcome/es.wav": "a4b1347441bc42e193a4e9998ef08248af958a2dea3321badf250228b32af2a1"
     },
-    "image": "ssf-backend-frontend:prod-autoplay-d0199c03",
-    "recordedAt": "2026-11-18T15:39:58Z"
+    "image": "ssf-backend-frontend:prod-recording-key-kassel-bcdeb2bd",
+    "recordedAt": "2026-11-30T22:16:44Z"
   },
   "schema": 1
 }
