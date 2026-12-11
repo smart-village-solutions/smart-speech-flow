@@ -48,7 +48,7 @@ PLACEHOLDERS: dict[int, list[tuple[str, str]]] = {
     5: [("P03", "Anmeldeseite"), ("S01", "Login"), ("S02", "Organisationsauswahl")],
     6: [("S03", "Gesprächsübersicht"), ("S04", "Warnung bei laufendem Gespräch")],
     7: [("S05", "Einladung mit Code, Link und QR-Code")],
-    8: [("S05", "Einladung"), ("S06", "Sprachauswahl des Gastes"), ("S07/S08", "Infoseite mit/ohne Speicherfrage")],
+    8: [("S05", "Einladung"), ("S06", "Sprachauswahl des Gastes"), ("S08", "Informationen zum Gespräch")],
     9: [("S09", "Laufende Gesprächsansicht")],
     10: [("S10", "Mikrofon vor und während der Eingabe")],
     11: [("S10", "Aufnahme senden"), ("S11", "Erkannte eigene Nachricht")],
@@ -57,7 +57,7 @@ PLACEHOLDERS: dict[int, list[tuple[str, str]]] = {
     14: [("S14", "Nachricht mit Wiedergabe")],
     16: [("S15", "Gespräch beenden und bestätigen")],
     17: [("G04", "Sprache → Text → Übersetzung → Ausgabe")],
-    21: [("S07/S08", "Speicherfrage je Organisationseinstellung")],
+    21: [("S17", "Freigabe eines Gesprächsabschnitts")],
     25: [("S16", "Feedbackformular")],
 }
 
@@ -68,7 +68,7 @@ MEDIA: dict[int, list[tuple[str, str, str | None, int]]] = {
     1: [("S13a", "KasselDIALOG im Gespräch", "S13a", 0)],
     6: [("S03", "Gesprächsübersicht", "S03", 0), ("S04", "Warnung bei laufendem Gespräch", "S04", 0)],
     7: [("S05", "Einladung mit Code und QR-Code", "S05", 0)],
-    8: [("S05", "Einladung", "S05", 0), ("S06", "Sprachauswahl", "S06", 0), ("S07", "Infoseite mit Speicherfrage", "S07", 0), ("S08", "Infoseite ohne Speicherfrage", "S08", 0)],
+    8: [("S05", "Einladung", "S05", 0), ("S06", "Sprachauswahl", "S06", 0), ("S08", "Informationen zum Gespräch", "S08", 0)],
     9: [("S13a", "Gesprächsansicht der Mitarbeitenden", "S13a", 0)],
     10: [("S10", "Aufnahme läuft · Gästeansicht", "S10", 0), ("S10", "Aufnahme gesendet · Gästeansicht", "S10", 1)],
     11: [("S10", "Gesendete Nachricht · Gästeansicht", "S10", 1), ("S11", "Nachricht der Mitarbeitenden", "S11", 0)],
@@ -76,7 +76,7 @@ MEDIA: dict[int, list[tuple[str, str, str | None, int]]] = {
     13: [("S13a", "Ansicht der Mitarbeitenden", "S13a", 0), ("S13b", "Passende Gästeansicht", "S13b", 0)],
     14: [("S11", "Nachricht mit Wiedergabe", "S11", 0)],
     16: [("S15", "Bestätigung zum Beenden", "S15", 0)],
-    21: [("S07", "Infoseite mit Speicherfrage", "S07", 0), ("S08", "Infoseite ohne Speicherfrage", "S08", 0)],
+    21: [("S17", "Freigabe eines Gesprächsabschnitts", "S17", 0)],
     25: [("S16", "Feedbackformular auf Deutsch", "S16", 0)],
 }
 

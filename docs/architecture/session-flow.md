@@ -7,7 +7,7 @@ This document summarizes the actual session logic implemented in the backend so 
 - Endpoint: `POST /api/admin/session/create`
 - Effect: creates a new pending session with an auto generated 8-char ID, under the tenant of the admin's signed token.
 - Response includes the session ID and a shareable join URL.
-- By default a tenant has one active session at a time: creating a session ends that tenant's previous one. `SSF_ALLOW_PARALLEL_SESSIONS=true` allows parallel sessions.
+- By default, creating a session ends an earlier live session owned by the same staff member. Other staff sessions in that tenant continue. `SSF_ALLOW_PARALLEL_SESSIONS=true` allows parallel sessions for the same owner.
 
 ## 2. Pending state
 
@@ -33,8 +33,8 @@ This document summarizes the actual session logic implemented in the backend so 
 
 ## 5. WebSocket behaviour
 
-- Endpoints: `ws://…/ws/admin/{session_id}?ticket=…` and `ws://…/ws/customer/{session_id}` (no `/api` prefix), defined in `services/api_gateway/websocket.py`.
-- The admin socket needs a single-use ticket from `POST /api/admin/session/{session_id}/realtime-ticket`.
+- Staff and guests connect through `/ws/admin/{session_id}?ticket=…` and `/ws/customer/{session_id}?ticket=…` respectively.
+- Request a new single-use ticket for each connection through the role-specific endpoint. Guests request their ticket after activation. [Realtime integration](../guides/frontend-integration.md#connect-for-realtime-updates)
 - Connecting does **not** activate the session; it merely registers the socket so broadcasts can reach the client once the session is active.
 - A client that cannot keep a socket open uses the polling fallback below `/api/{admin|customer}/session/{session_id}/polling`. See `websocket-architecture.md`.
 
@@ -69,5 +69,5 @@ This document summarizes the actual session logic implemented in the backend so 
 - Only allow sending messages once `can_send_messages` is `true`
 
 ### Both Frontends:
-- Connect sockets to `/ws/admin/{session_id}` or `/ws/customer/{session_id}` for realtime updates and handle disconnects/termination events
+- Connect to the role-specific socket with a fresh ticket and handle disconnects and termination events.
 - Handle `SESSION_NOT_ACTIVE` errors gracefully if they occur

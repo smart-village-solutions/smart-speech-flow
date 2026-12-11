@@ -13,11 +13,14 @@ frontend image `ssf-backend-frontend:prod-2acde0bd-clean` and source commit
 not contain the newer section-recording interface. The screenshots and guide
 must be checked against the deployment selected for publication.
 
-Current `main` includes section recording and the Studio legal-text integration
-from PR #648. This draft does not document that newer workflow. Do not present
-it as a guide to current `main` without revising the affected instructions and
-screenshots. The October editorial date on page 26 is not a verified product
-version or release date.
+The source text on pages 10 and 11 reflects the 60-second microphone limit in
+the Kassel installation profile introduced by PR #839. The source also
+describes section recording where enabled, as introduced by PR #648.
+
+The checked-in PDF, DOCX, and designer ZIP are earlier drafts. Rebuild them
+after checking the screenshots, legal wording, and recording settings against
+the publication target. The October editorial date on page 26 refers to the
+document draft.
 
 ## Before publication
 
@@ -27,10 +30,9 @@ version or release date.
   verification that invitation links, session codes, and QR targets are no
   longer usable and that the images contain only approved test data.
 - Confirm the applicable privacy information, access path, retention claims,
-  wording, and contact with the responsible reviewers. Pending comments in
-  pages 08, 21, 22, 24, and 26 remain unresolved.
-- Recheck the optional storage question and recording workflow against the
-  chosen deployment. Regenerate and visually review the PDF and designer ZIP.
+  wording, and contact with the responsible reviewers. Follow the editorial comments in the source pages.
+- Verify section recording in the chosen deployment. Regenerate and visually
+  review the PDF, DOCX, and designer ZIP.
 
 ## Artwork selection and export formats
 

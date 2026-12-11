@@ -192,10 +192,10 @@ python3 test_concurrent_sessions.py
 
 ## Related Documents
 
-- [WebSocket Architecture Analysis](../websocket-architecture-analysis.md)
-- [API Conventions](../api-conventions.md)
-- [Session Flow](../session_flow.md)
-- [Tasks: Phase 3 - WebSocketManager Singleton Implementation](../../openspec/changes/refactor-websocket-architecture/tasks.md#3-websocketmanager-singleton-implementation)
+- [WebSocket Architecture Analysis](../architecture/websocket-architecture-analysis.md)
+- [API Conventions](../guides/api-conventions.md)
+- [Session Flow](../architecture/session-flow.md)
+- [Current WebSocket implementation](../architecture/websocket-architecture.md)
 
 ## Future Considerations
 

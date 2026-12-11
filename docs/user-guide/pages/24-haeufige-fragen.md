@@ -1,6 +1,6 @@
 # Häufige Fragen
 
-**Kann das Gespräch ohne Zustimmung zur Speicherung stattfinden?** Ja. Erscheint die freiwillige Speicherfrage, kann der Gast sie ablehnen und „Loslegen“ wählen. Bei deaktivierter Speicherung entfällt die Frage.
+**Kann das Gespräch ohne Aufzeichnung stattfinden?** Ja. Wenn der Gast einen angefragten Abschnitt ablehnt, können Sie das reguläre Gespräch fortsetzen.
 
 **Was tun bei anhaltend unterbrochener Verbindung?** Nach einem kurzen erneuten Versuch das Gespräch mit KasselDIALOG abbrechen und den Vorfall melden.
 

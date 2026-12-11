@@ -6,7 +6,7 @@
 
 - [ ] Die dokumentierte KasselDIALOG-Version und das Aufnahmedatum festhalten. Alle Produktansichten stammen aus derselben freigegebenen Version.
 - [ ] Ein Testkonto und ein vollständig erfundenes Gespräch auf zwei Geräten oder Browsern vorbereiten: Mitarbeitendenansicht auf Deutsch, Gästeansicht in einer anderen Sprache.
-- [ ] Zwei Testkonfigurationen vorbereiten: optionale Speicherung **aktiviert** und **deaktiviert**. Für die Doku gilt die Vorgabe, dass die Speicherfrage nur im aktivierten Fall erscheint.
+- [ ] Für die Aufnahme des Freigabedialogs eine Testorganisation mit freigeschalteter Abschnittsaufzeichnung vorbereiten.
 - [ ] Browserfenster, Zoom und Bildausschnitt für gut lesbare Screenshots im A4-Querformat festlegen. Sensible Browserleisten, Benachrichtigungen und fremde Anwendungen ausblenden.
 - [ ] Nur Testdaten zeigen. Keine echten Namen, E-Mail-Adressen, Gesprächsinhalte, Zugangsdaten oder noch nutzbaren Sitzungscodes und Einladungslinks veröffentlichen. QR-Code und Link derselben Einladung müssen zusammenpassen und vor Veröffentlichung ungültig sein.
 - [ ] Freigegebene Datenschutzinformation und ihren konkreten Zugangsweg abwarten, bevor Folien 08, 21 und 22 endgültig bebildert werden.
@@ -27,10 +27,9 @@ Ein Kästchen steht für einen benötigten Bildausschnitt. Derselbe Screenshot k
 | [ ] | S04 | Warnung „Laufendes Gespräch beenden?“ mit „Trotzdem starten“ und „Abbrechen“. Aufnahme vorhanden: `screenshots/S04-Warnung.png` (redaktionelle Abnahme ausstehend). | 06 |
 | [ ] | S05 | Einladung mit Sitzungscode, „Link kopieren“, sichtbarem Link, QR-Code, „Zum Gespräch wechseln“ und „Abbrechen“. Code, Link und QR-Code gehören zur selben später beendeten Testsitzung. | [07](pages/07-einladung-anzeigen.md), [08](pages/08-einladung-weitergeben-und-warten.md) |
 | [ ] | S06 | Gästeansicht für die Sprachauswahl nach Beitritt per Code, Link oder QR-Code. | 08 |
-| [ ] | S07 | Gäste-Infoseite bei **aktivierter** optionaler Speicherung: freiwillige Speicherfrage und „Loslegen“. Freigegebenen Wortlaut prüfen. | 08, [21](pages/21-datenschutz-im-gespraech.md) |
-| [ ] | S08 | Gäste-Infoseite bei **deaktivierter** Speicherung: keine Speicherfrage; „Loslegen“ bleibt möglich. Aufnahme vorhanden: `screenshots/S08-Infoseite-ohne-Frage.png` (englische Gästeansicht; redaktionelle Abnahme ausstehend). | 08, 21 |
+| [ ] | S08 | Gäste-Infoseite nach der Sprachwahl mit „Loslegen“. Aufnahme vorhanden: `screenshots/S08-Infoseite-ohne-Frage.png` (englische Gästeansicht, redaktionelle Abnahme ausstehend). | 08, 21 |
 | [ ] | S09 | Laufendes Gespräch in der Mitarbeitendenansicht mit Sitzungscode, Verbindungsstatus, gewählter Gastsprache, Nachrichten und Eingabe. | [01](pages/01-titel.md) als mögliches Titelmotiv, [09](pages/09-gespraechsansicht-verstehen.md) |
-| [ ] | S10 | Eingabe vor und während einer gesprochenen Nachricht: Mikrofonsymbol „Aufnehmen“, Aufnahmezustand und Sendesymbol „Aufnahme senden“. Die 20-Sekunden-Grenze steht im Text; sie muss nicht im Bild demonstriert werden. | [10](pages/10-nachricht-sprechen.md), [11](pages/11-spracheingabe-senden-und-uebersetzung-lesen.md) |
+| [ ] | S10 | Eingabe vor und während einer gesprochenen Nachricht: Mikrofonsymbol „Aufnehmen“, Aufnahmezustand und Sendesymbol „Aufnahme senden“. Die 60-Sekunden-Grenze steht im Text; sie muss nicht im Bild demonstriert werden. | [10](pages/10-nachricht-sprechen.md), [11](pages/11-spracheingabe-senden-und-uebersetzung-lesen.md) |
 | [ ] | S11 | Nach dem Senden: erkannter eigener Text in der Mitarbeitendenansicht, mit derselben erfundenen Nachricht wie S10. | 11 |
 | [ ] | S12 | Geöffnete Texteingabe mit erfundenem Entwurf und Sendesymbol „Text senden“. | [12](pages/12-nachricht-schreiben.md) |
 | [ ] | S13a | Mitarbeitendenansicht eines erfundenen Austauschs: eigene Nachricht im Original und eingehende Nachricht übersetzt. | [13](pages/13-uebersetztes-gespraech-sehen.md) |
@@ -38,6 +37,7 @@ Ein Kästchen steht für einen benötigten Bildausschnitt. Derselbe Screenshot k
 | [ ] | S14 | Eingehende Nachricht mit Sprachausgabe und sichtbarer Wiedergabesteuerung „Abspielen“; gegebenenfalls zusätzlich „Pausieren“. | [14](pages/14-uebersetzte-nachricht-anhoeren.md) |
 | [ ] | S15 | „Gespräch beenden“ und der Bestätigungsdialog mit „Beenden“ und „Abbrechen“. | [16](pages/16-gespraech-beenden.md) |
 | [ ] | S16 | Feedbackformular: drei Sternebewertungen, Weiterempfehlung, freiwilliges Textfeld und „Feedback senden“. Falls nicht gleichzeitig lesbar, zwei aufeinander abgestimmte Ausschnitte aufnehmen. | [25](pages/25-feedback-geben.md) |
+| [ ] | S17 | Gastansicht bei angefragter Abschnittsaufzeichnung im laufenden Gespräch. Freigabedialog und konkreten Wortlaut für die Testorganisation prüfen. | [21](pages/21-datenschutz-im-gespraech.md) |
 
 Die vier P00–P03-Aufnahmen dokumentieren den nun bestätigten Erstzugang. Vor Freigabe der Bilder Absender, Linkfrist und Wortlaut mit einer aktuellen Einladung vergleichen; die Häkchen bleiben bis zur redaktionellen Abnahme offen.
 
@@ -60,5 +60,5 @@ Die Folien [15](pages/15-unklarheiten-klaeren.md), [18](pages/18-ki-grenzen-erke
 - [ ] Für S10–S14 dieselbe Testsitzung und konsistente Beispielsätze verwenden. Mitarbeitenden- und Gästeansicht in S13a/S13b müssen dieselben Nachrichten aus jeweils ihrer Sicht zeigen.
 - [ ] Bilder mit beschreibendem Alternativtext in die Markdown-Folien einbinden. Für rein dekorative Elemente einen leeren Alternativtext verwenden.
 - [ ] Screenshots nach dem Beenden der Testsitzung noch einmal auf nutzbare Links, Codes, QR-Ziele und personenbezogene Daten prüfen.
-- [ ] Beide Speicher-Konfigurationen sichtbar gegen die ausgelieferte Version prüfen; die Checkliste und Folien setzen voraus, dass die Speicherfrage im deaktivierten Fall fehlt.
+- [ ] Infoseite und Freigabedialog für angefragte Abschnitte gegen die vorgesehene Version und die Einstellungen der Testorganisation prüfen.
 - [ ] Datenschutzbilder und Feedbackformular erst nach fachlicher Freigabe ihres Wortlauts verwenden. Anschließend jede fertige Folie im exportierten Word und PDF auf Beschnitt, Kontrast und Lesbarkeit prüfen.

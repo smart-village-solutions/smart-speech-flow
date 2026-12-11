@@ -1,4 +1,6 @@
-# Audio Recording Feature - Test Summary
+# Audio recording test summary
+
+This report records the November 2025 feature tests. For the current revision, see the [integration test status](INTEGRATION_TESTS_STATUS.md).
 
 ## Übersicht
 Dieses Dokument fasst alle durchgeführten Tests für das Audio-Recording-Feature zusammen.

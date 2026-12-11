@@ -1,114 +1,54 @@
-# Smart Speech Flow Frontend
+# Smart Speech Flow frontend
 
-## Deployment display name
+The React, TypeScript, and Vite frontend provides a staff interface for creating and running conversations, a guest interface for language selection and messaging, and a start page for entering an invitation code.
 
-The shared frontend defaults to Smart Speech Flow. The production build takes
-`SSF_DISPLAY_NAME` from the installation's `.env` for the initial HTML title
-and translated interface copy. The gateway uses the same setting. Studio
-supplies editorial content, branding and legal links where configured.
-The installation profile supplies local assets and fallback legal links.
-See the [installation branding design](../../openspec/changes/externalize-installation-branding/design.md) for profile behaviour.
+## Routes
 
-## Beschreibung
+| Route | Purpose |
+| --- | --- |
+| `/` | Guest session code entry |
+| `/join/:sessionId` | Invitation link and QR entry |
+| `/s/:sessionId/language`, `/s/:sessionId/info/:languageCode`, `/s/:sessionId/live` | Guest language selection, information, and conversation |
+| `/login` | Organisation chooser for staff |
+| `/login/:tenantId` | Tenant Keycloak sign-in and staff dashboard |
 
-Das Frontend ist eine React-, TypeScript- und Vite-Anwendung fuer die sessionbasierte Nutzung von Smart Speech Flow.
+See the [frontend integration guide](../../docs/guides/frontend-integration.md) for role-scoped REST routes and realtime tickets.
 
-Es stellt drei zentrale Nutzungspfade bereit:
+## Local development
 
-- a start page where customers enter their session code
-- a staff interface behind the tenant Keycloak login for creating and running conversations
-- a customer interface for QR links, language choice and messaging
-
-## Kernfunktionen
-
-- Session-Erstellung fuer Admins
-- Deeplink-basierter Session-Beitritt fuer Customers
-- Text- und Audioeingaben
-- WebSocket-basierte Echtzeitkommunikation
-- Nachrichtenhistorie und Audio-Wiedergabe
-- responsive Nutzung auf Desktop und Mobilgeraeten
-
-## Routen
-
-- `/` - session code entry for customers
-- `/join/:sessionId` - QR and link entry, straight to the language choice
-- `/s/:sessionId/language`, `/s/:sessionId/info/:languageCode`, `/s/:sessionId/live` - customer language choice, information and conversation
-- `/login` - organisation chooser for staff
-- `/login/:tenantId` - Keycloak login and staff dashboard for one organisation
-
-## Studio administration navigation
-
-The authenticated tenant menu shows **Organisation verwalten** only when the
-current Keycloak access token contains `ssf.configuration.tenant.manage` in its
-`ssf_permissions` array and `studio_tenant_id` matches the selected tenant.
-Realm roles (including `system_admin`) and configuration read access do not
-satisfy this check. The link uses only `studioUrl` from the validated public
-tenant directory; missing destinations produce no link and invalid entries are
-rejected by the existing directory mapper. No credentials are added to the URL.
-Token refresh and tenant/session changes re-evaluate visibility. This navigation
-hint does not grant conversation permissions or replace Studio authorization.
-
-## API-Bezug
-
-Das Frontend spricht gegen das API Gateway und nutzt insbesondere:
-
-- `POST /api/admin/session/create`
-- `POST /api/customer/session/activate`
-- `GET /api/languages/supported`
-- `POST /api/session/{sessionId}/message`
-- `GET /api/session/{sessionId}/messages`
-- `WS /ws/{sessionId}/{clientType}`
-
-## Konfiguration
-
-Die wichtigsten Umgebungsvariablen sind:
-
-```env
-VITE_API_BASE_URL=https://api.dialog.kassel.de
-VITE_WS_BASE_URL=wss://api.dialog.kassel.de
-```
-
-Im Docker-Betrieb werden diese Werte ueber `docker-compose.yml` gesetzt.
-
-## Lokale Entwicklung
+Use Node.js 24. From this directory:
 
 ```bash
-cd services/frontend
-npm install
+npm ci
 npm run dev
 ```
 
-Standardmaessig laeuft Vite lokal auf `http://localhost:5173` oder dem naechsten freien Port.
-
-## Build
+Vite prints its local URL and proxies `/api` and `/ws` to the gateway on port 8000. See the [developer quick start](../../docs/DEVELOPER_GUIDE.en.md#2-quick-start) for the gateway and model services.
 
 ```bash
-cd services/frontend
+npm test
+npm run lint
 npm run build
 ```
 
-## Deployment
+## Configuration
 
-Im Projekt wird das Frontend als eigener Container mit Nginx betrieben:
+- `VITE_API_BASE_URL` and `VITE_WS_BASE_URL` can point at an explicit gateway. By default development uses the Vite origin and proxy.
+- `VITE_KEYCLOAK_URL` and `VITE_KEYCLOAK_CLIENT_ID` select the authentication origin and browser client. Authenticated integration testing also needs an admitted test realm and the local origin registered in Keycloak.
+- The production build takes `SSF_DISPLAY_NAME` and the branding profile from the installation configuration. Studio supplies content, branding, and legal links where configured. The profile supplies local assets and fallback legal links. [Installation branding design](../../openspec/changes/externalize-installation-branding/design.md)
 
-```bash
-docker compose build frontend
-docker compose up -d frontend
-```
+## Studio administration navigation
 
-Der produktive Einstiegspunkt ist:
+The staff menu shows **Organisation verwalten** when the access token contains `ssf.configuration.tenant.manage` in `ssf_permissions` and `studio_tenant_id` matches the selected tenant. The destination comes from the validated `studioUrl` in the tenant directory. Studio authorises the destination independently. Token refresh and tenant or session changes re-evaluate the menu.
 
-- `https://translate.smart-village.solutions`
+## Production
 
-## Wichtige Quellbereiche
+The production frontend is an installation-specific Nginx image. Build and verify it through the production workflow. [Installation configuration](../../docs/operations/runbooks/production-installation-configuration.md) · [Bundle integrity](../../docs/operations/runbooks/frontend-bundle-integrity.md)
 
-- `src/pages/` - Seiten fuer Landing, Admin, Customer und Not Found
-- `src/components/` - UI-Komponenten
-- `src/contexts/` - Session- und Toast-Context
-- `src/services/` - API- und WebSocket-Anbindung
-- `src/utils/` - Audio-bezogene Hilfslogik
+## Source map
 
-## Hinweise
-
-- Fuer die Customer-Reise ist die Aktivierung ueber `POST /api/customer/session/activate` ein notwendiger Schritt vor dem Nachrichtenaustausch.
-- Die Frontend-Domain und die API-/WebSocket-Basis-URLs sollten in Deployment und lokaler Entwicklung konsistent gesetzt sein.
+- `src/app/` holds application setup, routing, and configuration.
+- `src/pages/` and `src/features/` hold user workflows.
+- `src/domain/` holds application data and API repositories.
+- `src/core/` holds HTTP, audio, and realtime transport.
+- `src/ui/` holds shared interface components.

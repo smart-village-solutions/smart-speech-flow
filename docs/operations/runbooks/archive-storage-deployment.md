@@ -4,8 +4,7 @@
 
 This runbook sets up the archive store of recording mode (#613): a SeaweedFS
 server on its own VM, an off-site replica that pulls from it, the gateway's
-access, and one bucket per tenant. Nothing is archived yet; that arrives with
-#615. The gateway only gains the configuration and the `check` command.
+access, and one bucket per tenant. This runbook covers storage setup and its connectivity check. See the [recording retention deployment](recording-retention-deployment.md) for enabling recording and operating its retention workers.
 
 Everything here is optional per host. With `SSF_ARCHIVE_ENDPOINT` empty the
 gateway behaves as before.

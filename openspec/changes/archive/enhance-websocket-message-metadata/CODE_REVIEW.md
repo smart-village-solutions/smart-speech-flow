@@ -428,7 +428,7 @@ See [DEPLOYMENT.md](./DEPLOYMENT.md) for:
 - Critical metrics to monitor in first 24h
 
 ### API Error Codes
-See [openapi.yaml](../../../openapi.yaml) for complete error documentation:
+The review used the OpenAPI definition available at the time. For current schemas and error responses, see the [gateway OpenAPI snapshot](../../../../tests/gateway_contract/snapshots/openapi.json). The review recorded these responses:
 - **404 Not Found:** Audio expired (>24h) or never existed
 - **403 Forbidden:** Different client attempting access
 - **410 Gone:** Explicitly deleted (GDPR compliance)

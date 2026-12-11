@@ -1,5 +1,8 @@
 # Audio Recording Feature - Manuelle Test-Checkliste
 
+This checklist describes the 2025 test setup. Use the [current browser microphone test](AUDIO_RECORDING_BROWSER_TEST.md) with the frontend and build selected for your installation.
+
+
 ## 📋 Übersicht
 
 Diese Checkliste führt dich Schritt für Schritt durch die manuellen Browser-Tests des Audio-Recording-Features. Arbeite die Punkte systematisch ab und dokumentiere alle Ergebnisse.
