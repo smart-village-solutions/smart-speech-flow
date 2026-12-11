@@ -35,7 +35,6 @@ BARE_COMPOSE = re.compile(r"^\s*(sudo\s+)?docker[- ]compose\s", re.MULTILINE)
 KNOWN_BARE_COMPOSE = {
     "clickhouse-operations.md": 20,
     "keycloak-operations.md": 4,
-    "websocket-broadcast-failures.md": 6,
 }
 
 

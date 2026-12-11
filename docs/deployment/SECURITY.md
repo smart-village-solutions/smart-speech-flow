@@ -10,10 +10,12 @@ Use the [production installation runbook](../operations/runbooks/production-inst
 
 ## Validate the deployment
 
-Run the standard preflight from the production checkout before applying a reviewed release:
+From the production checkout, run the standard preflight. Apply the reviewed release after the preflight succeeds and confirm the post-deployment health check:
 
 ```bash
 ./scripts/deploy-production.sh --check
+./scripts/deploy-production.sh --apply
+./scripts/production-health-check.sh --timeout-seconds 300
 ```
 
 Check the published frontend, API, and authentication routes from the intended client network. Confirm monitoring and database interfaces are reachable only through their approved operator or internal paths. Run the production health check after the rollout. [Production recovery](../operations/production-recovery.md) · [Keycloak operations](../operations/runbooks/keycloak-operations.md)

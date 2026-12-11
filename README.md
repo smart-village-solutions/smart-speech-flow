@@ -36,6 +36,16 @@ curl --fail http://localhost:8000/health
 
 Allow time for model downloads and initialisation. Check that ASR, Translation, and TTS report `ok` in the response. For local frontend work, Python tests, and an authenticated conversation setup, see the [developer quick start](docs/DEVELOPER_GUIDE.en.md#2-quick-start).
 
+## Production deployment
+
+Prepare the installation and verify the release image using the [production installation runbook](docs/operations/runbooks/production-installation-configuration.md). From the production checkout, run the preflight before applying the reviewed release:
+
+```bash
+./scripts/deploy-production.sh --check
+./scripts/deploy-production.sh --apply
+./scripts/production-health-check.sh --timeout-seconds 300
+```
+
 ## Contributing and licence
 
 See the [contribution guide](CONTRIBUTING.md) for development and review, the [code of conduct](CODE_OF_CONDUCT.md) for participation, and the [security policy](SECURITY.md) for vulnerability reporting. The project is distributed under the [MIT License](LICENSE). [AI-assisted development notes](AI_DEVELOPMENT.md)
