@@ -67,8 +67,11 @@ broadcasts through the manager as a `SessionSockets[TenantSessionKey]`.
   endpoint consumes it through the app's `RealtimeTicketStore`; an unavailable
   ticket store closes with 1013, and an unknown ticket or a lapsed session with
   4404.
-- `WS /ws/customer/{session_id}`: the customer's session key comes from
-  `require_customer_session_key`, the same guard the customer REST routes use.
+- `WS /ws/customer/{session_id}?ticket=...`: after activation the guest uses
+  their guest token to request a single-use ticket from
+  `POST /api/customer/session/{session_id}/realtime-ticket`. The socket resolves
+  the session and consumes the ticket for the guest role. The gateway still
+  admits ticketless reconnects for active legacy sessions without a guest token.
 
 Both then check the `Origin` header (1008 if it is not allowed) and the
 session (1003 if it is missing or terminated), and register the socket. The

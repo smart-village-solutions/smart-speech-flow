@@ -178,9 +178,7 @@ statuses are changed by this decision record.
   role-specific personal-key notices; subsequent clarifications preserve the
   personal passphrase model and ordinary conversation access for reviewers,
   and identify the existing recordings/reviews as disposable test data.
-- [Existing Studio administration design](../superpowers/specs/2026-11-11-studio-ssf-administration-design.md)
-  — earlier navigation scope; this decision adds key-management responsibilities
-  that need a separate implementation proposal.
+- Earlier Studio administration design from 11 November 2026. See the [Studio inventory](../architecture/sva-studio-ssf-inventory.md) for the current documentation of the administration areas.
 - [Earlier recording-key convenience proposal](../../openspec/changes/add-recording-key-convenience/proposal.md)
   — the personal-passphrase backup and tab-local unlock model remains applicable.
 - [Current personal-key and recording permissions](../../services/api_gateway/recording/permissions.py).

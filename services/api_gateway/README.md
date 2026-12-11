@@ -281,10 +281,13 @@ capability or a bearer token of the same tenant.
   (#476).
 - Customer sessions: `POST /api/customer/session/activate`,
   `GET /api/customer/session/{session_id}`, and below it `message` (POST),
-  `messages` and `audio/{message_id}/{variant}.wav`;
-  `GET /api/customer/languages/supported`.
-- Realtime: `WS /ws/admin/{session_id}?ticket=...` with a single-use ticket from
-  `realtime-ticket`, and `WS /ws/customer/{session_id}`. The polling fallback
+  `messages`, `audio/{message_id}/{variant}.wav`, and `realtime-ticket` (POST);
+  `GET /api/customer/languages/supported`. Once the guest has claimed a session,
+  guest routes require its `X-Guest-Token`.
+- Realtime: `WS /ws/admin/{session_id}?ticket=...` and
+  `WS /ws/customer/{session_id}?ticket=...`. Each connection uses a single-use
+  ticket from its role-specific `realtime-ticket` endpoint. Guests obtain
+  their ticket after activation. The polling fallback
   lives below `/api/{admin|customer}/session/{session_id}/polling`: `activate`,
   then `{polling_id}` (GET polls, DELETE disconnects), `send`, `recover` and
   `status`.

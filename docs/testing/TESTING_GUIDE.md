@@ -4,10 +4,10 @@ This guide covers all testing aspects of the Smart Speech Flow Backend project.
 
 ## Quick Links
 
-- [Integration Tests Status](INTEGRATION_TESTS_STATUS.md) - Current test coverage and results
-- [Audio Recording Tests](AUDIO_RECORDING_TEST_SUMMARY.md) - Audio feature test results
+- [Integration Tests Status](INTEGRATION_TESTS_STATUS.md) - Where to verify the current revision
+- [Audio Recording Tests](AUDIO_RECORDING_TEST_SUMMARY.md) - November 2025 feature results
 - [Manual Test Checklist](AUDIO_RECORDING_MANUAL_TEST_CHECKLIST.md) - Manual testing procedures
-- [Browser Compatibility](AUDIO_RECORDING_BROWSER_TEST.md) - Cross-browser testing
+- [Browser Compatibility](AUDIO_RECORDING_BROWSER_TEST.md) - Browser test setup
 - [Code Quality Standards](code-quality.md) - Quality tools and standards
 
 ## Test Overview

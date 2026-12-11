@@ -1,22 +1,12 @@
-# Übersicht der genutzten KI-Modelle
+# AI models used by Smart Speech Flow
 
-## **1. Whisper** (ASR Service)
-- **Beschreibung:** Ein neuronales Modell von OpenAI für die automatische Spracherkennung (ASR). Es ist für viele Sprachen verfügbar.
-- **Lizenz:** MIT License
-- **Link:** [https://github.com/openai/whisper](https://github.com/openai/whisper)
-- **Verwendung im Code:**
-  - **Datei:** `services/asr/app.py`
-  - **Details:** Wird über `import whisper` mit `whisper.load_model("large-v3-turbo", ...)` geladen. Die Transkription verwendet `model.transcribe(...)`.
+## 1. Whisper (speech recognition)
 
+SSF loads OpenAI Whisper `large-v3-turbo` via `whisper.load_model` and uses `model.transcribe` for multilingual speech recognition. Whisper is distributed under the MIT License. [Whisper repository](https://github.com/openai/whisper) · [ASR implementation](../../services/asr/app.py)
 
-## **2. M2M100** (Translation Service)
-- **Beschreibung:** Ein neuronales Übersetzungsmodell von Facebook, das Übersetzungen zwischen über 100 Sprachen ermöglicht. Es wird die größere Variante mit 1.2B genutzt.
-- **Lizenz:** MIT License
-- **Link:** [https://huggingface.co/facebook/m2m100_1.2B](https://huggingface.co/facebook/m2m100_1.2B)
-- **Verwendung im Code:**
-  - **Datei:** `services/translation/app.py`
-  - **Details:** Es werden `M2M100ForConditionalGeneration` und `M2M100Tokenizer` aus der `transformers`-Bibliothek importiert. Das Modell wird über `M2M100ForConditionalGeneration.from_pretrained(MODEL_NAME, ...)` geladen.
+## 2. M2M100 (translation)
 
+The translation service defaults to Meta's `facebook/m2m100_1.2B` model. M2M100 supports over 100 languages. The service loads the model and tokenizer through Transformers. The model card lists the MIT License. [M2M100 model card](https://huggingface.co/facebook/m2m100_1.2B) · [Translation implementation](../../services/translation/app.py)
 
 ## **3. Piper** (TTS Service)
 - **Description:** VITS voices exported to ONNX, with espeak-ng as the phonemizer. Runs on the GPU through `onnxruntime-gpu` (CUDA execution provider).

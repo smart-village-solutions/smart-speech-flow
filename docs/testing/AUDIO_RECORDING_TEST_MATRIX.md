@@ -4,11 +4,12 @@
 | Eigenschaft | Wert |
 |-------------|------|
 | Feature | Audio Recording mit WAV-Konvertierung |
-| Test-URL | https://translate.smart-village.solutions |
+| Frontend URL under test | [Installation URL] |
 | Test-Datum | [YYYY-MM-DD] |
 | Tester | [Name] |
 | Backend-Version | [Commit-Hash] |
 | Frontend-Version | [Commit-Hash] |
+| Configured microphone limit | [Seconds] |
 
 ---
 

@@ -1,8 +1,8 @@
 # Datenverarbeitung und Rechte
 
-**Reguläres Gespräch:** Nachrichten werden für die Verständigung verarbeitet; es erfolgt keine dauerhafte Aufzeichnung des gesamten Gesprächs.
+**Reguläres Gespräch:** Nachrichten werden vorübergehend für die Verständigung verarbeitet.
 
-**Tests und Qualitätssicherung:** Die vollständige Speicherung kann – abhängig von Organisationseinstellung und Zustimmung des Gastes – hinzukommen. Nutzen Sie diese Möglichkeit nur im freigegebenen Einsatzrahmen.
+**Aufzeichnung einzelner Abschnitte:** Wenn Ihre Organisation die Funktion freigegeben hat und beide Beteiligten dem Abschnitt zustimmen, kann der Abschnitt verschlüsselt archiviert werden.
 
 Welche Daten im Einzelnen verarbeitet werden, wie lange sie gespeichert bleiben und wie Betroffene ihre Rechte geltend machen können, steht in der gültigen Datenschutzinformation.
 

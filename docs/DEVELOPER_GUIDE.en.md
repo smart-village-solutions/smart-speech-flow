@@ -4,15 +4,11 @@ This guide is the English technical entry point for Smart Speech Flow Backend. I
 
 ## Start Here
 
-This guide assumes familiarity with Python services, Docker Compose, and API-based systems. Use Python 3.12 for local development. The model-service containers are configured to request NVIDIA GPU access, so a compatible Docker and GPU setup is needed when running the full stack.
+Use Python 3.12 for local development and Node.js 24 for the frontend. The Compose model services require Docker with NVIDIA GPU access. You can run the hermetic tests without the model containers.
 
-1. Create `.env` from `.env.example`, start the required containers, and verify the gateway with `/health`.
-2. Read [Repository Orientation](#3-repository-orientation) before changing a service or an integration boundary.
-3. For backend changes, continue with [Working Practices](#4-working-practices), [Code Standards](#5-code-standards), and [Testing](#6-testing).
-4. For REST, WebSocket, or client work, read [API, WebSocket, and Data Conventions](#7-api-websocket-and-data-conventions).
-5. For configuration, production-facing behaviour, or incident-related work, read [Configuration and Secrets](#8-configuration-and-secrets) and [Observability and Operations](#10-observability-and-operations).
-6. For frontend development, start the backend and model services, then run `npm install` and `npm run dev` in `services/frontend`; Vite proxies `/api` and `/ws` to `localhost:8000`.
-7. Before requesting review, complete the [Definition of Done](#13-definition-of-done).
+- [Quick start](#2-quick-start) covers the local gateway and frontend.
+- [Frontend integration](guides/frontend-integration.md) covers the authenticated conversation flow.
+- [Production installation](operations/runbooks/production-installation-configuration.md) covers deployment and installation settings.
 
 ## 1. Purpose and Scope
 
@@ -24,17 +20,29 @@ Use these guidelines as the default decision framework. When a change affects an
 
 ## 2. Quick Start
 
-### Backend and Model Stack
+### Backend and model services
+
+From the repository root:
 
 ```bash
-git clone https://github.com/smart-village-solutions/smart-speech-flow.git
-cd smart-speech-flow
-cp .env.example .env
-docker compose up -d traefik redis ollama api_gateway asr translation tts
-curl http://localhost:8000/health
+test -e .env || cp .env.example .env
+LLM_REFINEMENT_ENABLED=false docker compose up -d api_gateway asr translation tts
+curl --fail http://localhost:8000/health
 ```
 
-The Compose definition also contains a containerised `frontend`. Use the local Vite workflow above for frontend development; the containerised frontend is configured for deployment routing rather than as the default local development entry point.
+Compose starts the gateway's Redis, database, and Ollama dependencies automatically. The command disables optional translation refinement. Allow model initialisation to finish and check that ASR, Translation, and TTS report `ok` in the response body. A successful HTTP status alone means the gateway responded.
+
+The three model services listen on port 8000 within the Compose network. For example, use `docker compose exec api_gateway curl --fail http://asr:8000/health` to check ASR directly. A native gateway can reach model processes you run on the host on ports 8001–8003. For remote GPU containers, [the development workflow](../CONTRIBUTING.md#local-development) documents the SSH forwarding setup.
+
+### Local frontend development
+
+```bash
+cd services/frontend
+npm ci
+npm run dev
+```
+
+Open the URL Vite prints, usually `http://localhost:5173`. Vite proxies `/api` and `/ws` to the local gateway. For authenticated end-to-end testing, configure the gateway to reach Studio and use an admitted test Keycloak realm with the local browser origin registered for the frontend client. The quick start above checks the model stack. See the [frontend configuration](../services/frontend/README.md#configuration) and [administrative access](operations/keycloak-admin-access.md).
 
 ### Local Python Development
 
@@ -46,6 +54,18 @@ pip install -r services/api_gateway/requirements.txt
 ```
 
 Run a service from its own package or through its configured Compose service. The gateway expects Redis and the model services to be available when its corresponding flows are exercised.
+
+### Python dependency locking
+
+Regenerate development and inference service locks with Python 3.12. The gateway image uses Python 3.15. Run its lock compiler with Python 3.15 so it includes the conditional `audioop-lts` dependency.
+
+```bash
+python3.15 -m venv .venv/gateway-lock
+.venv/gateway-lock/bin/python -m pip install pip-tools==7.7.0
+GATEWAY_PIP_COMPILE="$PWD/.venv/gateway-lock/bin/pip-compile" ./scripts/compile_requirements.sh
+```
+
+To regenerate only the gateway lock, use `./scripts/generate_container_locks.sh api_gateway` with the same override. Use `./scripts/check_dependencies.sh` to validate the locks.
 
 ## 3. Repository Orientation
 
@@ -69,8 +89,8 @@ The standard conversation flow is session-based:
 1. The admin client creates a pending session.
 2. The customer opens the session link and activates it with a selected language.
 3. Admin and customer connect to the session WebSocket.
-4. Either client submits text or audio through the unified message endpoint.
-5. The gateway validates the request, persists message state, orchestrates ASR, translation, optional refinement, and TTS as needed, then broadcasts the result.
+4. Each participant submits text or audio through their role-scoped message endpoint.
+5. The gateway validates the request, stores live message state, orchestrates ASR, translation, optional refinement, and TTS as needed, then broadcasts the result.
 
 When Redis is available, it holds sessions, messages, and timeout metadata in memory only (it writes nothing to disk, so a Redis restart ends live conversations); the gateway falls back to in-memory session storage if Redis cannot be reached. Delivery audio is written to the gateway's `/tmp/audio` tmpfs and deleted when its session ends. Prometheus collects metrics; Grafana and Loki provide monitoring and logs.
 
@@ -162,73 +182,9 @@ The pinned OpenAPI document, [`tests/gateway_contract/snapshots/openapi.json`](.
 
 Preserve established endpoints, field names, event types, and response semantics unless a change has been discussed, documented, and communicated to affected consumers. Use `customer` for the end user and reserve `client` for technical HTTP or WebSocket clients. Consult the [API conventions](guides/api-conventions.md) before introducing new terminology or public fields.
 
-### REST API Essentials
+### Conversation API and realtime transport
 
-Use the gateway base URL `http://localhost:8000` in local development.
-
-#### Create an Admin Session
-
-```bash
-curl -X POST http://localhost:8000/api/admin/session/create \
-  -H 'Accept: application/json'
-```
-
-Persist the returned session ID and provide it to the customer flow.
-
-#### Activate a Customer Session
-
-```bash
-curl -X POST http://localhost:8000/api/customer/session/activate \
-  -H 'Content-Type: application/json' \
-  -d '{"session_id":"ABC12345","customer_language":"en"}'
-```
-
-Activation is idempotent while the session is active. A missing or expired session returns `404`; a terminated session returns `400`.
-
-#### Read Session State and Available Languages
-
-```bash
-curl http://localhost:8000/api/customer/session/ABC12345/status
-curl http://localhost:8000/api/languages/supported
-```
-
-The status response exposes `status`, `is_active`, `can_send_messages`, and connection flags. Frontends should use the language endpoint rather than maintaining a separate language list.
-
-#### Submit a Message
-
-Use the unified endpoint for both text and audio:
-
-```bash
-curl -X POST http://localhost:8000/api/session/ABC12345/message \
-  -H 'Content-Type: application/json' \
-  -d '{"text":"Hello","source_lang":"en","target_lang":"de","client_type":"admin"}'
-
-curl -X POST http://localhost:8000/api/session/ABC12345/message \
-  -F 'file=@sample.wav' \
-  -F 'source_lang=en' \
-  -F 'target_lang=de' \
-  -F 'client_type=admin'
-```
-
-Retrieve history with `GET /api/session/{session_id}/messages`.
-
-### WebSocket Integration
-
-Connect each participant to:
-
-```text
-ws://localhost:8000/ws/{session_id}/{client_type}
-```
-
-`client_type` is `admin` or `customer`. Use `wss://` behind HTTPS in deployed environments. A connection receives `connection_ack`, periodic `heartbeat_ping` events, `message` broadcasts, `client_joined`, and `session_terminated` events.
-
-Client behavior should be straightforward:
-
-1. Connect after session creation or activation.
-2. Keep the connection alive by responding to each `heartbeat_ping` with a `heartbeat_pong` message.
-3. Reconnect with bounded backoff after an unexpected close.
-4. Re-fetch history after reconnecting to close any delivery gap.
-5. Treat message delivery as asynchronous; use the REST response and broadcast event together rather than assuming a synchronous translation result.
+Use the [frontend integration guide](guides/frontend-integration.md) for staff authentication, guest activation, role-scoped REST calls, and single-use WebSocket tickets. The [gateway reference](../services/api_gateway/README.md#routes) lists the available routes and the polling fallback.
 
 ### Data Conventions
 
@@ -258,7 +214,7 @@ Use `.env.example` as the documented reference for Compose configuration. Keep e
 Variable groups currently interpolated by Compose include:
 
 - `LLM_REFINEMENT_*` for optional translation refinement. `LLM_REFINEMENT_ENABLED=false` is a kill switch and disables refinement whatever `LLM_REFINEMENT_MODE` says; otherwise an explicit mode wins, `ENABLED=true` without a mode means `primary_only`, and nothing set means `disabled`. The gateway refuses to start on an unrecognised boolean or mode, a timeout outside 3.0–5.0 seconds, a negative temperature, or a retry count or shadow queue limit below 1. A disabled configuration skips the tuning checks, so the kill switch always works.
-  - `LLM_REFINEMENT_TEMPERATURE` (default `0.0`) sets the sampling temperature. Zero ensures deterministic output with no hallucinations; refinement edits existing text rather than composing new content.
+  - `LLM_REFINEMENT_TEMPERATURE` (default `0.0`) sets the sampling temperature. A temperature of zero uses greedy sampling. Refinement can still introduce translation errors. See the [model evaluation](architecture/models.md#accessibility-fairness-and-known-limitations).
   - `LLM_REFINEMENT_BACKEND` selects which server answers refinement requests: `ollama` (the default) or `vllm`. An unrecognised value refuses to start, naming the variable. `LLM_REFINEMENT_ENDPOINT`'s default follows the backend (`http://ollama:11434` or `http://vllm:8000`) unless `LLM_REFINEMENT_SCHEME`/`HOST`/`PORT` override it. `LLM_REFINEMENT_MODE=shadow_compare` is rejected on `vllm`: the shadow candidate speaks Ollama's API, so run the shadow comparison on `ollama`.
   - `LLM_REFINEMENT_MAX_TOKENS` bounds the generated rewrite on the `vllm` backend (default `256`, minimum `16`). A refinement is one or two sentences, so this is a safety cap rather than a tuning knob.
   - `LLM_REFINEMENT_SKIP_TARGET_LANGUAGES` (default `am,fa,pl,bg,el,sq,hi`) lists target languages left unrefined, comma separated; an empty value refines every target language.
@@ -272,7 +228,7 @@ In the current Compose stack, `REDIS_URL`, `REDIS_NAMESPACE`, and `CLIENT_BASE_U
 - `REDIS_URL` and `REDIS_NAMESPACE` for session storage.
 - `CLIENT_BASE_URL` for generated customer links and one additional exact production browser origin for HTTP CORS and WebSocket connections. For a standalone frontend, set it to an HTTPS origin such as `https://dialog.kassel.de` in the effective API container environment. Credentials, wildcard hosts, paths other than `/`, query strings, and fragments are not accepted as browser origins. Existing production origins remain available; an unset or invalid value adds no origin. Configure the frontend Keycloak URL and the Keycloak client redirect URIs separately.
 
-Pull the optional refinement model after the stack starts:
+The development example environment uses Ollama for optional refinement. To use it, set `LLM_REFINEMENT_ENABLED=true` in the development environment, pull the configured model, and recreate the gateway with that environment:
 
 ```bash
 docker compose exec ollama ollama pull gpt-oss:20b
@@ -293,16 +249,16 @@ Treat security and privacy as functional requirements, not as a later review ste
 - Review dependency, configuration, and deployment changes for known vulnerabilities, insecure defaults, unnecessary network exposure, and secret handling.
 - Add or update tests for security-relevant behaviour, including validation failures, authorisation boundaries, retention, and deletion where applicable.
 
-The current session workflow distinguishes only `admin` and `customer`. The [roles and permissions model](architecture/roles-and-permissions.md) describes the intended tenant-aware authorisation model; do not represent its future roles or capabilities as already implemented.
+Conversation routes distinguish the `admin` and `customer` roles. The [roles and permissions model](architecture/roles-and-permissions.md) describes the intended tenant-aware authorisation model; do not represent its future roles or capabilities as already implemented.
 
-See the [deployment security guide](deployment/SECURITY.md) for production controls and the [conversation quality KPI catalog](operations/conversation-quality-kpis.md) for privacy-aware telemetry and consent requirements.
+See the [deployment security guide](deployment/SECURITY.md) for production controls and the [conversation quality KPI catalog](operations/conversation-quality-kpis.en.md) for privacy-aware telemetry and consent requirements.
 
 ## 10. Observability and Operations
 
 Every production-relevant change must remain observable and operable. Treat health checks, logs, metrics, alerts, and runbooks as part of the service contract, especially for the real-time conversation path.
 
 - Preserve health and metrics endpoints for services that are started or changed. A health check must reflect whether the service can safely perform its declared role.
-- Instrument significant outcomes, latency, retries, fallbacks, and failures with stable metric names and bounded label values. Do not use session IDs, user identifiers, message content, raw errors, or other high-cardinality or sensitive data as metric labels. Legacy WebSocket metrics currently include session IDs; do not extend this pattern and treat its removal as security and privacy work.
+- Instrument significant outcomes, latency, retries, fallbacks, and failures with stable metric names and bounded label values. Do not use session IDs, user identifiers, message content, raw errors, or other high-cardinality or sensitive data as metric labels. The realtime contract uses bounded metric labels.
 - Log actionable context for failures without recording credentials, message content, raw audio, or personal data. Prefer stable error categories and codes that support aggregation and alerting.
 - Update dashboards, alert rules, and runbooks when a change introduces, removes, or materially changes an operational signal, failure mode, recovery path, or dependency.
 - Validate relevant health checks, logs, and metrics during local integration testing. For changes affecting message delivery or WebSocket behaviour, also verify the associated conversation-quality and broadcast signals.
@@ -318,7 +274,7 @@ curl http://localhost:8000/health
 curl http://localhost:8000/metrics
 ```
 
-See the [conversation quality KPI catalog](operations/conversation-quality-kpis.md) for telemetry requirements, the [WebSocket production checklist](operations/WEBSOCKET_PRODUCTION_CHECKLIST.md) for deployment validation, and the [WebSocket broadcast-failure runbook](operations/runbooks/websocket-broadcast-failures.md) for incident response.
+See the [conversation quality KPI catalog](operations/conversation-quality-kpis.en.md) for telemetry requirements, the [WebSocket production checklist](operations/WEBSOCKET_PRODUCTION_CHECKLIST.md) for deployment validation, and the [WebSocket broadcast-failure runbook](operations/runbooks/websocket-broadcast-failures.md) for incident response.
 
 ## 11. Documentation Responsibilities
 

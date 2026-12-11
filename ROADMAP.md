@@ -6,7 +6,9 @@ is the operational status source; the [project report snapshot](apps/project-rep
 records reconciled work-package statuses. Approved decisions take precedence
 over individual Project cards, and unresolved conflicts do not change status.
 
-**Last reconciled:** 6 October 2026
+**Snapshot date:** 6 October 2026
+
+Use GitHub Project #7 and the documented delivery decisions for status after this snapshot.
 
 **Strategic priority classes:** unchanged
 
@@ -14,7 +16,7 @@ over individual Project cards, and unresolved conflicts do not change status.
 October regular-operation target remains a planning target, not a confirmed
 forecast or release approval.
 
-## Current delivery position
+## Delivery position on 6 October 2026
 
 The reconciled snapshot has 8 of 27 work packages `Done`, 2 in
 `Implementation`, and 17 `Planned`. WP-006 and WP-008 moved to `Done` because
@@ -32,7 +34,7 @@ issue alone does not prove every work-package acceptance criterion.
 | M6 — Public optimisation and rollout preparation | Mid-September | WP-011 and WP-026 planned. |
 | M7 — Regular operation | October | WP-012 and WP-027 planned; no confirmed start date. |
 
-## Immediate work order
+## Work order in the October snapshot
 
 1. **WP-013 — Legal review (owner not recorded; ready):** obtain the
    commissioned review's scope, results, and obligations. Its Project card is
