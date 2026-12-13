@@ -21,7 +21,6 @@ BUILD_ARGS = {
     "VITE_KEYCLOAK_URL": "https://auth.dialog.kassel.de",
     "VITE_KEYCLOAK_CLIENT_ID": "ssf-frontend",
     "VITE_BRAND": "kassel",
-    "SSF_CSP_MODE": "enforce",
 }
 POLICY = (
     "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; "
@@ -37,6 +36,7 @@ EXPECTED = {
     "referrer-policy": "no-referrer",
     "permissions-policy": "microphone=(self), camera=(), geolocation=()",
     "cross-origin-opener-policy": "same-origin",
+    "strict-transport-security": "max-age=31536000",
 }
 
 pytestmark = pytest.mark.integration

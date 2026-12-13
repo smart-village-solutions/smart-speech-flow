@@ -66,8 +66,8 @@ export function contentSecurityPolicy({
 }
 
 export function parsePolicyMode(value: string | undefined): PolicyMode {
-  if (value === undefined || value === '' || value === 'report-only') return 'report-only';
-  if (value === 'enforce') return 'enforce';
+  if (value === undefined || value === '' || value === 'enforce') return 'enforce';
+  if (value === 'report-only') return 'report-only';
   throw new ReleaseConfigError(`SSF_CSP_MODE must be enforce or report-only, not "${value}"`);
 }
 
@@ -85,6 +85,7 @@ export function nginxSecurityHeaders(policy: string, mode: PolicyMode): string {
     'add_header Referrer-Policy "no-referrer" always;',
     'add_header Permissions-Policy "microphone=(self), camera=(), geolocation=()" always;',
     'add_header Cross-Origin-Opener-Policy "same-origin" always;',
+    'add_header Strict-Transport-Security "max-age=31536000" always;',
     '',
   ].join('\n');
 }
@@ -94,7 +95,7 @@ export function securityHeaders(
   env: Readonly<Record<string, string | undefined>>,
   strict: boolean
 ): { name: string; policy: string; include: string } {
-  const mode = parsePolicyMode(env.SSF_CSP_MODE);
+  const mode = parsePolicyMode(env.SSF_CSP_MODE || (strict ? undefined : 'report-only'));
   const policy = contentSecurityPolicy({
     api: originOf(env.VITE_API_BASE_URL, ['https:'], strict),
     ws: originOf(env.VITE_WS_BASE_URL, ['wss:'], strict),

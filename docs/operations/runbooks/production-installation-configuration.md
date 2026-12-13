@@ -81,8 +81,9 @@ the frontend image. Keep a protected copy with the installation configuration.
 Studio provides the start, login, staff and guest texts and can supply logos,
 icons and legal links through its existing content contract. The local profile
 provides the initial page presentation and fallbacks. Serve Studio media through
-the frontend origin when enforcing CSP. Use `SSF_CSP_MODE=enforce` after
-verifying the policy for the installation. Retain the release image and record
+the frontend origin when enforcing CSP. The production image enforces CSP by
+default. Build with `--build-arg SSF_CSP_MODE=report-only` until the installation's
+iPad and media checks are complete. Retain the release image and record
 the deployment using the
 [frontend bundle integrity runbook](frontend-bundle-integrity.md) where the
 installation is monitored.
