@@ -3655,6 +3655,12 @@
             },
             "description": "Successful Response"
           },
+          "401": {
+            "description": "A valid bearer token is required"
+          },
+          "403": {
+            "description": "The bearer token lacks the required role"
+          },
           "500": {
             "description": "Circuit breaker reset failed"
           }
@@ -3695,6 +3701,12 @@
           },
           "400": {
             "description": "Invalid service name"
+          },
+          "401": {
+            "description": "A valid bearer token is required"
+          },
+          "403": {
+            "description": "The bearer token lacks the required role"
           },
           "404": {
             "description": "Service or circuit breaker not found"
