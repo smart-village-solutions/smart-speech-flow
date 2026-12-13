@@ -98,7 +98,7 @@ def sanitised_installation(content: InstallationContent) -> InstallationContent:
 
 def _tenant_content(read: RuntimeRead, on_skip: Callable[[SkipReason], None]) -> TenantContent:
     content = read.content
-    skipped: list[SkipReason] = []
+    skipped: list[SkipReason] = ["invalid"] * content.invalid_guest_languages
     mapped = guest_languages_by_code(content.guest_languages, skipped.append)
     built = TenantContent(
         revision=read.policy.configuration_revision,

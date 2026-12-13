@@ -16,6 +16,7 @@ from fastapi.testclient import TestClient
 from prometheus_client import Counter, Gauge
 
 from services.api_gateway.app import create_app
+from services.api_gateway.auth import require_ssf_user
 from services.api_gateway.dependencies import GatewayDependencies, get_login_directory
 from services.api_gateway.service_health import ServiceHealthManager
 from services.api_gateway.studio_login_directory_client import StudioLoginDirectory
@@ -201,6 +202,8 @@ def test_two_running_apps_share_no_breaker_or_health_state(
         AsyncMock(return_value={"status_code": 200, "response_time": 0.0}),
     )
     first_app, second_app = create_app(), create_app()
+    for test_app in (first_app, second_app):
+        test_app.dependency_overrides[require_ssf_user] = lambda: {}
 
     with TestClient(first_app) as first, TestClient(second_app) as second:
         first_dependencies = first_app.state.dependencies

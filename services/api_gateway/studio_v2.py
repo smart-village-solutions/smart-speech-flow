@@ -302,6 +302,7 @@ class RuntimeContent(_StudioModel):
     branding: Branding
     staff: StaffContent | None
     guest_languages: tuple[GuestLanguageContent, ...]
+    invalid_guest_languages: int = 0
     legal_texts: LegalTexts | None = None
 
 
@@ -353,16 +354,16 @@ def _branding_body(raw: object) -> object:
     return {}
 
 
-def _guest_languages(raw: object) -> tuple[GuestLanguageContent, ...]:
+def _guest_languages(raw: object) -> tuple[tuple[GuestLanguageContent, ...], int]:
     if not isinstance(raw, list):
         logger.warning("Studio content dropped: guestLanguages (not a list)")
-        return ()
+        return (), 0
     languages = []
     for index, item in enumerate(raw):
         language = _validate_or_none(GuestLanguageContent, item, f"guestLanguages.{index}")
         if language is not None:
             languages.append(language)
-    return tuple(languages)
+    return tuple(languages), len(raw) - len(languages)
 
 
 def _recording_policy(raw: object, revision: str) -> RecordingPolicy | None:
@@ -402,6 +403,7 @@ def parse_runtime_configuration_v2(body: object, *, expected_tenant_id: str) -> 
     recording = _recording_policy(body.get("recording"), view.configuration_revision)
     if recording is not None:
         recording = recording.model_copy(update={"legal_texts": legal})
+    guest_languages, invalid_guest_languages = _guest_languages(body.get("guestLanguages"))
     return RuntimeRead(
         policy=RuntimePolicy(
             contract_version=view.contract_version,
@@ -414,7 +416,8 @@ def parse_runtime_configuration_v2(body: object, *, expected_tenant_id: str) -> 
             time_zone=tenant.time_zone,
             branding=branding,
             staff=_validate_or_none(StaffContent, body.get("staff"), "staff"),
-            guest_languages=_guest_languages(body.get("guestLanguages")),
+            guest_languages=guest_languages,
+            invalid_guest_languages=invalid_guest_languages,
             legal_texts=legal,
         ),
     )

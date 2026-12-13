@@ -7,31 +7,23 @@ import type { GuestTokenStore } from './guest-token.port';
 
 const NO_GUEST_TOKEN: GuestTokenStore = { read: () => null, save: () => undefined };
 
-/** Whether a request goes to `prefix` on the gateway itself, never to another origin. */
-function targetsApiPath(requestUrl: string | undefined, apiBaseUrl: string, prefix: string): boolean {
-  if (requestUrl === undefined) return false;
-  if (requestUrl.startsWith(prefix)) return true;
-  if (!apiBaseUrl) return false;
+/** Return a path only for requests aimed at the configured gateway. */
+function gatewayPath(
+  requestUrl: string | undefined,
+  requestBase: string | undefined,
+  apiBaseUrl: string
+): string | null {
+  if (requestUrl === undefined) return null;
   try {
-    const target = new URL(requestUrl, apiBaseUrl);
-    return target.origin === new URL(apiBaseUrl).origin && target.pathname.startsWith(prefix);
-  } catch {
-    return false;
-  }
-}
-
-const GUEST_SESSION_PATH = /^\/api\/customer\/session\/([^/?#]+)/;
-
-/** The session a same-origin guest request is about, read from its path. */
-function guestSessionOf(requestUrl: string | undefined, apiBaseUrl: string): string | null {
-  if (!targetsApiPath(requestUrl, apiBaseUrl, '/api/customer/')) return null;
-  try {
-    const path = new URL(requestUrl as string, apiBaseUrl || 'http://localhost').pathname;
-    return GUEST_SESSION_PATH.exec(path)?.[1] ?? null;
+    const gateway = new URL(apiBaseUrl || globalThis.location?.origin || 'http://localhost');
+    const target = new URL(requestUrl, new URL(requestBase || gateway.href, gateway));
+    return target.origin === gateway.origin ? target.pathname : null;
   } catch {
     return null;
   }
 }
+
+const GUEST_SESSION_PATH = /^\/api\/customer\/session\/([^/?#]+)/;
 
 /**
  * No default Content-Type is set on purpose: axios infers application/json for
@@ -54,13 +46,14 @@ export function createHttpClient(
   client.interceptors.request.use(async (request) => {
     request.headers.set('X-Correlation-Id', randomId());
     request.headers.set('Accept-Language', getLocale());
-    if (targetsApiPath(request.url, config.apiBaseUrl, '/api/admin/')) {
+    const path = gatewayPath(request.url, request.baseURL, config.apiBaseUrl);
+    if (path?.startsWith('/api/admin/') || path === '/api/health/summary') {
       const token = await getAdminAccessToken();
       if (token !== null) {
         request.headers.set('Authorization', `Bearer ${token}`);
       }
     }
-    const sessionId = guestSessionOf(request.url, config.apiBaseUrl);
+    const sessionId = path === null ? null : (GUEST_SESSION_PATH.exec(path)?.[1] ?? null);
     const guestToken = sessionId === null ? null : guestTokens.read(sessionId);
     if (guestToken !== null && !request.headers.has('X-Guest-Token')) {
       request.headers.set('X-Guest-Token', guestToken);
