@@ -495,6 +495,13 @@ async def _complete_message(
     )
 
 
+def _audio_file_too_large() -> HTTPException:
+    return HTTPException(
+        status_code=413,
+        detail=create_error_response("FILE_TOO_LARGE", "Audio files must not exceed 32 MiB", {}),
+    )
+
+
 async def process_audio_input(
     key: TenantSessionKey,
     client_type: ClientType,
@@ -530,13 +537,10 @@ async def process_audio_input(
 
     _validate_audio_file_input(file)
     if isinstance(file, UploadFile) and file.size is not None and file.size > MAX_AUDIO_FILE_BYTES:
-        raise HTTPException(
-            status_code=413,
-            detail=create_error_response(
-                "FILE_TOO_LARGE", "Audio files must not exceed 32 MiB", {}
-            ),
-        )
-    file_bytes = await file.read()
+        raise _audio_file_too_large()
+    file_bytes = await file.read(MAX_AUDIO_FILE_BYTES + 1)
+    if len(file_bytes) > MAX_AUDIO_FILE_BYTES:
+        raise _audio_file_too_large()
     processed_file_bytes = await run_in_threadpool(
         _validate_audio_payload, file, file_bytes, pipeline.validator
     )
