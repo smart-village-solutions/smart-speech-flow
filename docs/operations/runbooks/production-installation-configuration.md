@@ -118,8 +118,12 @@ release.
 | Keycloak | [26.8.2](https://www.keycloak.org/docs/26.8.2/upgrading/) | Build the assurance mapper against the pinned server base. Verify login, logout, and the recording token exchange. Package each site's theme in its image. Follow the 26.8.2 recreate upgrade instructions. |
 | Application and Keycloak PostgreSQL | [17.12](https://www.postgresql.org/docs/release/17.12/) | Check the cumulative minor release notes and affected indexes. Verify a full backup and restore and preserve each database volume. |
 | Redis | [7.4.12](https://github.com/redis/redis/releases/tag/7.4.12) | Verify retained sessions and realtime reconnects against the installation's Redis configuration. |
-| Traefik | [3.7.19](https://github.com/traefik/traefik/releases/tag/v3.7.19) | Migrate Kassel's v2 configuration separately. Verify HTTPS, ACME, aliases, monitoring routes, and WebSocket traffic using the [v2-to-v3 guide](https://doc.traefik.io/traefik/migrate/v2-to-v3-details/). |
+| Traefik | [3.7.22](https://github.com/traefik/traefik/releases/tag/v3.7.22) | Kassel and Havelland both reported 3.7.22 after the staged update on 2026-12-13. Verify HTTPS, ACME, aliases, monitoring routes and WebSocket traffic after updating each installation. |
 | Grafana | [12.4.17](https://github.com/grafana/grafana/releases/tag/v12.4.17), Ubuntu image | Before promotion, back up SQLite and validate dashboard rendering, data-source queries, alert configuration and API backup access. Keep the matching pre-upgrade SQLite backup with the previous image for recovery. |
+| Loki | [3.7.11](https://github.com/grafana/loki/releases/tag/v3.7.11) | Restore a copy of the 2.9.3 store and rehearse the [index and schema upgrade](https://grafana.com/docs/loki/latest/setup/upgrade/), then query history and newly ingested logs. |
+| Promtail replacement | [Grafana Alloy 1.22.1](https://github.com/grafana/alloy/releases/tag/v1.22.1) | Verify Docker discovery, container labels, Loki ingestion and collector alerts with synthetic logs. Keep the Promtail state during the cutover. |
+| Prometheus | [3.17.0](https://github.com/prometheus/prometheus/releases/tag/v3.17.0) | Validate the scrape and alert configuration, then verify every active target and rule group. |
+| node-exporter | [1.13.1](https://github.com/prometheus/node_exporter/releases/tag/v1.13.1) | Compare filesystem and node metrics on the host before promotion. |
 | vLLM | 0.30.0, digest `sha256:8a69ffad015f138d7170c4ddc429e230a3bc1c1719f67e14324749df200a4b90` | Keep the shared registry reference and verify model loading and inference with each installation's configured model. |
 | ASR, translation, TTS | Rebuild from one source revision and the same pinned dependencies, including `filelock==4.2.1` for the current locks | Verify the package versions and run speech inference and the Studio text translation probe where enabled. Keep model choices in installation configuration. |
 
@@ -128,13 +132,22 @@ Registry index digests for the common infrastructure targets:
 - Keycloak `quay.io/keycloak/keycloak@sha256:7e66a96e4739239070aeaf72e4c5decf0f7f682cfc725b9f7ea2b336eaba38b3`
 - PostgreSQL `postgres@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73`
 - Redis `redis@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe`
-- Traefik `traefik@sha256:a6c0194dda77bcb804824580f36fa7edc56e315b1acfe933366c8b52844a78a4`
+- Traefik `traefik@sha256:bf60d74737622fa3afae634d6d438eb3504befd8c31ea0d89728455e66f57cc2`
+- Loki `grafana/loki@sha256:4c86f2ad5003304c8da84d29da2279b04eb999d716f8089c88e4fa4a44b0781e`
+- Alloy `grafana/alloy@sha256:74a1164f67d9ca7aa08e2d83cbe757bfcc1347376f89b90ac41ab1b668881ee9`
+- Prometheus `prom/prometheus@sha256:a6f2ddb4d32d78318cb4b13444db5bc15121785be19b74599ae1067a9a20761c`
+- node-exporter `prom/node-exporter@sha256:7296504d4ada44b7d7ab4431e27e9f9900d8488f8d55842f4b12ae2704e16dfe`
 
-The Grafana 12.4.17 candidate started on an isolated copy of the Kassel
-SQLite database. The database integrity check passed, and the dashboard and
-data-source counts were preserved. Run the operator checks above before
-promoting the image. Keep the Promtail-to-Alloy cutover in a separate
-maintenance step and verify log ingestion before removing Promtail.
+Kassel runs Grafana 12.4.17 Ubuntu. On 2026-12-13, its production SQLite
+integrity check passed, the backup API listed four dashboards, and ClickHouse,
+Loki, and Prometheus each passed a data-source health check. External access
+was denied outside the operator VPN. Prometheus 3.17.0, node-exporter 1.13.1,
+and OpenTelemetry Collector 0.167.0 were verified with historical time series
+and the previously healthy scrape targets. Keep the Promtail-to-Alloy cutover
+in a separate maintenance step and verify historical reads and new ingestion.
+
+Scan each production image for the host architecture, including
+installation-specific builds, and review the report before promotion.
 
 Apply platform updates independently of recording activation. Keep the last
 known-good images and their matching configuration for recovery.
