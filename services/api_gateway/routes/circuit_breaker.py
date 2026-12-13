@@ -18,6 +18,7 @@ from typing import Annotated, Any, Dict, List
 
 from fastapi import APIRouter, Depends, HTTPException, status
 
+from ..auth import require_ssf_privileged_user
 from ..circuit_breaker_client import CircuitBreakerServiceClient
 from ..dependencies import get_circuit_breaker_client
 
@@ -29,6 +30,10 @@ CIRCUIT_BREAKER_ROUTE_RESPONSES = {
     400: {"description": "Invalid service name"},
     404: {"description": "Service or circuit breaker not found"},
     500: {"description": "Circuit breaker health operation failed"},
+}
+CIRCUIT_BREAKER_RESET_AUTH_RESPONSES = {
+    401: {"description": "A valid bearer token is required"},
+    403: {"description": "The bearer token lacks the required role"},
 }
 CircuitBreakerClient = Annotated[CircuitBreakerServiceClient, Depends(get_circuit_breaker_client)]
 
@@ -133,7 +138,8 @@ async def get_degradation_status(circuit_breaker_client: CircuitBreakerClient) -
 
 @router.post(
     "/admin/circuit-breakers/{service_name}/reset",
-    responses=CIRCUIT_BREAKER_ROUTE_RESPONSES,
+    dependencies=[Depends(require_ssf_privileged_user)],
+    responses={**CIRCUIT_BREAKER_ROUTE_RESPONSES, **CIRCUIT_BREAKER_RESET_AUTH_RESPONSES},
 )
 async def reset_circuit_breaker(
     service_name: str, circuit_breaker_client: CircuitBreakerClient
@@ -179,7 +185,11 @@ async def reset_circuit_breaker(
 
 @router.post(
     "/admin/circuit-breakers/reset-all",
-    responses={500: {"description": "Circuit breaker reset failed"}},
+    dependencies=[Depends(require_ssf_privileged_user)],
+    responses={
+        **CIRCUIT_BREAKER_RESET_AUTH_RESPONSES,
+        500: {"description": "Circuit breaker reset failed"},
+    },
 )
 async def reset_all_circuit_breakers(
     circuit_breaker_client: CircuitBreakerClient,

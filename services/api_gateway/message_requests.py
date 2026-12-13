@@ -117,7 +117,9 @@ def _validate_supported_languages(source_lang: str, target_lang: str) -> None:
 async def _parse_audio_form(request: Request) -> tuple[Any, Any, Any]:
     try:
         form = await request.form()
-    except (StarletteHTTPException, ValueError, ClientDisconnect):
+    except (StarletteHTTPException, ValueError, ClientDisconnect) as error:
+        if isinstance(error, StarletteHTTPException) and error.status_code == 413:
+            raise
         # Starlette refuses some bodies with its own HTTPException, the parent of
         # FastAPI's, and lets python-multipart's parse errors (ValueErrors) escape.
         # A client that drops mid-body is its own error too, not a server fault.

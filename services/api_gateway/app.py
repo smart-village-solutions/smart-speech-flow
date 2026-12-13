@@ -53,6 +53,7 @@ from .recording.wiring import (
     recording_tick_task,
 )
 from .refinement_metrics import RefinementMetrics
+from .request_body_policy import GatewayRequestBodyLimit
 from .unhandled_errors import UnhandledErrorMiddleware
 
 if TYPE_CHECKING:
@@ -654,6 +655,7 @@ def create_app() -> FastAPI:
 
     # The last middleware added is the outermost, so adding this one before CORS puts
     # it inside CORS: a crash still answers with CORS headers.
+    app.add_middleware(GatewayRequestBodyLimit)
     app.add_middleware(UnhandledErrorMiddleware)
     setup_cors_for_websockets(app)
     app.state.rate_limits = RateLimits()
