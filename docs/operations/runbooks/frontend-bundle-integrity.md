@@ -7,12 +7,17 @@ deploy records, and the monitor that compares the live site with it (#620).
 
 ## What the image sends
 
-Every response carries a strict Content-Security-Policy, `X-Frame-Options:
-DENY`, `nosniff` and `X-XSS-Protection`. The policy is written at image build
+Responses carry the selected Content Security Policy, frame protection, and
+`nosniff`. They omit referrers, allow microphone access on the frontend's
+own origin, disable camera and geolocation, and isolate cross-origin opener
+relationships. HTTPS frontends send HSTS for one year for their own host.
+The Nginx server header omits the version. The content policy
+is written at image build
 time from the build values (`services/frontend/security/securityPolicy.ts`), so the
 API, socket and Keycloak origins are always the ones compiled into the bundle.
-The build argument `SSF_CSP_MODE` selects `report-only` (the default) or
-`enforce`. A build that leaves it out never enforces by accident.
+The image enforces the policy by default. Use the build argument
+`SSF_CSP_MODE=report-only` for installations awaiting the browser checks below.
+CI builds the image without this argument and requires the enforcing header.
 
 `SSF_CSP_MODE` covers the policy only. `X-Frame-Options: DENY` and `nosniff`
 are enforced from the first deploy in both modes, so no other site can frame
@@ -32,16 +37,15 @@ browser console. On an iPad, connect it to a Mac and use Safari's Web Inspector.
    `dialog.kassel.de`: open the language picker and the header in Safari and
    look at the image URLs in the Web Inspector. A URL on any other host would
    be blocked once enforced; raise it before enforcing.
-3. Build with `--build-arg SSF_CSP_MODE=enforce` from then on, and record the
-   deploy like any other.
+3. Build and verify the image with the enforcing default, then record the
+   deploy. Keep the previous image available for rollback.
 
 ## Recording a deploy
 
 Every frontend deploy records what the new image serves, whoever deploys and
 whatever the image. An unrecorded image raises the alarm.
 
-1. Build the image on the host as usual (Report-Only unless
-   `--build-arg SSF_CSP_MODE=enforce` is given).
+1. Build the image on the host with the policy mode selected for the installation.
 2. Check what production serves now. The file's `current` must be live; if
    production still matches `previous` (a rollback, or an apply that never
    happened), first record the live image the same way, merge that, and only

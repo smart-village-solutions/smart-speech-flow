@@ -1,7 +1,7 @@
 http:
   routers:
     kassel-api-alias:
-      rule: 'Host(`ssf.smart-village.solutions`) && !(Path(`/metrics`) || PathPrefix(`/metrics/`) || Path(`/docs`) || PathPrefix(`/docs/`) || Path(`/redoc`) || PathPrefix(`/redoc/`) || Path(`/openapi.json`) || PathPrefix(`/openapi.json/`))'
+      rule: 'Host(`ssf.smart-village.solutions`) && !(Path(`/metrics`) || PathPrefix(`/metrics/`) || Path(`/api/websocket/monitoring`) || PathPrefix(`/api/websocket/monitoring/`) || Path(`/docs`) || PathPrefix(`/docs/`) || Path(`/redoc`) || PathPrefix(`/redoc/`) || Path(`/openapi.json`) || PathPrefix(`/openapi.json/`))'
       entryPoints: [websecure]
       service: api_gateway@docker
       tls:

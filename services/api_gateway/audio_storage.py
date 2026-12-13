@@ -7,11 +7,13 @@
 """
 
 import copy
+import fcntl
 import fnmatch
 import logging
 import os
 import re
 import shutil
+import tempfile
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 from enum import Enum
@@ -27,6 +29,21 @@ from .tenant_session import TenantSessionKey
 
 logger = logging.getLogger(__name__)
 WAV_GLOB_PATTERN = "*.wav"
+DEFAULT_SESSION_QUOTA_BYTES = 256 * 1024**2
+DEFAULT_TENANT_QUOTA_BYTES = 512 * 1024**2
+
+
+class AudioQuotaExceededError(OSError):
+    """The delivery audio budget for a session or tenant was exhausted."""
+
+    def __init__(self, scope: str) -> None:
+        self.scope = scope
+        super().__init__(f"delivery audio {scope} quota exceeded")
+
+
+def _configured_quota(name: str, default: int) -> int:
+    configured = os.environ.get(name)
+    return default if configured is None else int(configured)
 
 
 class AudioStorageMetrics:
@@ -162,7 +179,14 @@ def save_audio(
     for attempt in range(2):
         try:
             path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_bytes(data)
+            with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as temporary:
+                temporary_path = Path(temporary.name)
+                try:
+                    temporary.write(data)
+                    temporary.flush()
+                    temporary_path.replace(path)
+                finally:
+                    temporary_path.unlink(missing_ok=True)
             break
         except FileNotFoundError:
             if attempt:
@@ -420,6 +444,25 @@ def get_disk_usage(*, base_dir: Path) -> dict:
     return stats
 
 
+def _scope_usage(tenant_dir: Path, session_dir: Path, destination: Path) -> tuple[int, int, int]:
+    tenant_bytes = session_bytes = destination_bytes = 0
+    for variant in AudioVariant:
+        for path in tenant_dir.glob(f"*/{variant.value}/{WAV_GLOB_PATTERN}"):
+            if path.is_symlink() or path.parent.is_symlink() or path.parent.parent.is_symlink():
+                continue
+            try:
+                size = path.stat().st_size
+            except FileNotFoundError:
+                # The retention pass can remove a file while we count it.
+                continue
+            tenant_bytes += size
+            if path.parent.parent == session_dir:
+                session_bytes += size
+            if path == destination:
+                destination_bytes = size
+    return tenant_bytes, session_bytes, destination_bytes
+
+
 class AudioStore:
     """One app's v2 audio files, below the directory it was built with.
 
@@ -428,15 +471,37 @@ class AudioStore:
     every write, read and deletion of that app uses the same directory.
     """
 
-    def __init__(self, base_dir: Path, metrics: AudioStorageMetrics | None = None) -> None:
+    def __init__(
+        self,
+        base_dir: Path,
+        metrics: AudioStorageMetrics | None = None,
+        *,
+        session_quota_bytes: int = DEFAULT_SESSION_QUOTA_BYTES,
+        tenant_quota_bytes: int = DEFAULT_TENANT_QUOTA_BYTES,
+    ) -> None:
+        if not 0 < session_quota_bytes <= tenant_quota_bytes:
+            raise ValueError(
+                "audio quotas must be positive and session quota must fit tenant quota"
+            )
         self.base_dir = base_dir
+        self.session_quota_bytes = session_quota_bytes
+        self.tenant_quota_bytes = tenant_quota_bytes
         # Without its app's series, as when a test builds a store, it counts into its own.
         self.metrics = metrics if metrics is not None else AudioStorageMetrics(CollectorRegistry())
 
     @classmethod
     def from_environment(cls, metrics: AudioStorageMetrics | None = None) -> "AudioStore":
         """A store under SSF_AUDIO_BASE_DIR as it is set now, not at import."""
-        return cls(_configured_base_dir(), metrics)
+        return cls(
+            _configured_base_dir(),
+            metrics,
+            session_quota_bytes=_configured_quota(
+                "SSF_AUDIO_SESSION_QUOTA_BYTES", DEFAULT_SESSION_QUOTA_BYTES
+            ),
+            tenant_quota_bytes=_configured_quota(
+                "SSF_AUDIO_TENANT_QUOTA_BYTES", DEFAULT_TENANT_QUOTA_BYTES
+            ),
+        )
 
     def path(self, key: TenantSessionKey, message_id: str, variant: AudioVariant) -> Path:
         return audio_path(key, message_id, variant, base_dir=self.base_dir)
@@ -448,7 +513,25 @@ class AudioStore:
         variant: AudioVariant,
         data: bytes,
     ) -> Path:
-        return save_audio(key, message_id, variant, data, base_dir=self.base_dir)
+        destination = self.path(key, message_id, variant)
+        session_dir = _session_directory(key, self.base_dir)
+        self.base_dir.mkdir(parents=True, exist_ok=True)
+        # Lock a stable inode across both threads and processes sharing this mount.
+        # Neither the session end nor retention removes the base directory.
+        fd = os.open(self.base_dir, os.O_RDONLY | os.O_DIRECTORY)
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX)
+            tenant_bytes, session_bytes, previous_bytes = _scope_usage(
+                session_dir.parent, session_dir, destination
+            )
+            growth = len(data) - previous_bytes
+            if growth > 0 and session_bytes + growth > self.session_quota_bytes:
+                raise AudioQuotaExceededError("session")
+            if growth > 0 and tenant_bytes + growth > self.tenant_quota_bytes:
+                raise AudioQuotaExceededError("tenant")
+            return save_audio(key, message_id, variant, data, base_dir=self.base_dir)
+        finally:
+            os.close(fd)
 
     def delete_session(self, key: TenantSessionKey) -> None:
         delete_session_audio(key, base_dir=self.base_dir)

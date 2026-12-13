@@ -55,3 +55,10 @@ def test_each_volume_mount_point_is_prepared_before_the_image_drops_privileges()
     for target in volume_mount_targets():
         made = re.search(rf"mkdir -p [^\n]*{re.escape(target)}\b", dockerfile)
         assert made is not None and made.start() < dockerfile.index("\nUSER app")
+
+
+def test_only_the_hash_locked_source_only_package_may_build_from_source():
+    dockerfile = DOCKERFILE.read_text()
+    assert "--only-binary=:all:" in dockerfile
+    assert "--no-binary=langdetect --no-build-isolation" in dockerfile
+    assert "--require-hashes --ignore-installed --prefix /install -r requirements.txt" in dockerfile

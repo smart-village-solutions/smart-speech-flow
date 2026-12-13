@@ -34,8 +34,8 @@ ARG VITE_BRAND=ssf
 ARG VITE_APP_NAME="Smart Speech Flow"
 ARG SSF_BRANDING_PROFILE=ssf
 ARG SSF_REQUIRE_LEGAL_LINKS=0
-# report-only unless a deploy enforces it explicitly (#620).
-ARG SSF_CSP_MODE=report-only
+# An installation awaiting CSP acceptance can explicitly build in report-only mode.
+ARG SSF_CSP_MODE=enforce
 
 # Never produce a deployable image that sends browser traffic to localhost.
 RUN if [ -z "${VITE_API_BASE_URL}" ] || [ -z "${VITE_WS_BASE_URL}" ]; then \

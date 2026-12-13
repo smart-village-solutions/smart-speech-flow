@@ -81,8 +81,9 @@ the frontend image. Keep a protected copy with the installation configuration.
 Studio provides the start, login, staff and guest texts and can supply logos,
 icons and legal links through its existing content contract. The local profile
 provides the initial page presentation and fallbacks. Serve Studio media through
-the frontend origin when enforcing CSP. Use `SSF_CSP_MODE=enforce` after
-verifying the policy for the installation. Retain the release image and record
+the frontend origin when enforcing CSP. The production image enforces CSP by
+default. Build with `--build-arg SSF_CSP_MODE=report-only` until the installation's
+iPad and media checks are complete. Retain the release image and record
 the deployment using the
 [frontend bundle integrity runbook](frontend-bundle-integrity.md) where the
 installation is monitored.
@@ -117,8 +118,8 @@ release.
 | Keycloak | [26.8.2](https://www.keycloak.org/docs/26.8.2/upgrading/) | Build the assurance mapper against the pinned server base. Verify login, logout, and the recording token exchange. Package each site's theme in its image. Follow the 26.8.2 recreate upgrade instructions. |
 | Application and Keycloak PostgreSQL | [17.12](https://www.postgresql.org/docs/release/17.12/) | Check the cumulative minor release notes and affected indexes. Verify a full backup and restore and preserve each database volume. |
 | Redis | [7.4.12](https://github.com/redis/redis/releases/tag/7.4.12) | Verify retained sessions and realtime reconnects against the installation's Redis configuration. |
-| Traefik | [3.7.22](https://github.com/traefik/traefik/releases/tag/v3.7.22) | Kassel and Havelland both report 3.7.19 as of 2026-12-13. Verify HTTPS, ACME, aliases, monitoring routes and WebSocket traffic after updating each installation. |
-| Grafana | [12.4.17](https://github.com/grafana/grafana/releases/tag/v12.4.17) | Before promotion, back up SQLite and validate dashboard rendering, data-source queries, alert configuration and API backup access. Keep the matching pre-upgrade SQLite backup with the previous image for recovery. |
+| Traefik | [3.7.22](https://github.com/traefik/traefik/releases/tag/v3.7.22) | Kassel and Havelland both reported 3.7.22 after the staged update on 2026-12-13. Verify HTTPS, ACME, aliases, monitoring routes and WebSocket traffic after updating each installation. |
+| Grafana | [12.4.17](https://github.com/grafana/grafana/releases/tag/v12.4.17), Ubuntu image | Before promotion, back up SQLite and validate dashboard rendering, data-source queries, alert configuration and API backup access. Keep the matching pre-upgrade SQLite backup with the previous image for recovery. |
 | Loki | [3.7.11](https://github.com/grafana/loki/releases/tag/v3.7.11) | Restore a copy of the 2.9.3 store and rehearse the [index and schema upgrade](https://grafana.com/docs/loki/latest/setup/upgrade/), then query history and newly ingested logs. |
 | Promtail replacement | [Grafana Alloy 1.22.1](https://github.com/grafana/alloy/releases/tag/v1.22.1) | Verify Docker discovery, container labels, Loki ingestion and collector alerts with synthetic logs. Keep the Promtail state during the cutover. |
 | Prometheus | [3.17.0](https://github.com/prometheus/prometheus/releases/tag/v3.17.0) | Validate the scrape and alert configuration, then verify every active target and rule group. |
@@ -176,11 +177,11 @@ recovery with its matching Compose revision.
 
 Review `deploy/production/kassel-traefik.yml.example` against all active
 routers for the installation before the guarded apply. The two public API
-routers exclude metrics and API documentation. Continue scraping
-`api_gateway:8000` from Prometheus over the Docker network. Keep the
+routers exclude metrics, API documentation and WebSocket monitoring. Continue
+scraping `api_gateway:8000` from Prometheus over the Docker network. Keep the
 Prometheus interface on that network and remove any previous public router
-for it. The public liveness and aggregate WebSocket health endpoints remain
-available under the monitoring contract.
+for it. Liveness remains public at `/health`. The aggregate WebSocket probe is
+available on the internal gateway listener.
 
 An existing installation can publish the API alias, Prometheus and Grafana
 through Docker service labels instead of the file provider. Check the
@@ -190,7 +191,7 @@ change and verify that no parallel alias rule exposes metrics or API docs.
 Updating the dynamic file alone leaves existing Docker routers in place.
 
 Both public API hosts apply a 33 MiB request limit to conversation session
-POSTs. Traefik buffers these requests before forwarding them. The gateway's
+POSTs. Traefik uses a RAM-backed `/tmp` for the request buffer. The gateway's
 smaller JSON limit still applies, and the proxy leaves WebSocket upgrades
 and other GET responses outside the buffering route.
 
