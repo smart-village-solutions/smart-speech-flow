@@ -326,6 +326,14 @@ capability or a bearer token of the same tenant.
 `tests/gateway_contract/snapshots/openapi.json` is the complete, pinned
 OpenAPI document.
 
+## HTTP request sizes
+
+Conversation session endpoints accept bodies up to 64 KiB. Multipart audio
+messages may use up to 33 MiB, including multipart framing, with a 32 MiB
+limit per audio file. Other gateway requests have a 4 MiB ceiling to allow
+batch recording recovery requests. Endpoints with stricter limits keep
+their own limits. The gateway returns HTTP 413 when a size limit is exceeded.
+
 ## Internal structure
 
 ### Composition root
