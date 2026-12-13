@@ -80,9 +80,9 @@ describe('contentSecurityPolicy', () => {
 });
 
 describe('policy mode', () => {
-  it('reports only unless told to enforce, so no build enforces by accident', () => {
-    expect(parsePolicyMode(undefined)).toBe('report-only');
-    expect(parsePolicyMode('')).toBe('report-only');
+  it('enforces by default with an explicit report-only override', () => {
+    expect(parsePolicyMode(undefined)).toBe('enforce');
+    expect(parsePolicyMode('')).toBe('enforce');
     expect(parsePolicyMode('report-only')).toBe('report-only');
     expect(parsePolicyMode('enforce')).toBe('enforce');
     expect(() => parsePolicyMode('off')).toThrow(ReleaseConfigError);
@@ -95,13 +95,16 @@ describe('policy mode', () => {
 });
 
 describe('nginxSecurityHeaders', () => {
-  it('sends the policy and the framing, sniffing and XSS headers on every response', () => {
+  it('sends the policy and the framing and browser security headers on every response', () => {
     expect(nginxSecurityHeaders("default-src 'none'", 'report-only')).toBe(
       [
         `add_header Content-Security-Policy-Report-Only "default-src 'none'" always;`,
         'add_header X-Frame-Options "DENY" always;',
         'add_header X-Content-Type-Options "nosniff" always;',
-        'add_header X-XSS-Protection "1; mode=block" always;',
+        'add_header Referrer-Policy "no-referrer" always;',
+        'add_header Permissions-Policy "microphone=(self), camera=(), geolocation=()" always;',
+        'add_header Cross-Origin-Opener-Policy "same-origin" always;',
+        'add_header Strict-Transport-Security "max-age=31536000" always;',
         '',
       ].join('\n')
     );
