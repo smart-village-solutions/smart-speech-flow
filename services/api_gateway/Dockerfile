@@ -1,66 +1,39 @@
-FROM python:3.15-slim AS wheel-builder
+FROM python:3.15-slim AS dependency-builder
 
 WORKDIR /build
 COPY services/api_gateway/requirements.txt ./requirements.txt
 
-# Pin the installer before it resolves the hash-locked application dependencies.
+# langdetect publishes a source archive only. Validate it against the runtime
+# lock and build it with a pinned backend, without downloads during the build
+# step. Keep all other dependencies binary and hash-checked.
 RUN printf '%s%s\n' \
     'pip==26.2.2 --hash=sha256:' \
     'fd7f4dfa8190e014013b9f08f3e973f4e4c26ffd179a204895533a7254813a70' \
     > /tmp/pip-bootstrap.txt \
+    && printf '%s%s\n' \
+        'setuptools==84.0.0 --hash=sha256:' \
+        '51a52592b3b99e102b609654876bd65f19f999935166d1352678931132b0c670' \
+        > /tmp/build-backend.txt \
     && python -m pip install \
-        --disable-pip-version-check \
-        --no-cache-dir \
-        --only-binary=:all: \
-        --require-hashes \
-        -r /tmp/pip-bootstrap.txt \
-    && python -m pip download \
-        --disable-pip-version-check \
-        --no-cache-dir \
-        --only-binary=:all: \
-        --require-hashes \
-        --dest /wheels \
-        -r /tmp/pip-bootstrap.txt
-
-# All gateway dependencies have published wheels. Verify their hashes before
-# they enter the wheelhouse copied into the runtime image.
-RUN python -m pip wheel \
-    --disable-pip-version-check \
-    --no-cache-dir \
-    --only-binary=:all: \
-    --require-hashes \
-    --wheel-dir /wheels \
-    -r requirements.txt
+        --disable-pip-version-check --no-cache-dir --only-binary=:all: \
+        --require-hashes -r /tmp/pip-bootstrap.txt -r /tmp/build-backend.txt \
+    && python -m pip install \
+        --disable-pip-version-check --no-cache-dir --only-binary=:all: \
+        --require-hashes --ignore-installed --prefix /install -r /tmp/pip-bootstrap.txt \
+    && python -m pip install \
+        --disable-pip-version-check --no-cache-dir --only-binary=:all: \
+        --no-binary=langdetect --no-build-isolation \
+        --require-hashes --ignore-installed --prefix /install -r requirements.txt
 
 FROM python:3.15-slim
 
 WORKDIR /app
-COPY --from=wheel-builder /wheels /wheels
+COPY --from=dependency-builder /install/ /usr/local/
 COPY services/api_gateway/requirements.txt ./requirements.txt
 
-RUN printf '%s%s\n' \
-    'pip==26.2.2 --hash=sha256:' \
-    'fd7f4dfa8190e014013b9f08f3e973f4e4c26ffd179a204895533a7254813a70' \
-    > /tmp/pip-bootstrap.txt \
-    && python -m pip install \
-        --disable-pip-version-check \
-        --no-cache-dir \
-        --no-index \
-        --find-links=/wheels \
-        --only-binary=:all: \
-        --require-hashes \
-        -r /tmp/pip-bootstrap.txt \
-    && apt-get update \
+RUN apt-get update \
     && apt-get install -y --no-install-recommends curl \
-    && python -m pip install \
-        --disable-pip-version-check \
-        --no-cache-dir \
-        --no-index \
-        --find-links=/wheels \
-        --only-binary=:all: \
-        --require-hashes \
-        -r requirements.txt \
-    && rm -rf /wheels /var/lib/apt/lists/* /tmp/pip-bootstrap.txt \
+    && rm -rf /var/lib/apt/lists/* \
     && addgroup --system app \
     && adduser --system --ingroup app app \
     && chown -R app:app /app \

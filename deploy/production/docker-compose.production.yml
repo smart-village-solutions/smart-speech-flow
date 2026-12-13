@@ -1,7 +1,7 @@
 name: ssf-backend
 services:
   traefik:
-    image: traefik@sha256:ca0f90490fe3091f5f4e582a28638652edb3b26b4d7a1d9ee621ce88fb2bff86
+    image: traefik@sha256:bf60d74737622fa3afae634d6d438eb3504befd8c31ea0d89728455e66f57cc2 # 3.7.22
     command:
     - --api.dashboard=true
     - --log.level=DEBUG
