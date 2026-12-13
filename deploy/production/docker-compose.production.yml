@@ -485,6 +485,7 @@ services:
     image: prom/prometheus@sha256:a6f2ddb4d32d78318cb4b13444db5bc15121785be19b74599ae1067a9a20761c # 3.17.0
     volumes:
     - ../../monitoring/prometheus.yml:/etc/prometheus/prometheus.yml
+    - ../../monitoring/prometheus-alloy-scrapes.yml:/etc/prometheus/log-collector-scrapes.yml:ro
     - ../../monitoring/alert_rules.yml:/etc/prometheus/alert_rules.yml
     - prometheus-data:/prometheus
     expose:
@@ -565,7 +566,7 @@ services:
     - /sys:/host/sys:ro
     pull_policy: never
   loki:
-    image: grafana/loki@sha256:eb92f1a439171542fd718f929fad38c917b3cad15ec830ba4742e2ba5ab03313 # 2.9.3
+    image: grafana/loki@sha256:4c86f2ad5003304c8da84d29da2279b04eb999d716f8089c88e4fa4a44b0781e # 3.7.11
     restart: unless-stopped
     command: -config.file=/etc/loki/config.yaml
     expose:
@@ -574,21 +575,26 @@ services:
     - ../../monitoring/loki-config.yaml:/etc/loki/config.yaml:ro
     - ../../monitoring/loki-data:/loki
     pull_policy: never
-  promtail:
-    image: grafana/promtail@sha256:b338a29de45ef8ffa96f882f3a36306b1e61262b2a560ff523e0e2633cccbbc4 # 2.9.3
+  alloy:
+    image: grafana/alloy@sha256:74a1164f67d9ca7aa08e2d83cbe757bfcc1347376f89b90ac41ab1b668881ee9 # 1.22.1
     restart: unless-stopped
-    command: -config.file=/etc/promtail/config.yaml -log.level=debug
+    command:
+    - run
+    - --server.http.listen-addr=0.0.0.0:12345
+    - --storage.path=/var/lib/alloy
+    - /etc/alloy/config.alloy
     expose:
-    - '9080'
+    - '12345'
     depends_on:
     - loki
     volumes:
     - /var/run/docker.sock:/var/run/docker.sock:ro
-    - /var/lib/docker/containers:/var/lib/docker/containers:ro
-    - ../../monitoring/promtail-config.yaml:/etc/promtail/config.yaml:ro
-    - ../../monitoring/promtail-data:/var/lib/promtail
+    - ../../monitoring/alloy-config.alloy:/etc/alloy/config.alloy:ro
+    - alloy-data:/var/lib/alloy
     pull_policy: never
+
 volumes:
+  alloy-data:
   vllm-models: null
   archive-spool: null
   conversation-usage: null

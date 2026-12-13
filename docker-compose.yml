@@ -527,6 +527,7 @@ services:
     image: prom/prometheus:v3.13.1
     volumes:
       - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml
+      - ./monitoring/prometheus-promtail-scrapes.yml:/etc/prometheus/log-collector-scrapes.yml:ro
       - ./monitoring/alert_rules.yml:/etc/prometheus/alert_rules.yml
     expose:
       - "9090"

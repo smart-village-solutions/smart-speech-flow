@@ -288,7 +288,7 @@ EXPECTED_SURFACE: dict[str, Family] = {
 
 # Series monitoring/ queries from the other scrape jobs in monitoring/prometheus.yml.
 OTHER_JOBS = re.compile(
-    r"^(?:DCGM_|node_|container_|otelcol_|promtail_|vllm:|asr_|translation_|tts_|up$)"
+    r"^(?:DCGM_|node_|container_|otelcol_|promtail_|loki_write_|vllm:|asr_|translation_|tts_|up$)"
 )
 
 _PROMQL_WORDS = frozenset("""

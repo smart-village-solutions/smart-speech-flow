@@ -769,3 +769,23 @@ groups:
         annotations:
           summary: Promtail is dropping log entries.
           description: Promtail has reported dropped entries in the last five minutes. Investigate the drop reason and ensure operational logs are not being discarded.
+
+      - alert: AlloyPushRateLimited
+        expr: sum(rate(loki_write_request_duration_seconds_count{status_code="429"}[5m])) > 0
+        for: 5m
+        labels:
+          severity: warning
+          component: monitoring
+        annotations:
+          summary: Alloy pushes are being rate-limited by Loki.
+          description: Loki has returned HTTP 429 to Alloy continuously for five minutes. Entries can be lost; inspect Loki ingestion volume and the Alloy container filters.
+
+      - alert: AlloyDroppedEntries
+        expr: increase(loki_write_dropped_entries_total[5m]) > 0
+        for: 5m
+        labels:
+          severity: warning
+          component: monitoring
+        annotations:
+          summary: Alloy is dropping log entries.
+          description: Alloy has reported dropped entries in the last five minutes. Investigate the drop reason and ensure operational logs are not being discarded.
