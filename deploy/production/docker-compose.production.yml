@@ -359,7 +359,7 @@ services:
       start_period: 30s
     pull_policy: never
   otel-collector:
-    image: otel/opentelemetry-collector-contrib@sha256:1f2c54a30e713fac6b3ae77a1ec84010c2007e29ced8ec666214fc2f6739c1cc
+    image: otel/opentelemetry-collector-contrib@sha256:f563e1c93442c64c14b6922c9ec92ef611b74af509987e17014e685d64f2b8d0 # 0.167.0
     restart: unless-stopped
     command:
     - --config=/etc/otelcol-contrib/config.yaml
@@ -482,7 +482,7 @@ services:
     image: ${SSF_FRONTEND_IMAGE:?required}
     pull_policy: never
   prometheus:
-    image: prom/prometheus@sha256:63805ebb8d2b3920190daf1cb14a60871b16fd38bed42b857a3182bc621f4996
+    image: prom/prometheus@sha256:a6f2ddb4d32d78318cb4b13444db5bc15121785be19b74599ae1067a9a20761c # 3.17.0
     volumes:
     - ../../monitoring/prometheus.yml:/etc/prometheus/prometheus.yml
     - ../../monitoring/alert_rules.yml:/etc/prometheus/alert_rules.yml
@@ -548,7 +548,7 @@ services:
     - --store_container_labels=true
     pull_policy: never
   node_exporter:
-    image: prom/node-exporter@sha256:fa7fa12a57eff607176d5c363d8bb08dfbf636b36ac3cb5613a202f3c61a6631
+    image: prom/node-exporter@sha256:7296504d4ada44b7d7ab4431e27e9f9900d8488f8d55842f4b12ae2704e16dfe # 1.13.1
     container_name: ssf-backend-node-exporter
     restart: unless-stopped
     command:
