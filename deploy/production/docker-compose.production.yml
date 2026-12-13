@@ -244,7 +244,7 @@ services:
         condition: service_started
     labels:
     - traefik.enable=true
-    - traefik.http.routers.api_gateway.rule=Host(`${SSF_API_HOST:?required}`) && !(Path(`/metrics`) || PathPrefix(`/metrics/`) || Path(`/docs`) || PathPrefix(`/docs/`) || Path(`/redoc`) || PathPrefix(`/redoc/`) || Path(`/openapi.json`) || PathPrefix(`/openapi.json/`))
+    - traefik.http.routers.api_gateway.rule=Host(`${SSF_API_HOST:?required}`) && !(Path(`/metrics`) || PathPrefix(`/metrics/`) || Path(`/api/websocket/monitoring`) || PathPrefix(`/api/websocket/monitoring/`) || Path(`/docs`) || PathPrefix(`/docs/`) || Path(`/redoc`) || PathPrefix(`/redoc/`) || Path(`/openapi.json`) || PathPrefix(`/openapi.json/`))
     - traefik.http.routers.api_gateway.entrypoints=websecure
     - traefik.http.routers.api_gateway.tls.certresolver=le
     - traefik.http.routers.api_gateway_session_posts.rule=Host(`${SSF_API_HOST:?required}`) && Method(`POST`) && (PathPrefix(`/api/admin/session/`) || PathPrefix(`/api/customer/session/`))

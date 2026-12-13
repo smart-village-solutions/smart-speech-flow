@@ -30,6 +30,33 @@ describe('createHttpClient', () => {
     expect(seen?.get('X-SSF-Legacy-Access')).toBeNull();
   });
 
+  it('sends a bearer for the dashboard summary only at the gateway origin', async () => {
+    vi.mocked(getAdminAccessToken).mockResolvedValue('tenant-token');
+    const seen: (string | null)[] = [];
+    const cors = { 'Access-Control-Allow-Origin': '*' };
+    server.use(
+      http.options('http://external.test/api/health/summary', () =>
+        new HttpResponse(null, {
+          status: 204,
+          headers: {
+            ...cors,
+            'Access-Control-Allow-Methods': 'GET',
+            'Access-Control-Allow-Headers': 'x-correlation-id',
+          },
+        })
+      ),
+      http.get('*/api/health/summary', ({ request }) => {
+        seen.push(request.headers.get('Authorization'));
+        return HttpResponse.json({}, { headers: cors });
+      })
+    );
+    const client = createHttpClient(config, () => 'en');
+    await client.get('/api/health/summary');
+    await client.get('http://external.test/api/health/summary');
+    await client.get('/api/health/summary', { baseURL: 'http://external.test' });
+    expect(seen).toEqual(['Bearer tenant-token', null, null]);
+  });
+
   it('keeps the directory anonymous even with an active Keycloak session', async () => {
     vi.mocked(getAdminAccessToken).mockResolvedValue('tenant-token');
     let seen: Headers | undefined;

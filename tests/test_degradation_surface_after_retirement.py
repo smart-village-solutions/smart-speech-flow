@@ -18,6 +18,7 @@ from fastapi.testclient import TestClient
 
 from services.api_gateway import graceful_degradation
 from services.api_gateway.app import app
+from services.api_gateway.auth import require_ssf_user
 from services.api_gateway.graceful_degradation import GracefulDegradationManager, ServiceMode
 
 RETIRED_NAMES = [
@@ -81,6 +82,10 @@ class TestWhatSurvives:
 
 
 class TestTheRoutesStillAnswer:
+    @pytest.fixture(autouse=True)
+    def authenticated_operator(self, monkeypatch):
+        monkeypatch.setitem(app.dependency_overrides, require_ssf_user, lambda: {})
+
     def test_the_degradation_endpoint_works(self):
         with TestClient(app) as client:
             response = client.get("/api/health/degradation")

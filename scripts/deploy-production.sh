@@ -74,7 +74,13 @@ validate_production_config() {
       def route($service; $host):
         .services[$service].labels["traefik.http.routers." + $service + ".rule"] ==
           ("Host(`" + $host + "`)");
-      route("frontend"; $frontend) and route("api_gateway"; $api) and
+      def operational_paths:
+        ["/metrics", "/api/websocket/monitoring", "/docs", "/redoc", "/openapi.json"] |
+        map("Path(`" + . + "`) || PathPrefix(`" + . + "/`)") | join(" || ");
+      def api_route($host):
+        .services.api_gateway.labels["traefik.http.routers.api_gateway.rule"] ==
+          ("Host(`" + $host + "`) && !(" + operational_paths + ")");
+      route("frontend"; $frontend) and api_route($api) and
       route("keycloak"; $auth) and
       .services.api_gateway.environment.CLIENT_BASE_URL == ("https://" + $frontend) and
       .services.api_gateway.environment.SSF_DISPLAY_NAME == $name and

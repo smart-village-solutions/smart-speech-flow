@@ -3,10 +3,9 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from fastapi import FastAPI
-from fastapi.routing import APIRoute
 from fastapi.testclient import TestClient
 
-from services.api_gateway.auth import require_ssf_privileged_user
+from services.api_gateway.auth import require_ssf_privileged_user, require_ssf_user
 from services.api_gateway.circuit_breaker_client import CircuitBreakerServiceClient
 from services.api_gateway.dependencies import get_circuit_breaker_client
 from services.api_gateway.routes import circuit_breaker
@@ -14,22 +13,22 @@ from services.api_gateway.service_health import ServiceHealthManager
 from services.api_gateway.unhandled_errors import UnhandledErrorMiddleware
 
 
-def test_every_circuit_breaker_route_is_an_explicit_read_or_requires_privileged_access():
-    public_reads = {
+@pytest.mark.parametrize(
+    "path",
+    [
         "/health/services",
-        "/health/services/{service_name}",
+        "/health/services/asr",
         "/health/circuit-breakers",
         "/health/degradation",
         "/health/summary",
-    }
-    for route in circuit_breaker.router.routes:
-        assert isinstance(route, APIRoute)
-        if route.methods == {"GET"} and route.path in public_reads:
-            continue
-        assert any(
-            dependency.call is require_ssf_privileged_user
-            for dependency in route.dependant.dependencies
-        ), f"{route.methods} {route.path} must have an explicit access policy"
+    ],
+)
+def test_operational_health_requires_a_bearer(path):
+    from services.api_gateway.app import create_app
+
+    with TestClient(create_app()) as unauthenticated:
+        response = unauthenticated.get(f"/api{path}")
+    assert response.status_code == 401
 
 
 @pytest.fixture
@@ -45,6 +44,7 @@ def client(circuit_breaker_client):
     app.include_router(circuit_breaker.router, prefix="/api")
     app.dependency_overrides[get_circuit_breaker_client] = lambda: circuit_breaker_client
     app.dependency_overrides[require_ssf_privileged_user] = lambda: {}
+    app.dependency_overrides[require_ssf_user] = lambda: {}
     return TestClient(app, raise_server_exceptions=False)
 
 
