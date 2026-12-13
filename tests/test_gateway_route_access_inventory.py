@@ -1,6 +1,5 @@
 """Every gateway route declares an authentication policy or a reviewed exception."""
 
-from fastapi.security import APIKeyHeader
 from fastapi.testclient import TestClient
 
 from services.api_gateway.app import create_app
@@ -27,6 +26,8 @@ ROUTE_EXCEPTIONS = {
     ("POST", "/api/recording/key-confirmation/lookup"): "Checks the one-time paper-device token",
     ("POST", "/api/recording/key-confirmation/confirm"): "Checks the one-time paper-device token",
     ("POST", "/api/recording/key-confirmation/decline"): "Checks the one-time paper-device token",
+    ("GET", "/api/v1/languages"): "Validates the laboratory API key in the handler",
+    ("POST", "/api/v1/translate"): "Validates the laboratory API key in the handler",
     ("GET", "/internal/text-translation/activity"): "Checks the internal shared token in the handler",
     ("GET", "/metrics"): "Prometheus only at the production ingress",
     ("GET", "/api/websocket/monitoring/health"): "Internal aggregate probe at the production ingress",
@@ -35,23 +36,24 @@ ROUTE_EXCEPTIONS = {
 }
 
 
-def _routes(routes, prefix=""):
+def _routes(routes, prefix="", inherited=()):
     for route in routes:
         if hasattr(route, "original_router"):
+            context = route.include_context
             yield from _routes(
-                route.original_router.routes, prefix + route.include_context.prefix
+                route.original_router.routes,
+                prefix + context.prefix,
+                (*inherited, *(dep.dependency for dep in context.dependencies)),
             )
         else:
-            yield prefix, route
+            yield prefix, route, inherited
 
 
 def _is_authenticated(dependant):
     if dependant is None:
         return False
     return any(
-        dependency.call in AUTH_DEPENDENCIES
-        or isinstance(dependency.call, APIKeyHeader)
-        or _is_authenticated(dependency)
+        dependency.call in AUTH_DEPENDENCIES or _is_authenticated(dependency)
         for dependency in dependant.dependencies
     )
 
@@ -59,8 +61,10 @@ def _is_authenticated(dependant):
 def test_every_production_gateway_route_has_an_explicit_access_policy(monkeypatch):
     monkeypatch.setenv("ENVIRONMENT", "production")
     exceptions = set()
-    for prefix, route in _routes(create_app().routes):
-        if _is_authenticated(getattr(route, "dependant", None)):
+    for prefix, route, inherited in _routes(create_app().routes):
+        if AUTH_DEPENDENCIES.intersection(inherited) or _is_authenticated(
+            getattr(route, "dependant", None)
+        ):
             continue
         exceptions.update((method, prefix + route.path) for method in getattr(route, "methods", ["WS"]))
     assert exceptions == set(ROUTE_EXCEPTIONS)
