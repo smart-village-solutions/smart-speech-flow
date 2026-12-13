@@ -14,8 +14,8 @@ from .studio_v2 import GuestLanguageContent
 
 STAFF_LANGUAGE = "de"
 GUEST_LANGUAGES = tuple(code for code in SUPPORTED_LANGUAGES if code != STAFF_LANGUAGE)
-SkipReason = Literal["unsupported", "duplicate"]
-SKIP_REASONS: tuple[SkipReason, ...] = ("unsupported", "duplicate")
+SkipReason = Literal["unsupported", "duplicate", "invalid"]
+SKIP_REASONS: tuple[SkipReason, ...] = ("unsupported", "duplicate", "invalid")
 
 
 def ssf_language(locale: str) -> str | None:

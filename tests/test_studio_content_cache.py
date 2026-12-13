@@ -238,3 +238,22 @@ def test_skipped_locales_are_counted_once_even_after_a_failed_insert(monkeypatch
     assert cache.try_record(kassel_read(extra_locale="hr")) is not None
 
     assert skipped == ["unsupported", "unsupported"]
+
+
+def test_invalid_guest_locale_increments_the_metric_once_per_cached_revision():
+    from prometheus_client import CollectorRegistry
+
+    from services.api_gateway.studio_content_metrics import StudioContentMetrics
+
+    registry = CollectorRegistry()
+    metrics = StudioContentMetrics(registry)
+    cache = StudioContentCache(on_skip=metrics.skipped)
+    body = load_fixture(KASSEL)
+    body["guestLanguages"].append({"locale": "invalid"})
+    read = parse_runtime_configuration_v2(body, expected_tenant_id=body["tenant"]["id"])
+    cache.record(read)
+    cache.record(read)
+
+    assert registry.get_sample_value(
+        "ssf_studio_content_locales_skipped_total", {"reason": "invalid"}
+    ) == 1
