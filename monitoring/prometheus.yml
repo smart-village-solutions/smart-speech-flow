@@ -2,6 +2,8 @@ global:
   scrape_interval: 15s
 rule_files:
   - alert_rules.yml
+scrape_config_files:
+  - /etc/prometheus/log-collector-scrapes.yml
 scrape_configs:
   - job_name: 'asr'
     static_configs:
@@ -26,11 +28,6 @@ scrape_configs:
   - job_name: 'otel_collector'
     static_configs:
       - targets: ['otel-collector:8888']
-
-  # Scrape Alloy internally so rejected pushes and dropped entries alert.
-  - job_name: 'alloy'
-    static_configs:
-      - targets: ['alloy:12345']
 
   - job_name: 'dcgm_exporter'
     static_configs:

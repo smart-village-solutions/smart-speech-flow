@@ -485,6 +485,7 @@ services:
     image: prom/prometheus@sha256:a6f2ddb4d32d78318cb4b13444db5bc15121785be19b74599ae1067a9a20761c # 3.17.0
     volumes:
     - ../../monitoring/prometheus.yml:/etc/prometheus/prometheus.yml
+    - ../../monitoring/prometheus-alloy-scrapes.yml:/etc/prometheus/log-collector-scrapes.yml:ro
     - ../../monitoring/alert_rules.yml:/etc/prometheus/alert_rules.yml
     - prometheus-data:/prometheus
     expose:

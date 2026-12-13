@@ -30,12 +30,28 @@ def test_monitoring_log_feedback_is_prevented_and_observable() -> None:
     assert "querier" not in loki
 
     prometheus = yaml.safe_load(PROMETHEUS.read_text())
-    scrape_jobs = {job["job_name"]: job for job in prometheus["scrape_configs"]}
-    assert scrape_jobs["promtail"]["static_configs"][0]["targets"] == ["promtail:9080"]
-    for compose in (DEVELOPMENT_COMPOSE, PRODUCTION_COMPOSE):
-        service = load_compose(compose)["services"]["promtail"]
-        assert "9080" in [str(port) for port in service["expose"]]
-        assert "ports" not in service
+    assert prometheus["scrape_config_files"] == ["/etc/prometheus/log-collector-scrapes.yml"]
+    for compose, collector, port in (
+        (DEVELOPMENT_COMPOSE, "promtail", 9080),
+        (PRODUCTION_COMPOSE, "alloy", 12345),
+    ):
+        services = load_compose(compose)["services"]
+        assert str(port) in [str(item) for item in services[collector]["expose"]]
+        assert "ports" not in services[collector]
+        assert any(
+            mount.endswith(
+                f"monitoring/prometheus-{collector}-scrapes.yml:/etc/prometheus/log-collector-scrapes.yml:ro"
+            )
+            for mount in services["prometheus"]["volumes"]
+        )
+        scrape_path = ROOT / "monitoring" / f"prometheus-{collector}-scrapes.yml"
+        scrape_job = {"job_name": collector, "static_configs": [{"targets": [f"{collector}:{port}"]}]}
+        assert yaml.safe_load(scrape_path.read_text()) == {"scrape_configs": [scrape_job]}
+
+    alloy = (ROOT / "monitoring" / "alloy-config.alloy").read_text()
+    assert 'regex         = "/(.*-)?(loki|promtail|alloy)(-[0-9]+)?"' in alloy
+    assert 'action        = "drop"' in alloy
+    assert 'target_label  = "container"' in alloy
 
     groups = yaml.safe_load(ALERTS.read_text())["groups"]
     rules = {
@@ -48,3 +64,5 @@ def test_monitoring_log_feedback_is_prevented_and_observable() -> None:
     assert 'status_code="429"' in rules["PromtailPushRateLimited"]["expr"]
     assert "PromtailDroppedEntries" in rules
     assert "promtail_dropped_entries_total" in rules["PromtailDroppedEntries"]["expr"]
+    assert 'status_code="429"' in rules["AlloyPushRateLimited"]["expr"]
+    assert "loki_write_dropped_entries_total" in rules["AlloyDroppedEntries"]["expr"]
