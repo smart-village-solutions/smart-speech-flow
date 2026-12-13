@@ -39,8 +39,8 @@ def test_health_script_checks_public_keycloak_and_login_directory_routes():
 def test_health_script_checks_grafana_inside_its_unpublished_container():
     script = (ROOT / "scripts/production-health-check.sh").read_text()
 
-    assert "production_compose exec -T grafana wget -qO- http://127.0.0.1:3000/api/health" in script
-    assert "curl --fail --silent --show-error http://127.0.0.1:3000/api/health" not in script
+    assert "production_compose exec -T grafana curl --disable --fail --silent --show-error --max-time 10" in script
+    assert "http://127.0.0.1:3000/api/health" in script
 
 
 PRODUCTION_SERVICES = (
