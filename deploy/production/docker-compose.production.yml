@@ -265,7 +265,7 @@ services:
   vllm:
     # The production gateway uses vLLM for refinement, so routine deployments
     # must keep this GPU-reserving service running.
-    image: vllm/vllm-openai@sha256:8a69ffad015f138d7170c4ddc429e230a3bc1c1719f67e14324749df200a4b90
+    image: vllm/vllm-openai@sha256:8a69ffad015f138d7170c4ddc429e230a3bc1c1719f67e14324749df200a4b90 # 0.30.0
     expose:
     - '8000'
     environment:
@@ -314,7 +314,7 @@ services:
     restart: unless-stopped
     pull_policy: never
   redis:
-    image: redis@sha256:3b73847e72874be07e6657b129a94761662b79bc0f679273757d4218573b2a98
+    image: redis@sha256:3b73847e72874be07e6657b129a94761662b79bc0f679273757d4218573b2a98 # 7.4.6
     # Nothing on disk (D12): live conversations are in memory only, and a
     # Redis restart ends them.
     command:
@@ -332,7 +332,7 @@ services:
     restart: unless-stopped
     pull_policy: never
   clickhouse:
-    image: clickhouse/clickhouse-server@sha256:2ef11bbe2e44ab7022f37ff3019b3f2125ed09e919ea6194660be6130b7ca4b7
+    image: clickhouse/clickhouse-server@sha256:2ef11bbe2e44ab7022f37ff3019b3f2125ed09e919ea6194660be6130b7ca4b7 # 26.3.17.110
     restart: unless-stopped
     expose:
     - '8123'
@@ -378,7 +378,7 @@ services:
         condition: service_healthy
     pull_policy: never
   ssf-postgres:
-    image: postgres@sha256:bb377b7239d2774ac8cc76f481596ce96c5a6b5e9d141f6d0a0ee371a6e7c0f2
+    image: postgres@sha256:bb377b7239d2774ac8cc76f481596ce96c5a6b5e9d141f6d0a0ee371a6e7c0f2 # 17.7
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${SSF_POSTGRES_DB:?required}
@@ -413,7 +413,7 @@ services:
       start_period: 20s
     pull_policy: never
   keycloak-postgres:
-    image: postgres@sha256:bb377b7239d2774ac8cc76f481596ce96c5a6b5e9d141f6d0a0ee371a6e7c0f2
+    image: postgres@sha256:bb377b7239d2774ac8cc76f481596ce96c5a6b5e9d141f6d0a0ee371a6e7c0f2 # 17.7
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${KEYCLOAK_DB_NAME:?required}
@@ -511,7 +511,7 @@ services:
     - ../../monitoring/grafana-dashboards:/var/lib/grafana/dashboards
     pull_policy: never
   dcgm_exporter:
-    image: nvidia/dcgm-exporter@sha256:a1d913783fd185d78ed8b725334f75adc86eb594afe82961a73aa63c5d0ef423
+    image: nvidia/dcgm-exporter@sha256:a1d913783fd185d78ed8b725334f75adc86eb594afe82961a73aa63c5d0ef423 # 2.3.4-2.6.4
     restart: unless-stopped
     privileged: true
     deploy:
@@ -529,7 +529,7 @@ services:
     - '9400'
     pull_policy: never
   cadvisor:
-    image: gcr.io/cadvisor/cadvisor@sha256:adc29827d88730174181e9fe221938323baa6ba8c5734c2ec52aa2e86a0c303e
+    image: gcr.io/cadvisor/cadvisor@sha256:adc29827d88730174181e9fe221938323baa6ba8c5734c2ec52aa2e86a0c303e # 0.47.0
     container_name: ssf-backend-cadvisor
     restart: unless-stopped
     privileged: true
@@ -565,7 +565,7 @@ services:
     - /sys:/host/sys:ro
     pull_policy: never
   loki:
-    image: grafana/loki@sha256:eb92f1a439171542fd718f929fad38c917b3cad15ec830ba4742e2ba5ab03313
+    image: grafana/loki@sha256:eb92f1a439171542fd718f929fad38c917b3cad15ec830ba4742e2ba5ab03313 # 2.9.3
     restart: unless-stopped
     command: -config.file=/etc/loki/config.yaml
     expose:
@@ -575,7 +575,7 @@ services:
     - ../../monitoring/loki-data:/loki
     pull_policy: never
   promtail:
-    image: grafana/promtail@sha256:b338a29de45ef8ffa96f882f3a36306b1e61262b2a560ff523e0e2633cccbbc4
+    image: grafana/promtail@sha256:b338a29de45ef8ffa96f882f3a36306b1e61262b2a560ff523e0e2633cccbbc4 # 2.9.3
     restart: unless-stopped
     command: -config.file=/etc/promtail/config.yaml -log.level=debug
     expose:
