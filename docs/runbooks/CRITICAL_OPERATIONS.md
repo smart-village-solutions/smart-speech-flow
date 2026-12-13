@@ -18,6 +18,17 @@
 docker compose exec <service> <backup-command>
 ```
 
+Dashboard export reads the Grafana username and password from the protected
+project `.env` using Docker Compose. Ensure curl and jq are installed. Set
+`GRAFANA_BACKUP_URL` to an approved Grafana HTTPS URL reachable from the backup
+host when Grafana is available through the installation router. The default
+uses the local Grafana port. A missing password or unavailable Grafana skips
+dashboard export. API errors after a successful health check fail the export.
+
+For development, copy `.env.local.example` to `.env.local` for local Compose
+overrides and pass it with `docker compose --env-file .env.local`. For the backup
+scripts, populate the project `.env` used for dashboard export.
+
 ### 3. Export Critical Configurations
 - [ ] Export dashboards (Grafana API)
 - [ ] Export alerts and rules

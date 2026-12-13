@@ -96,6 +96,7 @@ coverage.xml
 # Secrets
 .env
 .env.*
+!.env.local.example
 deploy/production/production.env
 
 # Audio Storage (24h retention, auto-cleanup)

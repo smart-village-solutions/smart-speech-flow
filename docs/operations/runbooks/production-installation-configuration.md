@@ -12,10 +12,15 @@ new installation and fill in its remaining settings and secrets before use.
 | `SSF_STUDIO_HOST` | Studio host serving runtime configuration and the login directory |
 | `STUDIO_RUNTIME_CONFIGURATION_BASE_URL` | Optional direct Studio origin for the gateway's internal requests, for example `http://studio-app:3000` on a shared private Docker network |
 | `SSF_ACME_EMAIL` | Certificate contact for Traefik |
+| `GRAFANA_ADMIN_PASSWORD` | Required Grafana bootstrap password. Set a unique secret in the protected production environment before validating or applying Compose. |
 | `SSF_FRONTEND_IMAGE` | Locally available frontend release tag or image digest |
 | `SSF_KEYCLOAK_IMAGE` | Locally available Keycloak release tag or image digest |
 | `SSF_DISPLAY_NAME` | Public display name used by the web bundle and gateway. Defaults to Smart Speech Flow |
 | `SSF_BRANDING_PROFILE` | Frontend asset and fallback profile. Defaults to `local` for production |
+
+On an existing Grafana installation, changing the bootstrap password in
+Compose does not rotate the password of the administrator account stored in
+Grafana. Verify the existing account separately.
 
 Use bare DNS names for the four host settings and distinct frontend, API and
 Auth names. Set
@@ -150,9 +155,29 @@ with the new metadata for origins, display name, branding profile and legal
 fallback. The previous Kassel image is recorded in `known-good-images.lock` for
 recovery with its matching Compose revision.
 
-Review `deploy/production/kassel-traefik.yml.example` against the active
-installation routes. At rollout, install the file as
-`traefik/dynamic/installation.yml` to retain the API alias and monitoring
-routes. Confirm the frontend, API, Auth, API alias and monitoring routes
-after the guarded apply. Keep the matching previous deployment, configuration
-and image available for rollback.
+Review `deploy/production/kassel-traefik.yml.example` against all active
+routers for the installation before the guarded apply. The two public API
+routers exclude metrics and API documentation. Continue scraping
+`api_gateway:8000` from Prometheus over the Docker network. Keep the
+Prometheus interface on that network and remove any previous public router
+for it. The public liveness and aggregate WebSocket health endpoints remain
+available under the monitoring contract.
+
+An existing installation can publish the API alias, Prometheus and Grafana
+through Docker service labels instead of the file provider. Check the
+running router rules and the effective Compose configuration. Remove the
+previous public monitoring labels as part of the guarded configuration
+change and verify that no parallel alias rule exposes metrics or API docs.
+Updating the dynamic file alone leaves existing Docker routers in place.
+
+Both public API hosts apply a 33 MiB request limit to conversation session
+POSTs. Traefik buffers these requests before forwarding them. The gateway's
+smaller JSON limit still applies, and the proxy leaves WebSocket upgrades
+and other GET responses outside the buffering route.
+
+Use the Grafana route with Traefik 3 and replace the example loopback ranges
+with the approved operator VPN CIDRs. Grafana still requires its own login.
+After applying, verify the frontend, API, Auth, API alias, internal scrape and
+Grafana access from an approved operator client. Verify that an external client
+cannot reach the restricted routes. Keep the previous matching deployment,
+configuration and image available for rollback.
