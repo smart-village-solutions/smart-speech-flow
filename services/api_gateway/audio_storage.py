@@ -444,9 +444,7 @@ def get_disk_usage(*, base_dir: Path) -> dict:
     return stats
 
 
-def _scope_usage(
-    tenant_dir: Path, session_dir: Path, destination: Path
-) -> tuple[int, int, int]:
+def _scope_usage(tenant_dir: Path, session_dir: Path, destination: Path) -> tuple[int, int, int]:
     tenant_bytes = session_bytes = destination_bytes = 0
     for variant in AudioVariant:
         for path in tenant_dir.glob(f"*/{variant.value}/{WAV_GLOB_PATTERN}"):
@@ -482,7 +480,9 @@ class AudioStore:
         tenant_quota_bytes: int = DEFAULT_TENANT_QUOTA_BYTES,
     ) -> None:
         if not 0 < session_quota_bytes <= tenant_quota_bytes:
-            raise ValueError("audio quotas must be positive and session quota must fit tenant quota")
+            raise ValueError(
+                "audio quotas must be positive and session quota must fit tenant quota"
+            )
         self.base_dir = base_dir
         self.session_quota_bytes = session_quota_bytes
         self.tenant_quota_bytes = tenant_quota_bytes
