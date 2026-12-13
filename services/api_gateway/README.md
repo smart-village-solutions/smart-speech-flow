@@ -402,6 +402,12 @@ registers the routers.
 `AudioStore` (`audio_storage.py`) is built per app from `SSF_AUDIO_BASE_DIR`
 and stores the v2 layout,
 `v2/<tenant_ref>/<session_id>/<original|translated>/<message_id>.wav`.
+Both variants count toward the 256 MiB session quota and the 512 MiB tenant
+quota. Set `SSF_AUDIO_SESSION_QUOTA_BYTES` and `SSF_AUDIO_TENANT_QUOTA_BYTES`
+to override them. The session quota must be positive and no larger than the
+tenant quota. A save that would grow storage past a quota raises
+`AudioQuotaExceededError` without modifying the existing clip. Translation
+text remains available if a delivery clip cannot be stored.
 
 Without `REDIS_URL`, as in local development and most tests, the container
 uses the memory adapters. A production process never does.
