@@ -6,7 +6,6 @@ builders here stops the two files from drifting apart as the handlers change.
 Not named ``test_*``, so pytest does not collect it.
 """
 
-import importlib
 from typing import Any, Dict, Optional
 from unittest.mock import AsyncMock, Mock
 
@@ -23,10 +22,6 @@ from services.api_gateway.translation_refiner import (
     BaseTranslationRefiner,
     NoOpTranslationRefiner,
 )
-
-# routes/__init__.py re-exports the endpoint functions under their module names,
-# so `routes.health` is the handler rather than the module. Import by path.
-health_route = importlib.import_module("services.api_gateway.routes.health")
 
 AUDIO_BYTES = b"RIFF" + b"fake_wav_audio_data" + b"\x00" * 100
 

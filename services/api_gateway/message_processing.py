@@ -8,6 +8,7 @@ import uuid
 from typing import Any, Dict, Optional
 
 from fastapi import HTTPException, Request
+from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import UploadFile
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
@@ -534,7 +535,9 @@ async def process_audio_input(
             ),
         )
     file_bytes = await file.read()
-    processed_file_bytes = _validate_audio_payload(file, file_bytes, pipeline.validator)
+    processed_file_bytes = await run_in_threadpool(
+        _validate_audio_payload, file, file_bytes, pipeline.validator
+    )
     _validate_supported_languages(source_lang, target_lang)
 
     # Audio-Pipeline ausführen (Validation bereits durchgeführt).

@@ -2,17 +2,22 @@
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import io
 import math
 import os
 import struct
+import threading
 import wave
 from pathlib import Path
 
+import httpx
 import pytest
 from starlette.datastructures import UploadFile
 
+from services.api_gateway.app import app
+from services.api_gateway.audio_processing import WavAudioValidator
 from tests.gateway_contract.contract_support import TENANT_A, wav_bytes
 
 pytestmark = pytest.mark.usefixtures("speech_services")
@@ -141,6 +146,45 @@ def test_audio_file_over_the_limit_is_refused_before_reading(
     assert response.status_code == 413
     assert response.json()["detail"]["error_code"] == "FILE_TOO_LARGE"
     assert speech_services.calls == []
+
+
+def test_gateway_health_remains_responsive_while_audio_validation_is_running(
+    client, active_session, monkeypatch
+):
+    entered = threading.Event()
+    release = threading.Event()
+    validate = WavAudioValidator.validate
+
+    def blocking_validate(self, audio_bytes, *, normalize):
+        entered.set()
+        if not release.wait(5):
+            raise AssertionError("Gateway did not serve health during audio validation")
+        return validate(self, audio_bytes, normalize=normalize)
+
+    monkeypatch.setattr(WavAudioValidator, "validate", blocking_validate)
+
+    async def send():
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app), base_url="http://gateway.test"
+        ) as transport:
+            upload = asyncio.create_task(
+                transport.post(
+                    f"/api/admin/session/{active_session}/message",
+                    files={"file": ("speech.wav", wav_bytes(), "audio/wav")},
+                    data={"source_lang": "de", "target_lang": "en"},
+                )
+            )
+            try:
+                assert await asyncio.to_thread(entered.wait, 5)
+                health = await asyncio.wait_for(transport.get("/health"), timeout=2)
+                assert health.status_code == 200
+                assert not upload.done()
+            finally:
+                release.set()
+                response = await upload
+            assert response.status_code == 200
+
+    client.portal.call(send)
 
 
 def test_audio_is_validated_before_the_supported_language_check(
