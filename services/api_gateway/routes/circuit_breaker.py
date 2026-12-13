@@ -18,7 +18,7 @@ from typing import Annotated, Any, Dict, List
 
 from fastapi import APIRouter, Depends, HTTPException, status
 
-from ..auth import require_ssf_privileged_user
+from ..auth import require_ssf_privileged_user, require_ssf_user
 from ..circuit_breaker_client import CircuitBreakerServiceClient
 from ..dependencies import get_circuit_breaker_client
 
@@ -31,8 +31,9 @@ CIRCUIT_BREAKER_ROUTE_RESPONSES = {
     404: {"description": "Service or circuit breaker not found"},
     500: {"description": "Circuit breaker health operation failed"},
 }
+AUTHENTICATION_RESPONSE = {401: {"description": "A valid bearer token is required"}}
 CIRCUIT_BREAKER_RESET_AUTH_RESPONSES = {
-    401: {"description": "A valid bearer token is required"},
+    **AUTHENTICATION_RESPONSE,
     403: {"description": "The bearer token lacks the required role"},
 }
 CircuitBreakerClient = Annotated[CircuitBreakerServiceClient, Depends(get_circuit_breaker_client)]
@@ -40,7 +41,8 @@ CircuitBreakerClient = Annotated[CircuitBreakerServiceClient, Depends(get_circui
 
 @router.get(
     "/health/services",
-    responses={500: {"description": "Health status lookup failed"}},
+    dependencies=[Depends(require_ssf_user)],
+    responses={**AUTHENTICATION_RESPONSE, 500: {"description": "Health status lookup failed"}},
 )
 async def get_services_health(circuit_breaker_client: CircuitBreakerClient) -> Dict[str, Any]:
     """
@@ -59,7 +61,8 @@ async def get_services_health(circuit_breaker_client: CircuitBreakerClient) -> D
 
 @router.get(
     "/health/services/{service_name}",
-    responses=CIRCUIT_BREAKER_ROUTE_RESPONSES,
+    dependencies=[Depends(require_ssf_user)],
+    responses={**CIRCUIT_BREAKER_ROUTE_RESPONSES, **AUTHENTICATION_RESPONSE},
 )
 async def get_service_health(
     service_name: str, circuit_breaker_client: CircuitBreakerClient
@@ -96,7 +99,8 @@ async def get_service_health(
 
 @router.get(
     "/health/circuit-breakers",
-    responses={500: {"description": "Circuit breaker status lookup failed"}},
+    dependencies=[Depends(require_ssf_user)],
+    responses={**AUTHENTICATION_RESPONSE, 500: {"description": "Circuit breaker status lookup failed"}},
 )
 async def get_circuit_breakers_status(
     circuit_breaker_client: CircuitBreakerClient,
@@ -122,7 +126,8 @@ async def get_circuit_breakers_status(
 
 @router.get(
     "/health/degradation",
-    responses={500: {"description": "Degradation status lookup failed"}},
+    dependencies=[Depends(require_ssf_user)],
+    responses={**AUTHENTICATION_RESPONSE, 500: {"description": "Degradation status lookup failed"}},
 )
 async def get_degradation_status(circuit_breaker_client: CircuitBreakerClient) -> Dict[str, Any]:
     """
@@ -220,7 +225,8 @@ async def reset_all_circuit_breakers(
 
 @router.get(
     "/health/summary",
-    responses={500: {"description": "Health summary generation failed"}},
+    dependencies=[Depends(require_ssf_user)],
+    responses={**AUTHENTICATION_RESPONSE, 500: {"description": "Health summary generation failed"}},
 )
 async def get_health_summary(circuit_breaker_client: CircuitBreakerClient) -> Dict[str, Any]:
     """

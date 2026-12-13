@@ -641,11 +641,13 @@ GATEWAY_DESCRIPTION = """
 def create_app() -> FastAPI:
     """Build one gateway app. Its lifespan builds the app's own dependency container."""
     configure_logging()
+    production = os.getenv("ENVIRONMENT", "").lower() == "production"
     app = FastAPI(
         title=f"{DISPLAY_NAME} API Gateway",
         description=GATEWAY_DESCRIPTION,
         version="1.1.0",
         lifespan=lifespan,
+        openapi_url=None if production else "/openapi.json",
     )
     # This app's registry and series; every lifespan of the app reuses them.
     metrics = GatewayMetrics.build()
