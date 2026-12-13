@@ -22,7 +22,7 @@ load_production_endpoints
 required_services=(
   traefik asr translation tts api_gateway vllm redis clickhouse
   keycloak-postgres ssf-postgres keycloak frontend prometheus
-  grafana dcgm_exporter cadvisor node_exporter loki promtail
+  grafana dcgm_exporter cadvisor node_exporter loki alloy
 )
 
 all_containers_running() {

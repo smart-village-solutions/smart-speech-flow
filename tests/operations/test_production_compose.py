@@ -40,7 +40,7 @@ def test_production_compose_contains_the_running_workload():
         "prometheus",
         "grafana",
         "loki",
-        "promtail",
+        "alloy",
         "dcgm_exporter",
         "cadvisor",
         "node_exporter",

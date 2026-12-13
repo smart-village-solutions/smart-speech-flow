@@ -46,7 +46,7 @@ def test_health_script_checks_grafana_inside_its_unpublished_container():
 PRODUCTION_SERVICES = (
     "traefik asr translation tts api_gateway vllm redis clickhouse "
     "keycloak-postgres ssf-postgres keycloak frontend prometheus grafana "
-    "dcgm_exporter cadvisor node_exporter loki promtail"
+    "dcgm_exporter cadvisor node_exporter loki alloy"
 )
 
 
