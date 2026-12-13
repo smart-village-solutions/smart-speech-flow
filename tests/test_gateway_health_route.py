@@ -1,35 +1,24 @@
-"""The public /health route names unreachable services without their internals (#230)."""
+"""Public liveness reuses the background probes without opening connections."""
 
-from __future__ import annotations
+from unittest.mock import AsyncMock
 
-import importlib
+from fastapi.testclient import TestClient
 
-import pytest
-import requests
-
-# routes/__init__.py re-exports the handler under the module's name; import by path.
-health_route = importlib.import_module("services.api_gateway.routes.health")
+from services.api_gateway.app import app
 
 
-def test_an_unreachable_service_is_named_without_its_host_or_port(monkeypatch):
-    def refuse(url, timeout):
-        raise requests.ConnectionError(
-            f"HTTPConnectionPool(host='speech-internal', port=8000): {url}"
-        )
+def test_health_reads_the_cached_status_without_probing_services(gateway_dependencies, monkeypatch):
+    monitor = gateway_dependencies.service_health
+    probe = AsyncMock(side_effect=AssertionError("Liveness must not call a speech service"))
+    monkeypatch.setattr(monitor, "_perform_health_request", probe)
+    monitor.service_status["asr"].is_healthy = True
+    monitor.service_status["translation"].status_code = 503
+    monitor.service_status["tts"].error_message = "speech-internal:8000"
 
-    monkeypatch.setattr(health_route.requests, "get", refuse)
+    response = TestClient(app).get("/health")
 
-    result = health_route.health()
-
-    assert set(result["services"].values()) == {"nicht erreichbar"}
-    assert "speech-internal" not in str(result)
-
-
-def test_an_error_that_is_not_a_request_failure_is_not_hidden(monkeypatch):
-    def broken(url, timeout):
-        raise KeyError("bug")
-
-    monkeypatch.setattr(health_route.requests, "get", broken)
-
-    with pytest.raises(KeyError):
-        health_route.health()
+    assert response.status_code == 200
+    assert response.json() == {
+        "services": {"ASR": "ok", "Translation": "Fehler (503)", "TTS": "nicht erreichbar"}
+    }
+    probe.assert_not_awaited()

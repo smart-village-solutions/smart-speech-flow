@@ -16,7 +16,6 @@ Version: 1.0
 
 import asyncio
 import logging
-import os
 import time
 from dataclasses import dataclass
 from datetime import datetime
@@ -27,14 +26,10 @@ import aiohttp
 from .circuit_breaker import CircuitBreaker, CircuitBreakerConfig, CircuitState
 from .clock import utc_now
 from .graceful_degradation import GracefulDegradationManager
+from .service_urls import HEALTH_PATH, SERVICE_URLS
 
 logger = logging.getLogger(__name__)
-DEFAULT_HEALTH_PATH = "/health"
-SERVICE_SCHEME = os.environ.get("SERVICE_SCHEME", "http")
-
-
-def _service_base_url(host: str, port: int = 8000) -> str:
-    return f"{SERVICE_SCHEME}://{host}:{port}"
+DEFAULT_HEALTH_PATH = HEALTH_PATH
 
 
 @dataclass
@@ -115,35 +110,28 @@ class ServiceHealthManager:
 
     def _setup_default_services(self):
         """Setup Standard Services für Smart Speech Flow"""
-        # ASR Service
-        self.register_service(
-            ServiceEndpoint(
-                name="asr",
-                base_url=_service_base_url("asr"),
-                health_path=DEFAULT_HEALTH_PATH,
-                timeout=10.0,  # ASR kann länger dauern
+        for name, url in SERVICE_URLS.items():
+            service_name = name.lower()
+            self.register_service(
+                ServiceEndpoint(
+                    name=service_name,
+                    base_url=url.removesuffix(HEALTH_PATH),
+                    timeout=8.0 if service_name == "translation" else 10.0,
+                )
             )
-        )
 
-        # Translation Service
-        self.register_service(
-            ServiceEndpoint(
-                name="translation",
-                base_url=_service_base_url("translation"),
-                health_path=DEFAULT_HEALTH_PATH,
-                timeout=8.0,
-            )
-        )
-
-        # TTS Service
-        self.register_service(
-            ServiceEndpoint(
-                name="tts",
-                base_url=_service_base_url("tts"),
-                health_path=DEFAULT_HEALTH_PATH,
-                timeout=10.0,  # TTS kann länger dauern
-            )
-        )
+    def public_health_status(self) -> dict[str, str]:
+        """Report the last probe without disclosing internal errors or endpoints."""
+        services = {}
+        for name in SERVICE_URLS:
+            status = self.service_status[name.lower()]
+            if status.is_healthy:
+                services[name] = "ok"
+            elif status.status_code is not None:
+                services[name] = f"Fehler ({status.status_code})"
+            else:
+                services[name] = "nicht erreichbar"
+        return services
 
     def register_service(self, endpoint: ServiceEndpoint):
         """Registriert neuen Service für Health Monitoring"""

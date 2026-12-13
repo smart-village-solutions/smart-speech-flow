@@ -312,7 +312,10 @@ capability or a bearer token of the same tenant.
 - Health and operations: `GET /health`, `GET /metrics`, `/api/health/*`,
   `POST /api/admin/telemetry/probe` and
   `GET /api/websocket/monitoring/health`, which is public and reports only
-  aggregate counts. Connection metadata is served only by the admin
+  aggregate counts. `GET /health` responds with HTTP 200 while the gateway
+  is live and reports speech-service reachability from the last background
+  probe. Until the first successful probe, an unchecked service is reported
+  as unreachable. Connection metadata is served only by the admin
   `realtime/connections` routes above; see the monitoring contract in
   `docs/architecture/websocket-architecture.md`.
   The read-only circuit-breaker status routes are
