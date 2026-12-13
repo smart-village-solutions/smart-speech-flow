@@ -5,6 +5,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from services.api_gateway.auth import require_ssf_privileged_user
 from services.api_gateway.circuit_breaker_client import CircuitBreakerServiceClient
 from services.api_gateway.dependencies import get_circuit_breaker_client
 from services.api_gateway.routes import circuit_breaker
@@ -24,6 +25,7 @@ def client(circuit_breaker_client):
     app.add_middleware(UnhandledErrorMiddleware)
     app.include_router(circuit_breaker.router, prefix="/api")
     app.dependency_overrides[get_circuit_breaker_client] = lambda: circuit_breaker_client
+    app.dependency_overrides[require_ssf_privileged_user] = lambda: {}
     return TestClient(app, raise_server_exceptions=False)
 
 
