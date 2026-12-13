@@ -163,6 +163,13 @@ Prometheus interface on that network and remove any previous public router
 for it. The public liveness and aggregate WebSocket health endpoints remain
 available under the monitoring contract.
 
+An existing installation can publish the API alias, Prometheus and Grafana
+through Docker service labels instead of the file provider. Check the
+running router rules and the effective Compose configuration. Remove the
+previous public monitoring labels as part of the guarded configuration
+change and verify that no parallel alias rule exposes metrics or API docs.
+Updating the dynamic file alone leaves existing Docker routers in place.
+
 Both public API hosts apply a 33 MiB request limit to conversation session
 POSTs. Traefik buffers these requests before forwarding them. The gateway's
 smaller JSON limit still applies, and the proxy leaves WebSocket upgrades
