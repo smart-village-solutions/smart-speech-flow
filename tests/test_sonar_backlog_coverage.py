@@ -149,16 +149,20 @@ def test_translation_refiner_default_endpoint_and_enabled_configuration():
     assert refiner.endpoint == "https://llm:443"
 
 
-def test_service_health_helpers_use_configured_scheme():
-    service_health = reload_module(
-        "services.api_gateway.service_health",
-        {"SERVICE_SCHEME": "https"},
-    )
+def test_service_health_monitor_uses_configured_speech_service_urls(monkeypatch):
+    from services.api_gateway import service_health
+
+    local_urls = {
+        "ASR": "https://localhost:8001/health",
+        "Translation": "https://localhost:8002/health",
+        "TTS": "https://localhost:8003/health",
+    }
+    monkeypatch.setattr(service_health, "SERVICE_URLS", local_urls)
     manager = service_health.ServiceHealthManager()
-    assert service_health._service_base_url("asr") == "https://asr:8000"
-    assert manager.services["asr"].base_url == "https://asr:8000"
-    assert manager.services["translation"].base_url == "https://translation:8000"
-    assert manager.services["tts"].base_url == "https://tts:8000"
+
+    assert {name: endpoint.health_url for name, endpoint in manager.services.items()} == {
+        name.lower(): url for name, url in local_urls.items()
+    }
 
 
 @pytest.mark.asyncio

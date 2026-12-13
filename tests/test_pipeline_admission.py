@@ -27,7 +27,6 @@ from tests.pipeline_helpers import (
     SAFETY_TIMEOUT,
     TEXT_PIPELINE_SUCCESS,
     audio_request,
-    health_route,
     make_active_session,
     speech_pipeline,
     text_request,
@@ -1001,15 +1000,18 @@ class TestNonPipelineTrafficIsUnaffected:
 
     @pytest.mark.asyncio
     async def test_health_route_never_touches_the_bound(self):
-        """/health is a sync def served off the loop and holds no slot."""
+        """The gateway can serve cached health when every pipeline slot is busy."""
+        from services.api_gateway.app import app
+
         admission = _admission(1)
-
         async with _Saturated(admission):
-            with patch.object(health_route, "requests") as mock_requests:
-                mock_requests.get.return_value = Mock(status_code=200)
-                result = await asyncio.wait_for(asyncio.to_thread(health_route.health), timeout=1.0)
+            async with httpx.AsyncClient(
+                transport=httpx.ASGITransport(app=app), base_url="http://gateway.test"
+            ) as client:
+                response = await asyncio.wait_for(client.get("/health"), timeout=1.0)
 
-        assert set(result["services"].values()) == {"ok"}
+        assert response.status_code == 200
+        assert set(response.json()["services"]) == {"ASR", "Translation", "TTS"}
 
 
 class TestLifespanOwnership:
