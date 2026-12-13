@@ -171,7 +171,8 @@ jobs:
 
       - name: Start the gateway and validate the source-built dependency
         run: |
-          docker run --rm --network none --entrypoint python ssf-gateway-build-test -c             'from langdetect import detect; from services.api_gateway.app import create_app; assert detect("This is an English language detection check.") == "en"; assert create_app()'
+          docker run --rm --network none --entrypoint python ssf-gateway-build-test -c \
+            'from langdetect import detect; from services.api_gateway.app import create_app; assert detect("This is an English language detection check.") == "en"; assert create_app()'
 
   feedback-database:
     name: Feedback integration (PostgreSQL)
