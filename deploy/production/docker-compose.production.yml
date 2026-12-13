@@ -2,6 +2,8 @@ name: ssf-backend
 services:
   traefik:
     image: traefik@sha256:bf60d74737622fa3afae634d6d438eb3504befd8c31ea0d89728455e66f57cc2 # 3.7.22
+    tmpfs:
+    - /tmp:size=268435456,mode=1777
     command:
     - --api.dashboard=true
     - --log.level=DEBUG
@@ -490,7 +492,7 @@ services:
     restart: unless-stopped
     pull_policy: never
   grafana:
-    image: grafana/grafana@sha256:dd99fc996790aa7d70afa503d81df867f5be799277f5b63386a3e94b6f17181b # 12.4.17
+    image: grafana/grafana@sha256:7900d0d0177943236ecea4929428ef2aa8837a26a61bde5680c17957491e3f75 # 12.4.17-ubuntu
     restart: unless-stopped
     depends_on:
     - prometheus
