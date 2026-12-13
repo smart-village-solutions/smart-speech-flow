@@ -11,6 +11,7 @@ import wave
 from pathlib import Path
 
 import pytest
+from starlette.datastructures import UploadFile
 
 from tests.gateway_contract.contract_support import TENANT_A, wav_bytes
 
@@ -27,7 +28,6 @@ REQUIRED_SPECS = {
 
 NOT_WAV = b"not a wav file at all"
 TOO_SHORT = wav_bytes(0.05)
-OVERSIZED = b"\0" * (MAX_BYTES + 1)
 
 # What the validator reports for each input, identically on every route.
 INVALID_INPUTS = {
@@ -50,13 +50,6 @@ INVALID_INPUTS = {
             },
             "required_specs": REQUIRED_SPECS,
         },
-    ),
-    # One byte over the limit still reads "32.0MB": the size is rounded for display.
-    "oversized": (
-        OVERSIZED,
-        "FILE_TOO_LARGE",
-        "Audio file too large: 32.0MB. Maximum allowed: 32.0MB",
-        {"file_size_bytes": MAX_BYTES + 1, "max_size_bytes": MAX_BYTES, "file_size_mb": 32.0},
     ),
 }
 
@@ -131,6 +124,23 @@ def test_invalid_audio_messages_are_refused_before_the_pipeline(
     listing = client.get(f"/api/admin/session/{active_session}/messages").json()
     assert listing["messages"] == []
     assert not session_audio_dir(active_session).exists()
+
+
+@pytest.mark.parametrize(("role", "source"), [("admin", "de"), ("customer", "en")])
+def test_audio_file_over_the_limit_is_refused_before_reading(
+    client, active_session, speech_services, monkeypatch, role, source
+):
+    async def unexpected_read(*args, **kwargs):
+        pytest.fail("An oversized upload must not be read into memory")
+
+    monkeypatch.setattr(UploadFile, "read", unexpected_read)
+    response = _send_audio(
+        client, active_session, b"\0" * (MAX_BYTES + 1), role=role, source=source
+    )
+
+    assert response.status_code == 413
+    assert response.json()["detail"]["error_code"] == "FILE_TOO_LARGE"
+    assert speech_services.calls == []
 
 
 def test_audio_is_validated_before_the_supported_language_check(

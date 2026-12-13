@@ -8,6 +8,8 @@ import uuid
 from typing import Any, Dict, Optional
 
 from fastapi import HTTPException, Request
+from starlette.datastructures import UploadFile
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from .audio_storage import AudioStore, AudioVariant, scope_pipeline_audio_urls, scoped_audio_url
 from .log_safety import safe_session_ref, sanitize_log_value
@@ -36,6 +38,7 @@ from .pipeline_results import (
 from .quality_telemetry import QualityTelemetry
 from .quality_telemetry_schema import InputMode
 from .recording.message_archive import Acceptance, accept_message, archive_message
+from .request_body_policy import MAX_AUDIO_FILE_BYTES
 from .session_manager import TenantSessionManager
 from .session_models import ClientType, SessionMessage, SessionStatus
 from .session_store import SessionStoreConsistencyError
@@ -385,7 +388,7 @@ async def send_unified_message(
                 ),
             )
 
-    except HTTPException as exc:
+    except StarletteHTTPException as exc:
         recorder.record_http_failure(exc.status_code)
         _log_session_event("⚠️ HTTPException in send_unified_message", session_id)
         raise
@@ -523,6 +526,13 @@ async def process_audio_input(
         validate_session_languages(session, source_lang, target_lang, client_type)
 
     _validate_audio_file_input(file)
+    if isinstance(file, UploadFile) and file.size is not None and file.size > MAX_AUDIO_FILE_BYTES:
+        raise HTTPException(
+            status_code=413,
+            detail=create_error_response(
+                "FILE_TOO_LARGE", "Audio files must not exceed 32 MiB", {}
+            ),
+        )
     file_bytes = await file.read()
     processed_file_bytes = _validate_audio_payload(file, file_bytes, pipeline.validator)
     _validate_supported_languages(source_lang, target_lang)
