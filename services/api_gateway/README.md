@@ -310,11 +310,17 @@ capability or a bearer token of the same tenant.
   ratings is still accepted for browsers holding a frontend from before the
   Studio forms, and is retired after the deploy.
 - Health and operations: `GET /health`, `GET /metrics`, `/api/health/*`,
-  `/api/admin/circuit-breakers/*`, `POST /api/admin/telemetry/probe` and
+  `POST /api/admin/telemetry/probe` and
   `GET /api/websocket/monitoring/health`, which is public and reports only
   aggregate counts. Connection metadata is served only by the admin
   `realtime/connections` routes above; see the monitoring contract in
   `docs/architecture/websocket-architecture.md`.
+  The read-only circuit-breaker status routes are
+  `/api/health/services`, `/api/health/services/{service_name}`,
+  `/api/health/circuit-breakers`, `/api/health/degradation` and
+  `/api/health/summary` (used by the dashboard).
+  Both `POST /api/admin/circuit-breakers/*` reset routes require a verified
+  bearer token with the configured `KEYCLOAK_REQUIRED_ROLE`.
 - Language lists: `GET /api/languages/supported` and its alias `GET /languages`.
 
 `tests/gateway_contract/snapshots/openapi.json` is the complete, pinned

@@ -10,6 +10,8 @@ from __future__ import annotations
 import pytest
 import requests
 
+from services.api_gateway.app import app
+from services.api_gateway.auth import KeycloakSettings, require_ssf_user
 from tests.gateway_contract.conftest import (
     REFINER_MODEL,
     REFINER_SKIPPED_TARGET,
@@ -262,10 +264,29 @@ def test_an_open_breaker_is_busy_until_its_recovery_window_ends(
     assert _history(client, active_session) == []
 
 
+@pytest.mark.parametrize("reset_path", ["asr/reset", "reset-all"])
+def test_breaker_resets_require_a_privileged_operator(client, identity, reset_path):
+    path = f"/api/admin/circuit-breakers/{reset_path}"
+    assert client.post(path).status_code == 403
+
+    identity.unauthenticated()
+    response = client.post(path)
+    assert response.status_code == 401
+    assert response.headers["WWW-Authenticate"] == "Bearer"
+
+
 @pytest.mark.parametrize("service", sorted(AUDIO_STAGES))
 def test_an_open_breaker_is_reported_and_an_operator_reset_closes_it(
-    client, active_session, speech_services, service
+    client, active_session, speech_services, service, identity, monkeypatch
 ):
+    monkeypatch.setitem(
+        app.dependency_overrides,
+        require_ssf_user,
+        lambda: {
+            **identity.claims(),
+            "realm_access": {"roles": [KeycloakSettings.from_environment().required_role]},
+        },
+    )
     _open_breaker(client, active_session, speech_services, service)
 
     summary = client.get("/api/health/summary").json()
@@ -407,9 +428,7 @@ def test_a_skipped_target_language_is_never_sent_to_the_refiner(client, conversa
     assert step["refinement_comparison"]["primary_status"] == "skipped"
 
 
-def test_without_refinement_no_step_is_recorded(
-    conversations, active_session, speech_services
-):
+def test_without_refinement_no_step_is_recorded(conversations, active_session, speech_services):
     speech_services.tts_text = "Guten Tag."
 
     response = conversations.send_text(active_session)
