@@ -1,0 +1,78 @@
+name: Production registry image scan
+
+on:
+  pull_request:
+    paths:
+      - deploy/production/docker-compose.production.yml
+      - .github/workflows/production-image-scan.yml
+  push:
+    branches: [main]
+    paths:
+      - deploy/production/docker-compose.production.yml
+      - .github/workflows/production-image-scan.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    outputs:
+      images: ${{ steps.pins.outputs.images }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Inventory the image digests declared in production Compose
+        id: pins
+        shell: python
+        run: |
+          import json
+          import os
+          import re
+          from pathlib import Path
+
+          compose = Path("deploy/production/docker-compose.production.yml").read_text()
+          pins = re.findall(r"^\s*image:\s+(\S+@sha256:[0-9a-f]{64})([^\n]*)$", compose, re.M)
+          if not pins or any(not re.fullmatch(r"\s+#\s+\S+\s*", comment) for _, comment in pins):
+              raise SystemExit("Every production digest pin must have its version as a comment")
+          images = sorted({image for image, _ in pins})
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              print(f"images={json.dumps(images)}", file=output)
+
+  scan:
+    needs: inventory
+    name: Scan production registry image ${{ strategy.job-index }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ${{ fromJSON(needs.inventory.outputs.images) }}
+    steps:
+      - name: Install Grype
+        run: |
+          set -euo pipefail
+          grype_dir="$(mktemp -d "$RUNNER_TEMP/grype.XXXXXXXX")"
+          archive="$grype_dir/grype.tar.gz"
+          curl --fail --silent --show-error --location --retry 3 \
+            https://github.com/anchore/grype/releases/download/v0.122.1/grype_0.122.1_linux_amd64.tar.gz \
+            --output "$archive"
+          printf '%s  %s\n' f1ba7e2917ee1395618de20a98da0aa7c0fb1788927797651047c50502a37538 "$archive" | sha256sum --check
+          tar -xzf "$archive" -C "$grype_dir" grype
+          echo "$grype_dir" >> "$GITHUB_PATH"
+
+      - name: Scan Linux AMD64 registry image and fail on critical vulnerabilities
+        env:
+          IMAGE: ${{ matrix.image }}
+        run: grype "registry:$IMAGE" --platform linux/amd64 --fail-on critical --output json > "$RUNNER_TEMP/grype.json"
+
+      - name: Upload scan report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: production-grype-${{ strategy.job-index }}
+          path: ${{ runner.temp }}/grype.json
+          if-no-files-found: warn
