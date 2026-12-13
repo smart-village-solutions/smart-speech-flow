@@ -3,6 +3,8 @@
 
 set -e
 
+source "$(dirname "${BASH_SOURCE[0]}")/lib/grafana-backup.sh"
+
 # Configuration
 PROJECT_ROOT="/root/projects/ssf-backend"
 BACKUP_ROOT="${PROJECT_ROOT}/backups"
@@ -46,22 +48,7 @@ backup_grafana() {
         log_info "Grafana database backed up"
     fi
 
-    # Export dashboards via API
-    if [ -f "${PROJECT_ROOT}/.env" ]; then
-        PASSWORD=$(grep GRAFANA_ADMIN_PASSWORD "${PROJECT_ROOT}/.env" | cut -d'=' -f2)
-        if [ -n "$PASSWORD" ] && curl -s http://localhost:3000/api/health > /dev/null 2>&1; then
-            mkdir -p "${backup_dir}/grafana-dashboards"
-            curl -s -u "admin:${PASSWORD}" http://localhost:3000/api/search?type=dash-db | \
-                jq -r '.[] | .uid' 2>/dev/null | while read -r uid; do
-                    if [ -n "$uid" ]; then
-                        curl -s -u "admin:${PASSWORD}" \
-                            "http://localhost:3000/api/dashboards/uid/${uid}" \
-                            > "${backup_dir}/grafana-dashboards/${uid}.json"
-                    fi
-                done
-            log_info "Grafana dashboards exported"
-        fi
-    fi
+    export_grafana_dashboards "${PROJECT_ROOT}/.env" "${backup_dir}/grafana-dashboards"
 }
 
 # Backup Prometheus data (recent)

@@ -46,12 +46,12 @@ WARNINGS=0
 # Function to run a check
 run_check() {
     local name=$1
-    local command=$2
-    local warning_only=${3:-false}
+    local warning_only=$2
+    shift 2
 
     echo -e "${BLUE}Running $name...${NC}"
 
-    if eval "$command"; then
+    if "$@"; then
         echo -e "${GREEN}✓ $name: PASSED${NC}"
         ((PASSED++))
     else
@@ -67,22 +67,22 @@ run_check() {
 }
 
 # 1. Code Formatting Check
-run_check "Black Code Formatting" "black --check services/"
+run_check "Black Code Formatting" false black --check services/
 
 # 2. Import Sorting Check
-run_check "Import Sorting (isort)" "isort --check-only services/"
+run_check "Import Sorting (isort)" false isort --check-only services/
 
 # 3. Linting Check
-run_check "Linting (flake8)" "flake8 services/ --statistics"
+run_check "Linting (flake8)" false flake8 services/ --statistics
 
 # 4. Security Analysis
-run_check "Security Analysis (bandit)" "bandit -r services/ -ll" true
+run_check "Security Analysis (bandit)" true bandit -r services/ -ll
 
 # 5. Dependency Vulnerabilities
-run_check "Dependency Security (pip-audit)" "pip-audit --desc" true
+run_check "Dependency Security (pip-audit)" true pip-audit --desc
 
 # 6. Type Checking (warning only during gradual adoption)
-run_check "Type Checking (mypy)" "mypy services/api_gateway/ --ignore-missing-imports" true
+run_check "Type Checking (mypy)" true mypy services/api_gateway/ --ignore-missing-imports
 
 # Summary
 echo -e "${BLUE}=== QUALITY CHECK SUMMARY ===${NC}"
