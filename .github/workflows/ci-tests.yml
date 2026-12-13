@@ -130,6 +130,21 @@ jobs:
           path: ${{ runner.temp }}/frontend-grype.json
           if-no-files-found: error
 
+  gateway-image:
+    name: Gateway production image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Build the release Dockerfile
+        run: docker build --file services/api_gateway/Dockerfile --tag ssf-gateway-build-test .
+
+      - name: Start the gateway and validate the source-built dependency
+        run: |
+          docker run --rm --network none --entrypoint python ssf-gateway-build-test -c             'from langdetect import detect; from services.api_gateway.app import create_app; assert detect("This is an English language detection check.") == "en"; assert create_app()'
+
   feedback-database:
     name: Feedback integration (PostgreSQL)
     runs-on: ubuntu-latest
