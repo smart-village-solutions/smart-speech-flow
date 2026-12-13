@@ -100,7 +100,10 @@ async def get_service_health(
 @router.get(
     "/health/circuit-breakers",
     dependencies=[Depends(require_ssf_user)],
-    responses={**AUTHENTICATION_RESPONSE, 500: {"description": "Circuit breaker status lookup failed"}},
+    responses={
+        **AUTHENTICATION_RESPONSE,
+        500: {"description": "Circuit breaker status lookup failed"},
+    },
 )
 async def get_circuit_breakers_status(
     circuit_breaker_client: CircuitBreakerClient,
