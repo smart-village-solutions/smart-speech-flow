@@ -71,7 +71,8 @@ platform_is_healthy() {
   api_is_healthy || { log_error "API pipeline health check failed"; return 1; }
   production_compose exec -T prometheus wget -qO- http://127.0.0.1:9090/-/healthy \
     | grep -q 'Prometheus Server is Healthy' || { log_error "Prometheus health check failed"; return 1; }
-  production_compose exec -T grafana wget -qO- http://127.0.0.1:3000/api/health \
+  production_compose exec -T grafana curl --disable --fail --silent --show-error --max-time 10 \
+    http://127.0.0.1:3000/api/health \
     | jq -e '.database == "ok"' >/dev/null || { log_error "Grafana health check failed"; return 1; }
   production_compose exec -T keycloak bash -ec 'exec 3<>/dev/tcp/127.0.0.1/9000; printf "GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n" >&3; grep -q "200 OK" <&3' \
     || { log_error "Keycloak health check failed"; return 1; }
