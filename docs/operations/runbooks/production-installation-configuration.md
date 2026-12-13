@@ -150,9 +150,22 @@ with the new metadata for origins, display name, branding profile and legal
 fallback. The previous Kassel image is recorded in `known-good-images.lock` for
 recovery with its matching Compose revision.
 
-Review `deploy/production/kassel-traefik.yml.example` against the active
-installation routes. At rollout, install the file as
-`traefik/dynamic/installation.yml` to retain the API alias and monitoring
-routes. Confirm the frontend, API, Auth, API alias and monitoring routes
-after the guarded apply. Keep the matching previous deployment, configuration
-and image available for rollback.
+Review `deploy/production/kassel-traefik.yml.example` against all active
+routers for the installation before the guarded apply. The two public API
+routers exclude metrics and API documentation. Continue scraping
+`api_gateway:8000` from Prometheus over the Docker network. Keep the
+Prometheus interface on that network and remove any previous public router
+for it. The public liveness and aggregate WebSocket health endpoints remain
+available under the monitoring contract.
+
+Both public API hosts apply a 33 MiB request limit to conversation session
+POSTs. Traefik buffers these requests before forwarding them. The gateway's
+smaller JSON limit still applies, and the proxy leaves WebSocket upgrades
+and other GET responses outside the buffering route.
+
+Use the Grafana route with Traefik 3 and replace the example loopback ranges
+with the approved operator VPN CIDRs. Grafana still requires its own login.
+After applying, verify the frontend, API, Auth, API alias, internal scrape and
+Grafana access from an approved operator client. Verify that an external client
+cannot reach the restricted routes. Keep the previous matching deployment,
+configuration and image available for rollback.

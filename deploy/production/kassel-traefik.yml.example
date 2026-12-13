@@ -1,26 +1,24 @@
 http:
   routers:
     kassel-api-alias:
-      rule: 'Host(`ssf.smart-village.solutions`)'
+      rule: 'Host(`ssf.smart-village.solutions`) && !(Path(`/metrics`) || PathPrefix(`/metrics/`) || Path(`/docs`) || PathPrefix(`/docs/`) || Path(`/redoc`) || PathPrefix(`/redoc/`) || Path(`/openapi.json`) || PathPrefix(`/openapi.json/`))'
       entryPoints: [websecure]
       service: api_gateway@docker
       tls:
         certResolver: le
-    kassel-prometheus:
-      rule: 'Host(`prometheus-ssf.smart-village.solutions`)'
+    kassel-api-session-posts:
+      rule: 'Host(`ssf.smart-village.solutions`) && Method(`POST`) && (PathPrefix(`/api/admin/session/`) || PathPrefix(`/api/customer/session/`))'
       entryPoints: [websecure]
-      service: kassel-prometheus
+      priority: 1000
+      service: api_gateway@docker
+      middlewares: [ssf-session-body-limit@docker]
       tls:
         certResolver: le
-    kassel-prometheus-http:
-      rule: 'Host(`prometheus-ssf.smart-village.solutions`)'
-      entryPoints: [web]
-      middlewares: [kassel-monitoring-https]
-      service: kassel-prometheus
     kassel-grafana:
       rule: 'Host(`grafana-ssf.smart-village.solutions`)'
       entryPoints: [websecure]
       service: kassel-grafana
+      middlewares: [kassel-monitoring-operators]
       tls:
         certResolver: le
     kassel-grafana-http:
@@ -29,14 +27,14 @@ http:
       middlewares: [kassel-monitoring-https]
       service: kassel-grafana
   middlewares:
+    kassel-monitoring-operators:
+      ipAllowList:
+        # Set the approved operator VPN CIDRs before applying this file.
+        sourceRange: ['127.0.0.1/32', '::1/128']
     kassel-monitoring-https:
       redirectScheme:
         scheme: https
   services:
-    kassel-prometheus:
-      loadBalancer:
-        servers:
-          - url: http://prometheus:9090
     kassel-grafana:
       loadBalancer:
         servers:
