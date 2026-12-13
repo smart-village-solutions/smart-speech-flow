@@ -138,15 +138,16 @@ Registry index digests for the common infrastructure targets:
 - Prometheus `prom/prometheus@sha256:a6f2ddb4d32d78318cb4b13444db5bc15121785be19b74599ae1067a9a20761c`
 - node-exporter `prom/node-exporter@sha256:7296504d4ada44b7d7ab4431e27e9f9900d8488f8d55842f4b12ae2704e16dfe`
 
-The Grafana 12.4.17 candidate started on an isolated copy of the Kassel
-SQLite database. The database integrity check passed, and the dashboard and
-data-source counts were preserved. Run the operator checks above before
-promoting the image. Keep the Promtail-to-Alloy cutover in a separate
-maintenance step and verify log ingestion before removing Promtail.
+Kassel runs Grafana 12.4.17 Ubuntu. On 2026-12-13, its production SQLite
+integrity check passed, the backup API listed four dashboards, and ClickHouse,
+Loki, and Prometheus each passed a data-source health check. External access
+was denied outside the operator VPN. Prometheus 3.17.0, node-exporter 1.13.1,
+and OpenTelemetry Collector 0.167.0 were verified with historical time series
+and the previously healthy scrape targets. Keep the Promtail-to-Alloy cutover
+in a separate maintenance step and verify historical reads and new ingestion.
 
-The production registry-image CI job scans each digest in Compose for Linux
-AMD64 and retains the reports. Review the scan for each candidate and repeat
-it against the installation-specific build images before promotion.
+Scan each production image for the host architecture, including
+installation-specific builds, and review the report before promotion.
 
 Apply platform updates independently of recording activation. Keep the last
 known-good images and their matching configuration for recovery.
