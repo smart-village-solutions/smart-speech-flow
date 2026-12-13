@@ -20,6 +20,19 @@ Investigate the container labels and the Loki ingestion rate limit before
 raising the limit. Do not re-enable Loki or Promtail container collection;
 their logs are intentionally available through `docker logs`.
 
+## Upgrading Loki with Promtail in service
+
+Production uses `monitoring/loki-production-config.yaml` with Loki 3.7 and the
+existing v11 BoltDB index. Preserve access to historical logs when upgrading.
+Take a protected copy of the complete data directory while Loki is stopped,
+including the WAL, and keep the previous image and configuration. Verify the
+candidate configuration and test historical queries against a copy first.
+
+Recreate Loki alone for this upgrade. Confirm Loki readiness, a historical
+query, new Promtail entries and the Prometheus collector target. If a check
+fails, stop Loki and restore the previous image, configuration and saved data
+before restarting it. Leave Promtail running throughout the Loki upgrade.
+
 ## Deployment verification
 
 After applying the production Compose definition, run:
