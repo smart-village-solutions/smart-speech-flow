@@ -1,14 +1,17 @@
 """Tenant-isolated delivery audio: its paths, its session deletion and its stray-file cleanup."""
 
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import logging
 import os
 import shutil
+import tempfile
 import time
 
 import pytest
 
 from services.api_gateway.audio_storage import (
+    AudioQuotaExceededError,
     AudioStore,
     AudioVariant,
     audio_path,
@@ -403,16 +406,50 @@ def test_a_directory_whose_audio_expires_in_separate_passes_is_removed(tmp_path)
 
 
 def test_a_save_survives_the_cleanup_removing_its_fresh_directory(tmp_path, monkeypatch) -> None:
-    real_write = Path.write_bytes
+    create_temporary = tempfile.NamedTemporaryFile
     removed = []
 
-    def removed_first(self, data):
+    def removed_first(*args, **kwargs):
         if not removed:
-            removed.append(self)
+            removed.append(kwargs["dir"])
             shutil.rmtree(_session_dir(tmp_path))
-        return real_write(self, data)
+        return create_temporary(*args, **kwargs)
 
-    monkeypatch.setattr(Path, "write_bytes", removed_first)
+    monkeypatch.setattr(tempfile, "NamedTemporaryFile", removed_first)
     stored = save_audio(KEY, "msg-1", AudioVariant.ORIGINAL, b"RIFF", base_dir=tmp_path)
 
     assert removed and stored.read_bytes() == b"RIFF"
+
+
+def test_delivery_quota_counts_both_variants_and_replacements(tmp_path):
+    store = AudioStore(tmp_path, session_quota_bytes=8, tenant_quota_bytes=12)
+    original = store.save(KEY, "first", AudioVariant.ORIGINAL, b"12345")
+    translated = store.save(KEY, "first", AudioVariant.TRANSLATED, b"678")
+    assert original.read_bytes() == b"12345"
+    with pytest.raises(AudioQuotaExceededError, match="session quota"):
+        store.save(KEY, "first", AudioVariant.TRANSLATED, b"6789")
+    assert translated.read_bytes() == b"678"
+
+    other_session = TenantSessionKey(KEY.tenant_id, "ABC67890")
+    store.save(other_session, "first", AudioVariant.ORIGINAL, b"1234")
+    with pytest.raises(AudioQuotaExceededError, match="tenant quota"):
+        store.save(other_session, "second", AudioVariant.TRANSLATED, b"1")
+
+    unrelated_tenant = TenantSessionKey("tenant-b", KEY.session_id)
+    store.save(unrelated_tenant, "first", AudioVariant.ORIGINAL, b"12345678")
+    store.delete_session(KEY)
+    store.save(other_session, "second", AudioVariant.TRANSLATED, b"1234")
+
+
+def test_delivery_quota_serializes_two_stores_sharing_a_mount(tmp_path):
+    def save(message_id):
+        store = AudioStore(tmp_path, session_quota_bytes=5, tenant_quota_bytes=5)
+        try:
+            store.save(KEY, message_id, AudioVariant.ORIGINAL, b"1234")
+        except AudioQuotaExceededError:
+            return False
+        return True
+
+    with ThreadPoolExecutor(max_workers=2) as workers:
+        assert sorted(workers.map(save, ["first", "second"])) == [False, True]
+    assert len(list(tmp_path.rglob("*.wav"))) == 1

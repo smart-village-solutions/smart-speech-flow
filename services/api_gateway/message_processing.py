@@ -436,7 +436,8 @@ async def _complete_message(
         original_audio=original_audio,
     )
     original_audio_available = (
-        _store_audio_artifacts(
+        await run_in_threadpool(
+            _store_audio_artifacts,
             key,
             client_type,
             message_id,
@@ -453,7 +454,8 @@ async def _complete_message(
         message_id=message_id,
         original_audio_available=original_audio_available,
     )
-    translated_audio_available = _store_translated_audio(
+    translated_audio_available = await run_in_threadpool(
+        _store_translated_audio,
         key,
         message_id,
         result.get("audio_bytes"),
