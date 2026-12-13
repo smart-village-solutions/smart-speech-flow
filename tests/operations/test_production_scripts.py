@@ -307,6 +307,44 @@ def test_deploy_check_accepts_the_configured_routes_and_frontend_image(tmp_path,
     assert (tmp_path / "docker.log").read_text() == "up\n"
 
 
+@pytest.mark.parametrize("address", ["127.0.0.1", "::1"])
+def test_deploy_check_accepts_a_loopback_gateway_port(tmp_path, address):
+    environment = fake_deploy_environment(tmp_path, KASSEL)
+    rendered = json.loads(environment["FAKE_RENDERED_COMPOSE"])
+    rendered["services"]["api_gateway"]["ports"] = [
+        {"host_ip": address, "target": 8000, "published": "8000"}
+    ]
+    environment["FAKE_RENDERED_COMPOSE"] = json.dumps(rendered)
+
+    result = run_script("scripts/deploy-production.sh", "--apply", environment=environment)
+
+    assert result.returncode == 0, result.stderr
+    assert (tmp_path / "docker.log").read_text() == "up\n"
+
+
+@pytest.mark.parametrize(
+    "gateway_config",
+    [
+        {"ports": [{"target": 8000, "published": "8000"}]},
+        {"ports": [{"host_ip": "0.0.0.0", "target": 8000, "published": "8000"}]},
+        {"ports": [{"host_ip": "::", "target": 8000, "published": "8000"}]},
+        {"network_mode": "host"},
+    ],
+    ids=["implicit-address", "public-ipv4", "public-ipv6", "host-network"],
+)
+def test_deploy_check_rejects_direct_gateway_exposure(tmp_path, gateway_config):
+    environment = fake_deploy_environment(tmp_path, KASSEL)
+    rendered = json.loads(environment["FAKE_RENDERED_COMPOSE"])
+    rendered["services"]["api_gateway"].update(gateway_config)
+    environment["FAKE_RENDERED_COMPOSE"] = json.dumps(rendered)
+
+    result = run_script("scripts/deploy-production.sh", "--apply", environment=environment)
+
+    assert result.returncode == 1
+    assert "Gateway host ports must be unpublished or bound to loopback" in result.stderr
+    assert not (tmp_path / "docker.log").exists()
+
+
 def test_deploy_check_rejects_an_api_route_with_public_monitoring(tmp_path):
     environment = fake_deploy_environment(tmp_path, KASSEL)
     rendered = json.loads(environment["FAKE_RENDERED_COMPOSE"])

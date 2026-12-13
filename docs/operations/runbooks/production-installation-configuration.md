@@ -152,6 +152,14 @@ installation-specific builds, and review the report before promotion.
 Apply platform updates independently of recording activation. Keep the last
 known-good images and their matching configuration for recovery.
 
+## Gateway network access
+
+Public gateway traffic enters through Traefik over HTTPS. Keep the gateway's
+container port on the shared Docker network. If local diagnostics require a
+host port, bind it to `127.0.0.1` or `::1`. The deployment check validates the
+rendered Compose configuration, including installation overrides, before
+starting services.
+
 ## Migrate Kassel to the explicit settings
 
 Add these values to the host's existing `.env`.

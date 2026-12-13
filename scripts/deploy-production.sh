@@ -67,6 +67,15 @@ validate_production_config() {
     return 1
   }
 
+  jq -e '
+    .services.api_gateway |
+    .network_mode != "host" and
+      all(.ports[]?; .host_ip == "127.0.0.1" or .host_ip == "::1")
+  ' >/dev/null <<<"$rendered" || {
+    log_error 'Gateway host ports must be unpublished or bound to loopback'
+    return 1
+  }
+
   jq -e --arg frontend "$SSF_FRONTEND_HOST" --arg api "$SSF_API_HOST" \
     --arg auth "$SSF_AUTH_HOST" --arg studio_runtime "$STUDIO_RUNTIME_CONFIGURATION_BASE_URL" \
     --arg email "$SSF_ACME_EMAIL" --arg image "$SSF_FRONTEND_IMAGE" \
