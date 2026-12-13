@@ -356,6 +356,10 @@ def get_guest_grace_window(connection: HTTPConnection) -> timedelta:
     return _container(connection).guest_grace_window
 
 
+def get_service_health_manager(connection: HTTPConnection) -> ServiceHealthManager:
+    return _container(connection).service_health
+
+
 def get_circuit_breaker_client(connection: HTTPConnection) -> CircuitBreakerServiceClient:
     return _container(connection).circuit_breaker_client
 
