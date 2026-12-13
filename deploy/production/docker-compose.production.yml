@@ -565,13 +565,13 @@ services:
     - /sys:/host/sys:ro
     pull_policy: never
   loki:
-    image: grafana/loki@sha256:eb92f1a439171542fd718f929fad38c917b3cad15ec830ba4742e2ba5ab03313 # 2.9.3
+    image: grafana/loki@sha256:4c86f2ad5003304c8da84d29da2279b04eb999d716f8089c88e4fa4a44b0781e # 3.7.11
     restart: unless-stopped
     command: -config.file=/etc/loki/config.yaml
     expose:
     - '3100'
     volumes:
-    - ../../monitoring/loki-config.yaml:/etc/loki/config.yaml:ro
+    - ../../monitoring/loki-production-config.yaml:/etc/loki/config.yaml:ro
     - ../../monitoring/loki-data:/loki
     pull_policy: never
   promtail:
