@@ -38,7 +38,21 @@ jobs:
           pins = re.findall(r"^\s*image:\s+(\S+@sha256:[0-9a-f]{64})([^\n]*)$", compose, re.M)
           if not pins or any(not re.fullmatch(r"\s+#\s+\S+\s*", comment) for _, comment in pins):
               raise SystemExit("Every production digest pin must have its version as a comment")
-          images = sorted({image for image, _ in pins})
+          # Keep scanning deployed pins while evaluating their replacements.
+          candidates = {
+              "grafana/grafana@sha256:7900d0d0177943236ecea4929428ef2aa8837a26a61bde5680c17957491e3f75",  # 12.4.17-ubuntu
+              "grafana/loki@sha256:4c86f2ad5003304c8da84d29da2279b04eb999d716f8089c88e4fa4a44b0781e",  # 3.7.11
+              "grafana/alloy@sha256:74a1164f67d9ca7aa08e2d83cbe757bfcc1347376f89b90ac41ab1b668881ee9",  # 1.22.1
+              "prom/prometheus@sha256:a6f2ddb4d32d78318cb4b13444db5bc15121785be19b74599ae1067a9a20761c",  # 3.17.0
+              "prom/node-exporter@sha256:7296504d4ada44b7d7ab4431e27e9f9900d8488f8d55842f4b12ae2704e16dfe",  # 1.13.1
+              "redis@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe",  # 7.4.12-alpine
+              "postgres@sha256:69bacad2d537e24ac7f3e54cf875c3f0c2e8a985a40db3f63d27ab777748cd67",  # 17.12-alpine3.25
+              "otel/opentelemetry-collector-contrib@sha256:f563e1c93442c64c14b6922c9ec92ef611b74af509987e17014e685d64f2b8d0",  # 0.167.0
+              "ghcr.io/google/cadvisor@sha256:4929b70e82079d001d0028b85d6a4dd25ad4666b719455c9542b983489963916",  # 0.61.1
+              "nvcr.io/nvidia/k8s/dcgm-exporter@sha256:6cb85cec88759cd5c71565db2dc9b77588ab3a43981bdc87ac5258589bdee1ed",  # 4.8.0-4.10.0-distroless
+              "vllm/vllm-openai@sha256:626d4b152473e627bf5e90e91e4e37a654e9e3701c27926e89acec55a6cc3c56",  # 0.35.0
+          }
+          images = sorted({image for image, _ in pins} | candidates)
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
               print(f"images={json.dumps(images)}", file=output)
 
