@@ -95,13 +95,15 @@ describe('policy mode', () => {
 });
 
 describe('nginxSecurityHeaders', () => {
-  it('sends the policy and the framing, sniffing and XSS headers on every response', () => {
+  it('sends the policy and the framing and browser security headers on every response', () => {
     expect(nginxSecurityHeaders("default-src 'none'", 'report-only')).toBe(
       [
         `add_header Content-Security-Policy-Report-Only "default-src 'none'" always;`,
         'add_header X-Frame-Options "DENY" always;',
         'add_header X-Content-Type-Options "nosniff" always;',
-        'add_header X-XSS-Protection "1; mode=block" always;',
+        'add_header Referrer-Policy "no-referrer" always;',
+        'add_header Permissions-Policy "microphone=(self), camera=(), geolocation=()" always;',
+        'add_header Cross-Origin-Opener-Policy "same-origin" always;',
         '',
       ].join('\n')
     );

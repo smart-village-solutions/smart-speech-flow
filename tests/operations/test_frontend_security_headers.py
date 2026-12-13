@@ -34,7 +34,9 @@ EXPECTED = {
     "content-security-policy": POLICY,
     "x-frame-options": "DENY",
     "x-content-type-options": "nosniff",
-    "x-xss-protection": "1; mode=block",
+    "referrer-policy": "no-referrer",
+    "permissions-policy": "microphone=(self), camera=(), geolocation=()",
+    "cross-origin-opener-policy": "same-origin",
 }
 
 pytestmark = pytest.mark.integration
@@ -89,6 +91,8 @@ def frontend():
 def _assert_security_headers(headers: dict[str, str]) -> None:
     assert {name: headers.get(name) for name in EXPECTED} == EXPECTED
     assert "content-security-policy-report-only" not in headers
+    assert "x-xss-protection" not in headers
+    assert headers.get("server") == "nginx"
 
 
 @pytest.mark.parametrize(

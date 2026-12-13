@@ -7,8 +7,11 @@ deploy records, and the monitor that compares the live site with it (#620).
 
 ## What the image sends
 
-Every response carries a strict Content-Security-Policy, `X-Frame-Options:
-DENY`, `nosniff` and `X-XSS-Protection`. The policy is written at image build
+Responses carry the selected Content Security Policy, frame protection, and
+`nosniff`. They omit referrers, allow microphone access on the frontend's
+own origin, disable camera and geolocation, and isolate cross-origin opener
+relationships. The Nginx server header omits the version. The content policy
+is written at image build
 time from the build values (`services/frontend/security/securityPolicy.ts`), so the
 API, socket and Keycloak origins are always the ones compiled into the bundle.
 The build argument `SSF_CSP_MODE` selects `report-only` (the default) or
