@@ -16,6 +16,7 @@ import httpx
 import pytest
 from starlette.datastructures import UploadFile
 
+from services.api_gateway import message_processing
 from services.api_gateway.app import app
 from services.api_gateway.audio_processing import WavAudioValidator
 from tests.gateway_contract.contract_support import TENANT_A, wav_bytes
@@ -145,6 +146,36 @@ def test_audio_file_over_the_limit_is_refused_before_reading(
 
     assert response.status_code == 413
     assert response.json()["detail"]["error_code"] == "FILE_TOO_LARGE"
+    assert speech_services.calls == []
+
+
+def test_audio_file_without_size_metadata_is_read_at_most_to_the_limit_plus_one(
+    client, active_session, speech_services, monkeypatch
+):
+    limit = 64
+    read_sizes = []
+    parse_audio_form = message_processing._parse_audio_form
+    upload_read = UploadFile.read
+
+    async def parse_without_size(request):
+        file, source, target = await parse_audio_form(request)
+        file.size = None
+        return file, source, target
+
+    async def record_read_size(file, size=-1):
+        content = await upload_read(file, size)
+        read_sizes.append((size, len(content)))
+        return content
+
+    monkeypatch.setattr(message_processing, "MAX_AUDIO_FILE_BYTES", limit)
+    monkeypatch.setattr(message_processing, "_parse_audio_form", parse_without_size)
+    monkeypatch.setattr(UploadFile, "read", record_read_size)
+
+    response = _send_audio(client, active_session, b"\0" * (limit + 10), role="admin", source="de")
+
+    assert response.status_code == 413
+    assert response.json()["detail"]["error_code"] == "FILE_TOO_LARGE"
+    assert read_sizes == [(limit + 1, limit + 1)]
     assert speech_services.calls == []
 
 
