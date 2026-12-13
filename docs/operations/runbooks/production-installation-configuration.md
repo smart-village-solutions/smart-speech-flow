@@ -157,11 +157,11 @@ recovery with its matching Compose revision.
 
 Review `deploy/production/kassel-traefik.yml.example` against all active
 routers for the installation before the guarded apply. The two public API
-routers exclude metrics and API documentation. Continue scraping
-`api_gateway:8000` from Prometheus over the Docker network. Keep the
+routers exclude metrics, API documentation and WebSocket monitoring. Continue
+scraping `api_gateway:8000` from Prometheus over the Docker network. Keep the
 Prometheus interface on that network and remove any previous public router
-for it. The public liveness and aggregate WebSocket health endpoints remain
-available under the monitoring contract.
+for it. Liveness remains public at `/health`. The aggregate WebSocket probe is
+available on the internal gateway listener.
 
 An existing installation can publish the API alias, Prometheus and Grafana
 through Docker service labels instead of the file provider. Check the
