@@ -118,6 +118,7 @@ release.
 | Application and Keycloak PostgreSQL | [17.12](https://www.postgresql.org/docs/release/17.12/) | Check the cumulative minor release notes and affected indexes. Verify a full backup and restore and preserve each database volume. |
 | Redis | [7.4.12](https://github.com/redis/redis/releases/tag/7.4.12) | Verify retained sessions and realtime reconnects against the installation's Redis configuration. |
 | Traefik | [3.7.19](https://github.com/traefik/traefik/releases/tag/v3.7.19) | Migrate Kassel's v2 configuration separately. Verify HTTPS, ACME, aliases, monitoring routes, and WebSocket traffic using the [v2-to-v3 guide](https://doc.traefik.io/traefik/migrate/v2-to-v3-details/). |
+| Grafana | [12.4.17](https://github.com/grafana/grafana/releases/tag/v12.4.17) | Before promotion, back up SQLite and validate dashboard rendering, data-source queries, alert configuration and API backup access. Keep the matching pre-upgrade SQLite backup with the previous image for recovery. |
 | vLLM | 0.30.0, digest `sha256:8a69ffad015f138d7170c4ddc429e230a3bc1c1719f67e14324749df200a4b90` | Keep the shared registry reference and verify model loading and inference with each installation's configured model. |
 | ASR, translation, TTS | Rebuild from one source revision and the same pinned dependencies, including `filelock==4.2.1` for the current locks | Verify the package versions and run speech inference and the Studio text translation probe where enabled. Keep model choices in installation configuration. |
 
@@ -127,6 +128,12 @@ Registry index digests for the common infrastructure targets:
 - PostgreSQL `postgres@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73`
 - Redis `redis@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe`
 - Traefik `traefik@sha256:a6c0194dda77bcb804824580f36fa7edc56e315b1acfe933366c8b52844a78a4`
+
+The Grafana 12.4.17 candidate started on an isolated copy of the Kassel
+SQLite database. The database integrity check passed, and the dashboard and
+data-source counts were preserved. Run the operator checks above before
+promoting the image. Keep the Promtail-to-Alloy cutover in a separate
+maintenance step and verify log ingestion before removing Promtail.
 
 Apply platform updates independently of recording activation. Keep the last
 known-good images and their matching configuration for recovery.
