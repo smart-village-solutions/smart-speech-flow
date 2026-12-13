@@ -47,3 +47,8 @@ def test_every_required_variable_is_documented_in_the_example() -> None:
     missing = sorted(_required_variables() - _documented_variables())
 
     assert missing == [], f"required but undocumented: {missing}"
+
+
+def test_grafana_bootstrap_password_is_required_and_left_blank_in_the_example() -> None:
+    assert "GRAFANA_ADMIN_PASSWORD" in _required_variables()
+    assert "GRAFANA_ADMIN_PASSWORD=" in PRODUCTION_ENV_EXAMPLE.read_text().splitlines()

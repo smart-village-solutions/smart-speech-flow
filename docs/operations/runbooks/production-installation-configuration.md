@@ -12,10 +12,15 @@ new installation and fill in its remaining settings and secrets before use.
 | `SSF_STUDIO_HOST` | Studio host serving runtime configuration and the login directory |
 | `STUDIO_RUNTIME_CONFIGURATION_BASE_URL` | Optional direct Studio origin for the gateway's internal requests, for example `http://studio-app:3000` on a shared private Docker network |
 | `SSF_ACME_EMAIL` | Certificate contact for Traefik |
+| `GRAFANA_ADMIN_PASSWORD` | Required Grafana bootstrap password. Set a unique secret in the protected production environment before validating or applying Compose. |
 | `SSF_FRONTEND_IMAGE` | Locally available frontend release tag or image digest |
 | `SSF_KEYCLOAK_IMAGE` | Locally available Keycloak release tag or image digest |
 | `SSF_DISPLAY_NAME` | Public display name used by the web bundle and gateway. Defaults to Smart Speech Flow |
 | `SSF_BRANDING_PROFILE` | Frontend asset and fallback profile. Defaults to `local` for production |
+
+On an existing Grafana installation, changing the bootstrap password in
+Compose does not rotate the password of the administrator account stored in
+Grafana. Verify the existing account separately.
 
 Use bare DNS names for the four host settings and distinct frontend, API and
 Auth names. Set
