@@ -1,8 +1,8 @@
 """Studio's own published examples, run through SSF's consumers (#612).
 
-The two JSON files are copied verbatim from sva-studio `docs/api/` at merge
-6f5963a6c (Studio PR #2041). Replace them when Studio changes its examples;
-a failure here is then a contract change to agree before either side ships.
+CI compares the checked-in examples to the current Studio docs and validates
+both those examples and the gateway's captured responses against the publisher
+schemas.
 """
 
 from __future__ import annotations
@@ -38,7 +38,10 @@ def test_the_directory_example_parses_with_its_regional_language_tag():
     directory = RecordingDirectory.model_validate(load_fixture(DIRECTORY))
     reviewer = directory.holders_of("ssf.recording.review.sworn")["synthetic-reviewer"]
     assert reviewer.languages == ("de", "en-US")
-    assert set(directory.holders_of("ssf.recording.recovery.custodian")) == {"synthetic-custodian"}
+    assert set(directory.holders_of("ssf.recording.recovery.custodian")) == {
+        "synthetic-administrator",
+        "synthetic-custodian",
+    }
 
 
 def test_the_runtime_example_without_a_recording_block_leaves_recording_unavailable():

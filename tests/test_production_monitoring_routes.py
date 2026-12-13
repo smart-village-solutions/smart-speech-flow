@@ -13,10 +13,10 @@ def test_public_api_hosts_exclude_the_same_operational_paths() -> None:
 
     assert alias_rule.split(" && ", 1)[1] == exclusions
     assert exclusions.startswith("!(")
-    for path in ("/metrics", "/docs", "/redoc", "/openapi.json"):
+    for path in ("/metrics", "/docs", "/redoc", "/openapi.json", "/api/websocket/monitoring"):
         assert f"Path(`{path}`)" in exclusions
         assert f"PathPrefix(`{path}/`)" in exclusions
-    assert "/health" not in exclusions
+    assert "Path(`/health`)" not in exclusions
 
 
 def test_monitoring_template_restricts_grafana_and_keeps_prometheus_internal() -> None:

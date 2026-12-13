@@ -7,6 +7,34 @@ on:
     branches: [ main ]
 
 jobs:
+  studio-v2-contract:
+    name: Studio v2 wire contract
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout gateway fixtures
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Checkout current Studio publisher schemas and examples
+        uses: actions/checkout@v7
+        with:
+          repository: smart-village-solutions/sva-studio
+          ref: main
+          path: .studio-wire-contract
+          sparse-checkout: docs/api
+          persist-credentials: false
+
+      - name: Setup Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Validate gateway fixtures and check Studio example drift
+        run: |
+          python -m pip install 'jsonschema[format-nongpl]==4.26.0'
+          python scripts/check_studio_v2_contract.py .studio-wire-contract/docs/api
+
   pytest:
     runs-on: ubuntu-latest
     strategy:

@@ -8832,6 +8832,9 @@
             },
             "description": "Successful Response"
           },
+          "401": {
+            "description": "A valid bearer token is required"
+          },
           "500": {
             "description": "Circuit breaker status lookup failed"
           }
@@ -8859,6 +8862,9 @@
             },
             "description": "Successful Response"
           },
+          "401": {
+            "description": "A valid bearer token is required"
+          },
           "500": {
             "description": "Degradation status lookup failed"
           }
@@ -8885,6 +8891,9 @@
               }
             },
             "description": "Successful Response"
+          },
+          "401": {
+            "description": "A valid bearer token is required"
           },
           "500": {
             "description": "Health status lookup failed"
@@ -8927,6 +8936,9 @@
           "400": {
             "description": "Invalid service name"
           },
+          "401": {
+            "description": "A valid bearer token is required"
+          },
           "404": {
             "description": "Service or circuit breaker not found"
           },
@@ -8966,6 +8978,9 @@
               }
             },
             "description": "Successful Response"
+          },
+          "401": {
+            "description": "A valid bearer token is required"
           },
           "500": {
             "description": "Health summary generation failed"

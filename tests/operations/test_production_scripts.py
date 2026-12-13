@@ -194,6 +194,11 @@ def rendered_compose(hosts, candidate_host):
             f"traefik.http.routers.{router}.tls.certresolver": "le",
         }
 
+    api_labels = labels("api_gateway", hosts["API"])
+    operation_paths = ("/metrics", "/api/websocket/monitoring", "/docs", "/redoc", "/openapi.json")
+    excluded = " || ".join(f"Path(`{path}`) || PathPrefix(`{path}/`)" for path in operation_paths)
+    api_labels["traefik.http.routers.api_gateway.rule"] += f" && !({excluded})"
+
     return json.dumps({
         "services": {
             "traefik": {"command": [f"--certificatesresolvers.le.acme.email={ACME_EMAIL}"]},
@@ -210,7 +215,7 @@ def rendered_compose(hosts, candidate_host):
                     "STUDIO_RUNTIME_TOKEN_URL": f"https://{hosts['AUTH']}/token",
                     "STUDIO_RUNTIME_CLIENT_SECRET": "test-secret",
                 },
-                "labels": labels("api_gateway", hosts["API"]),
+                "labels": api_labels,
             },
             "keycloak": {
                 "image": KEYCLOAK_IMAGE,
@@ -300,6 +305,20 @@ def test_deploy_check_accepts_the_configured_routes_and_frontend_image(tmp_path,
 
     assert result.returncode == 0, result.stderr
     assert (tmp_path / "docker.log").read_text() == "up\n"
+
+
+def test_deploy_check_rejects_an_api_route_with_public_monitoring(tmp_path):
+    environment = fake_deploy_environment(tmp_path, KASSEL)
+    rendered = json.loads(environment["FAKE_RENDERED_COMPOSE"])
+    rendered["services"]["api_gateway"]["labels"]["traefik.http.routers.api_gateway.rule"] = (
+        f"Host(`{KASSEL['API']}`)"
+    )
+    environment["FAKE_RENDERED_COMPOSE"] = json.dumps(rendered)
+
+    result = run_script("scripts/deploy-production.sh", "--apply", environment=environment)
+
+    assert result.returncode == 1
+    assert not (tmp_path / "docker.log").exists()
 
 
 def test_deploy_check_accepts_a_private_studio_runtime_origin(tmp_path):
