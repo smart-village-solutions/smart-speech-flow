@@ -22,7 +22,7 @@ multidict>=6.9.1
 nh3
 redis
 asyncpg
-black==26.10.1
+black==26.12.0
 isort==9.0.2
 # Patched API floor for GHSA-mf5v-w3w3-f6cg and GHSA-xcq7-p3pf-p88h.
 opentelemetry-api>=1.45.2
