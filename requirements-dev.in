@@ -19,7 +19,7 @@ httpx==0.29.0
 
 # Pre-commit Hooks
 pre-commit==4.7.0
-virtualenv>=21.15.14
+virtualenv>=21.17.3
 
 # Code Quality Extensions
 flake8-docstrings==1.7.0
