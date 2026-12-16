@@ -114,7 +114,7 @@ describe('ConsentScreen', () => {
   it('continues to the conversation', async () => {
     renderWithProviders(tree(), { route });
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Get started' }));
+    await userEvent.click(await screen.findByRole('button', { name: en.consent.getStarted }));
 
     expect(await screen.findByText('conversation screen')).toBeInTheDocument();
   });
@@ -129,7 +129,7 @@ describe('ConsentScreen', () => {
       services: { session: { getSession: vi.fn(), activate } },
     });
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Get started' }));
+    await userEvent.click(await screen.findByRole('button', { name: en.consent.getStarted }));
 
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
     await waitFor(() => expect(activate).toHaveBeenCalledTimes(1));
@@ -166,7 +166,7 @@ describe('ConsentScreen', () => {
       },
     });
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Get started' }));
+    await userEvent.click(await screen.findByRole('button', { name: en.consent.getStarted }));
     await screen.findByTestId('source-language');
 
     expect(observed[0]).toBe('en');
@@ -186,9 +186,9 @@ describe('ConsentScreen', () => {
     });
 
     it.each([
-      ['A1B2C3D4', 'en', 'Office A in English', 'Get started'],
+      ['A1B2C3D4', 'en', 'Office A in English', en.consent.getStarted],
       ['A1B2C3D4', 'ar', 'شرح المكتب أ', ar.consent.getStarted],
-      ['B1C2D3E4', 'en', 'Office B in English', 'Get started'],
+      ['B1C2D3E4', 'en', 'Office B in English', en.consent.getStarted],
     ])('shows the published copy for session %s in %s', async (id, language, copy, button) => {
       server.use(
         http.get('*/api/customer/session/:id/content/:language', ({ params }) =>
@@ -224,7 +224,7 @@ describe('ConsentScreen', () => {
         expect(
           screen.queryByText('discarded copy')
         ).not.toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Get started' })).toBeEnabled();
+        expect(screen.getByRole('button', { name: en.consent.getStarted })).toBeEnabled();
         expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
       }
     );
@@ -291,7 +291,7 @@ describe('ConsentScreen', () => {
       const legal = screen.getByRole('navigation', { name: 'Legal information' });
       expect(legal.parentElement?.lastElementChild).toBe(legal);
       expect(legal.parentElement).toContainElement(
-        screen.getByRole('button', { name: 'Get started' })
+        screen.getByRole('button', { name: en.consent.getStarted })
       );
     });
   });
@@ -315,7 +315,7 @@ describe('ConsentScreen', () => {
 
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
     expect(screen.queryByText('Keep the conversation?')).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Get started' }));
+    await userEvent.click(screen.getByRole('button', { name: en.consent.getStarted }));
     await waitFor(() => expect(activate).toHaveBeenCalledWith('A1B2C3D4', 'en'));
   });
 
@@ -356,14 +356,16 @@ describe('ConsentScreen', () => {
         ).toBeInTheDocument();
         expect(screen.queryByText(en.consent.howTo)).not.toBeInTheDocument();
         expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
-        expect(screen.queryByRole('button', { name: 'Get started' })).not.toBeInTheDocument();
+        expect(
+          screen.queryByRole('button', { name: en.consent.getStarted })
+        ).not.toBeInTheDocument();
       } finally {
         release();
       }
       await settled();
 
       expect(screen.queryByRole('status')).not.toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'Get started' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: en.consent.getStarted })).toBeInTheDocument();
     });
 
     it('keeps the fallback it showed when a reconnect later brings Studio content', async () => {
@@ -390,7 +392,7 @@ describe('ConsentScreen', () => {
       expect(prose(en.consent.howTo).children).toHaveLength(2);
       expect(screen.queryByText('Studio explains the service.')).not.toBeInTheDocument();
       expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'Get started' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: en.consent.getStarted })).toBeInTheDocument();
     });
 
     it('falls back to the bundled texts at the request timeout and keeps them', async () => {
@@ -402,7 +404,9 @@ describe('ConsentScreen', () => {
       });
 
       try {
-        expect(await screen.findByRole('button', { name: 'Get started' })).toBeInTheDocument();
+        expect(
+          await screen.findByRole('button', { name: en.consent.getStarted })
+        ).toBeInTheDocument();
         expect(prose(en.consent.howTo).children).toHaveLength(2);
         expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
       } finally {

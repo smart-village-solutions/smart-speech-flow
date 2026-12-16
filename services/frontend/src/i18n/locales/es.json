@@ -24,7 +24,7 @@
     "intro": "$t(app.name) facilita las conversaciones entre personas que hablan distintos idiomas. Puede hablar o escribir texto. Sus intervenciones se traducen automáticamente. Pueden producirse errores. Pida una aclaración si algo no está claro.",
     "translationWarning": "Sus intervenciones se traducen automáticamente. Pueden producirse errores. Pida una aclaración si algo no está claro.",
     "howTo": "Cuando inicia la conversación, comienza la traducción. Esto no significa que dé su consentimiento para una grabación con fines de documentación. Si se prevé una grabación, se le informará por separado con antelación. El consentimiento que pueda exigir la política de grabación aplicable y su autorización para cada segmento de la grabación se solicitarán por separado.",
-    "getStarted": "Empezar",
+    "getStarted": "Entendido – Iniciar la conversación",
     "loading": "Cargando la información"
   },
   "conversation": {

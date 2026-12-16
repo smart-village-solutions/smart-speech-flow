@@ -116,8 +116,12 @@ describe('translation catalogues', () => {
 
   it('keep the export English wording on the screens that had it', () => {
     expect(en.language.title).toBe('Choose your language');
-    expect(en.consent.getStarted).toBe('Get started');
     expect(en.feedback.title).toBe('Share your feedback');
+  });
+
+  it('labels the guest action as understanding the notice and starting the conversation', () => {
+    expect(de.consent.getStarted).toBe('Verstanden – Gespräch starten');
+    expect(en.consent.getStarted).toBe('Understood – Start conversation');
   });
 
   it('interpolates without i18next plural handling swallowing the key', () => {
