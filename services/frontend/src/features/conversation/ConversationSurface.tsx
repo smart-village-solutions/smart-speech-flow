@@ -87,25 +87,23 @@ export function ConversationSurface({
     '--conversation-notice-height': `${noticeHeight}px`,
     '--conversation-bands-height': `calc(var(--conversation-notice-height) + ${recordingHeight})`,
   } as CSSProperties;
-  const chatTop =
-    noticeHeight > 0 || recordingBand
-      ? `calc(${contentTop} + var(--conversation-bands-height))`
-      : contentTop;
   const chatHeight = `50dvh - 36px - ${keyboardOffset}px - ${legalBand} - var(--conversation-bands-height)`;
 
   return (
     <ScreenShell keyboardOpen={keyboardOffset > 0} style={headerBands}>
       {header}
-      {notice !== undefined && (
-        <div ref={noticeRef} className="absolute inset-x-0 top-header z-10">
-          <p
-            role="note"
-            className="border-b border-border-status bg-surface-status px-5 py-2 text-center text-note text-fg-status"
-          >
-            {notice}
-          </p>
-        </div>
-      )}
+      <div
+        ref={noticeRef}
+        hidden={notice === undefined}
+        className="absolute inset-x-0 top-header z-10"
+      >
+        <p
+          role="note"
+          className="border-b border-border-status bg-surface-status px-5 py-2 text-center text-note text-fg-status"
+        >
+          {notice}
+        </p>
+      </div>
       {overlay}
       {recording}
 
@@ -114,7 +112,7 @@ export function ConversationSurface({
         data-chat-stack=""
         className="absolute inset-x-0 overflow-y-auto transition-[max-height] duration-300"
         style={{
-          top: chatTop,
+          top: `calc(${contentTop} + var(--conversation-bands-height))`,
           maxHeight: `calc(${chatHeight})`,
         }}
       >
