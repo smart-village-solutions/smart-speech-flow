@@ -28,6 +28,7 @@
     "loading": "Az információk betöltése"
   },
   "conversation": {
+    "aiTranslationNotice": "Fordítás mesterséges intelligenciával – hibák előfordulhatnak.",
     "record": "Felvétel",
     "sendRecording": "Felvétel küldése",
     "openKeyboard": "Billentyűzet megnyitása",

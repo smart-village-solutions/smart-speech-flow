@@ -72,14 +72,17 @@ async function bubbleContaining(text: string): Promise<HTMLElement> {
 }
 
 describe('ConversationScreen', () => {
-  it('starts the customer chat stack below the shared header', async () => {
+  it('shows the translation notice below the header and outside the scrollable chat', async () => {
     renderWithProviders(tree(), { route });
 
     await screen.findByRole('button', { name: 'Start recording' });
 
-    expect(document.querySelector('[data-chat-stack=""]')).toHaveStyle({
-      top: 'var(--spacing-content-top)',
-    });
+    const notice = screen.getByRole('note');
+    expect(notice).toHaveTextContent(
+      'Translation with artificial intelligence – errors are possible.'
+    );
+    expect(document.querySelector('header')?.nextElementSibling).toContainElement(notice);
+    expect(notice.closest('[data-chat-stack]')).toBeNull();
   });
 
   it('does not open a browser WebSocket when the test does not provide realtime', async () => {

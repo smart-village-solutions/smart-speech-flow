@@ -28,6 +28,7 @@
     "loading": "जानकारी लोड हो रही है"
   },
   "conversation": {
+    "aiTranslationNotice": "कृत्रिम बुद्धिमत्ता से अनुवाद – गलतियाँ हो सकती हैं।",
     "record": "रिकॉर्ड करें",
     "sendRecording": "रिकॉर्डिंग भेजें",
     "openKeyboard": "कीबोर्ड खोलें",

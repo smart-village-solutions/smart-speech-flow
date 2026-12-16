@@ -28,6 +28,7 @@
     "loading": "መረጃው በመጫን ላይ ነው"
   },
   "conversation": {
+    "aiTranslationNotice": "በሰው ሠራሽ ብልህነት የሚደረግ ትርጉም – ስህተቶች ሊኖሩ ይችላሉ።",
     "record": "ቅዳ",
     "sendRecording": "ቅጂውን ላክ",
     "openKeyboard": "የቁልፍ ሰሌዳ ክፈት",

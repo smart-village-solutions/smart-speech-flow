@@ -7,8 +7,6 @@ import type { StatusSnapshot } from './conversation.status';
 
 interface ConversationStatusProps extends StatusSnapshot {
   onRetry?: (() => void) | null;
-  /** The recording band is showing, so the pill sits below it. */
-  belowBand?: boolean;
   wrapErrors?: boolean;
 }
 
@@ -27,7 +25,6 @@ export function ConversationStatus({
   hasConnected,
   errorKey,
   onRetry = null,
-  belowBand = false,
   wrapErrors = false,
 }: Readonly<ConversationStatusProps>) {
   const { t, i18n } = useTranslation();
@@ -35,7 +32,6 @@ export function ConversationStatus({
   if (errorKey !== null) {
     return (
       <Pill
-        belowBand={belowBand}
         alert
         role="alert"
         icon={<AlertTriangle size={14} strokeWidth={2} />}
@@ -56,7 +52,7 @@ export function ConversationStatus({
 
   if (ended) {
     return (
-      <Pill belowBand={belowBand} role="status" icon={<CheckCircle2 size={14} strokeWidth={2} />}>
+      <Pill role="status" icon={<CheckCircle2 size={14} strokeWidth={2} />}>
         <span className="truncate">{t('conversation.ended')}</span>
       </Pill>
     );
@@ -64,7 +60,7 @@ export function ConversationStatus({
 
   if (timeoutAt !== null) {
     return (
-      <Pill belowBand={belowBand} role="status" icon={<Clock size={14} strokeWidth={2} />}>
+      <Pill role="status" icon={<Clock size={14} strokeWidth={2} />}>
         <span className="truncate">
           {t('conversation.timeoutWarning', { time: clockTime(timeoutAt, i18n.language) })}
         </span>
@@ -74,7 +70,7 @@ export function ConversationStatus({
 
   if (hasConnected && connection !== 'connected') {
     return (
-      <Pill belowBand={belowBand} role="status" icon={<PulsingDot />}>
+      <Pill role="status" icon={<PulsingDot />}>
         <span className="truncate">{t('conversation.reconnecting')}</span>
       </Pill>
     );
@@ -88,18 +84,12 @@ interface PillProps {
   icon: ReactNode;
   role: 'status' | 'alert';
   alert?: boolean;
-  belowBand: boolean;
 }
 
-function Pill({ children, icon, role, alert = false, belowBand }: Readonly<PillProps>) {
+function Pill({ children, icon, role, alert = false }: Readonly<PillProps>) {
   return (
     <div
-      className="absolute inset-x-0 top-header z-10 flex justify-center px-5 pt-2"
-      style={
-        belowBand
-          ? { top: 'calc(var(--spacing-header) + var(--spacing-recording-band))' }
-          : undefined
-      }
+      className="absolute inset-x-0 top-[calc(var(--spacing-header)+var(--conversation-bands-height,0px))] z-10 flex justify-center px-5 pt-2"
     >
       <div
         role={role}

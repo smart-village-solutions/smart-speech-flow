@@ -56,6 +56,9 @@ describe('the conversation follows the guest language', () => {
       },
     });
     await screen.findByRole('button', { name: 'Start recording' });
+    expect(screen.getByRole('note')).toHaveTextContent(
+      'Translation with artificial intelligence – errors are possible.'
+    );
     await waitFor(() => expect(reads.count).toBe(1));
 
     language.current = 'tr';
@@ -66,6 +69,7 @@ describe('the conversation follows the guest language', () => {
     });
 
     await waitFor(() => expect(reads.count).toBe(2));
+    expect(await screen.findByText('Yapay zekâ ile çeviri – hatalar olabilir.')).toHaveRole('note');
   });
 
   it('retries a send refused for its language in the language the session holds now', async () => {

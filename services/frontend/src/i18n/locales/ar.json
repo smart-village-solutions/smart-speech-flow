@@ -28,6 +28,7 @@
     "loading": "جارٍ تحميل المعلومات"
   },
   "conversation": {
+    "aiTranslationNotice": "ترجمة باستخدام الذكاء الاصطناعي – قد تحدث أخطاء.",
     "record": "تسجيل",
     "sendRecording": "إرسال التسجيل",
     "openKeyboard": "فتح لوحة المفاتيح",

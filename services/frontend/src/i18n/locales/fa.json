@@ -28,6 +28,7 @@
     "loading": "در حال بارگذاری اطلاعات"
   },
   "conversation": {
+    "aiTranslationNotice": "ترجمه با هوش مصنوعی – ممکن است اشتباهاتی رخ دهد.",
     "record": "ضبط",
     "sendRecording": "ارسال ضبط",
     "openKeyboard": "باز کردن صفحه‌کلید",

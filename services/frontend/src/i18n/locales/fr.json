@@ -28,6 +28,7 @@
     "loading": "Chargement des informations"
   },
   "conversation": {
+    "aiTranslationNotice": "Traduction par intelligence artificielle – des erreurs sont possibles.",
     "record": "Enregistrer",
     "sendRecording": "Envoyer l'enregistrement",
     "openKeyboard": "Ouvrir le clavier",

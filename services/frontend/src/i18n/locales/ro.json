@@ -28,6 +28,7 @@
     "loading": "Se încarcă informațiile"
   },
   "conversation": {
+    "aiTranslationNotice": "Traducere cu ajutorul inteligenței artificiale – pot apărea erori.",
     "record": "Înregistrați",
     "sendRecording": "Trimiteți înregistrarea",
     "openKeyboard": "Deschideți tastatura",

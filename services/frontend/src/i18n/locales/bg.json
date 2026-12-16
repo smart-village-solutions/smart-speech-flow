@@ -28,6 +28,7 @@
     "loading": "Информацията се зарежда"
   },
   "conversation": {
+    "aiTranslationNotice": "Превод с изкуствен интелект – възможни са грешки.",
     "record": "Запис",
     "sendRecording": "Изпратете записа",
     "openKeyboard": "Отворете клавиатурата",

@@ -28,6 +28,7 @@
     "loading": "Bilgiler yükleniyor"
   },
   "conversation": {
+    "aiTranslationNotice": "Yapay zekâ ile çeviri – hatalar olabilir.",
     "record": "Kaydet",
     "sendRecording": "Kaydı gönder",
     "openKeyboard": "Klavyeyi aç",

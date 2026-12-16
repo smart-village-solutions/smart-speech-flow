@@ -28,6 +28,7 @@
     "loading": "正在加载信息"
   },
   "conversation": {
+    "aiTranslationNotice": "人工智能翻译，可能出现错误。",
     "record": "录音",
     "sendRecording": "发送录音",
     "openKeyboard": "打开键盘",

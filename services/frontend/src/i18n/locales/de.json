@@ -28,6 +28,7 @@
     "loading": "Informationen werden geladen"
   },
   "conversation": {
+    "aiTranslationNotice": "Übersetzung mit Künstlicher Intelligenz – Fehler sind möglich.",
     "record": "Aufnehmen",
     "sendRecording": "Aufnahme senden",
     "openKeyboard": "Tastatur öffnen",

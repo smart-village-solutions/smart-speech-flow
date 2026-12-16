@@ -28,6 +28,7 @@
     "loading": "Carregando as informações"
   },
   "conversation": {
+    "aiTranslationNotice": "Tradução com inteligência artificial – podem ocorrer erros.",
     "record": "Gravar",
     "sendRecording": "Enviar gravação",
     "openKeyboard": "Abrir teclado",

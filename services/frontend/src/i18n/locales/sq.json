@@ -28,6 +28,7 @@
     "loading": "Po ngarkohen informacionet"
   },
   "conversation": {
+    "aiTranslationNotice": "Përkthim me inteligjencë artificiale – mund të ketë gabime.",
     "record": "Regjistro",
     "sendRecording": "Dërgo regjistrimin",
     "openKeyboard": "Hap tastierën",
