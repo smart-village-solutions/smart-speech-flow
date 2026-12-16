@@ -48,6 +48,7 @@
     "begin": "Kezdje el a beszélgetést",
     "interpreter": "Automatikus tolmács",
     "welcome": "Üdvözlöm, én vagyok az automatikus tolmácsa. Koppintson a „Felvétel indítása” gombra, és mondja el, miben segíthetünk.",
+    "kasselWelcome": "Üdvözöljük a KasselDIALOG-ban! Ebben a beszélgetésben mesterséges intelligencia fordít Önnek és beszélgetőpartnerének. A fordításban előfordulhatnak hibák. Ha valami nem világos, kérdezzen vissza.\n\nA beszédhez érintse meg a mikrofont, az íráshoz pedig a billentyűzetet. Hangüzenetének rögzítését bármikor leállíthatja. A rögzítés leállításakor a rendszer elküldi az üzenetet. A visszaszámlálás jelzi, amikor a felvételi idő a végéhez közeledik.",
     "listen": "Üdvözlés meghallgatása",
     "stopWelcome": "Üdvözlés leállítása",
     "welcomePlaying": "Az üdvözlés lejátszása…",

@@ -48,6 +48,7 @@
     "begin": "Începeți conversația",
     "interpreter": "Interpret automat",
     "welcome": "Bună ziua, sunt interpretul dumneavoastră automat. Atingeți „Porniți înregistrarea” și spuneți-ne cu ce vă putem ajuta.",
+    "kasselWelcome": "Bun venit la KasselDIALOG. În această conversație, inteligența artificială traduce pentru dumneavoastră și pentru persoana cu care vorbiți. Pot apărea greșeli. Vă rugăm să cereți lămuriri dacă ceva nu este clar.\n\nAtingeți microfonul pentru a vorbi sau tastatura pentru a scrie. Puteți opri înregistrarea mesajului vocal oricând. Când opriți înregistrarea, mesajul este trimis. O numărătoare inversă arată când timpul de înregistrare este pe sfârșite.",
     "listen": "Ascultați mesajul de bun venit",
     "stopWelcome": "Opriți mesajul de bun venit",
     "welcomePlaying": "Se redă mesajul de bun venit…",

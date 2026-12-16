@@ -16,6 +16,7 @@ import { useSessionLanguages } from './useSessionLanguages';
 /** Keeps the newest message in view as the stack grows. */
 function useScrollToLatest(ref: RefObject<HTMLDivElement | null>, messages: ChatMessage[]): void {
   useEffect(() => {
+    if (messages.length === 0) return;
     ref.current?.scrollTo({ top: ref.current.scrollHeight });
   }, [ref, messages]);
 }

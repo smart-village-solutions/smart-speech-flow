@@ -48,6 +48,7 @@
     "begin": "Beginnen Sie das Gespräch",
     "interpreter": "Automatischer Dolmetscher",
     "welcome": "Hallo, ich bin Ihr automatischer Dolmetscher. Tippen Sie auf „Aufnahme starten“ und sagen Sie, wie wir Ihnen helfen können.",
+    "kasselWelcome": "Willkommen bei KasselDIALOG. In diesem Gespräch übersetzt eine künstliche Intelligenz für Sie und Ihr Gegenüber. Dabei können Fehler entstehen. Fragen Sie bitte nach, wenn etwas unklar ist.\n\nTippen Sie auf das Mikrofon, um zu sprechen, oder auf die Tastatur, um zu schreiben. Sie können Ihre Spracheingabe jederzeit stoppen. Damit senden Sie Ihren Beitrag ab. Ein Countdown zeigt, wenn Ihre Aufnahmezeit abläuft.",
     "listen": "Begrüßung anhören",
     "stopWelcome": "Begrüßung stoppen",
     "welcomePlaying": "Begrüßung wird abgespielt …",

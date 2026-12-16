@@ -48,6 +48,7 @@
     "begin": "Görüşmeyi başlatın",
     "interpreter": "Otomatik tercüman",
     "welcome": "Merhaba, ben otomatik tercümanınızım. “Kaydı başlat” düğmesine dokunun ve size nasıl yardımcı olabileceğimizi söyleyin.",
+    "kasselWelcome": "KasselDIALOG’a hoş geldiniz. Bu görüşmede yapay zekâ sizin ve karşınızdaki kişi için çeviri yapar. Hatalar olabilir. Anlaşılmayan bir şey olursa lütfen tekrar sorun.\n\nKonuşmak için mikrofona, yazmak için klavyeye dokunun. Sesli mesajınızın kaydını istediğiniz zaman durdurabilirsiniz. Kaydı durdurduğunuzda mesajınız gönderilir. Geri sayım, kayıt sürenizin dolmak üzere olduğunu gösterir.",
     "listen": "Karşılamayı dinle",
     "stopWelcome": "Karşılamayı durdur",
     "welcomePlaying": "Karşılama oynatılıyor…",

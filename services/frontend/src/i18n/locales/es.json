@@ -48,6 +48,7 @@
     "begin": "Inicie la conversación",
     "interpreter": "Intérprete automático",
     "welcome": "Hola, soy su intérprete automático. Pulse «Iniciar grabación» y díganos cómo podemos ayudarle.",
+    "kasselWelcome": "Le damos la bienvenida a KasselDIALOG. En esta conversación, una inteligencia artificial traduce para usted y la persona con la que habla. Puede haber errores. Si algo no está claro, pida una aclaración.\n\nPulse el micrófono para hablar o el teclado para escribir. Puede detener en cualquier momento la grabación de su mensaje de voz. Al detener la grabación, se envía el mensaje. Una cuenta atrás indica cuándo está a punto de terminar el tiempo de grabación.",
     "listen": "Escuchar el saludo",
     "stopWelcome": "Detener el saludo",
     "welcomePlaying": "Reproduciendo el saludo…",

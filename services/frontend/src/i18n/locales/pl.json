@@ -48,6 +48,7 @@
     "begin": "Rozpocznij rozmowę",
     "interpreter": "Automatyczny tłumacz ustny",
     "welcome": "Dzień dobry, jestem Twoim automatycznym tłumaczem. Dotknij „Rozpocznij nagrywanie” i powiedz, jak możemy Ci pomóc.",
+    "kasselWelcome": "Witamy w KasselDIALOG. W tej rozmowie tłumaczeniem dla Pani lub Pana i rozmówcy zajmuje się sztuczna inteligencja. Mogą zdarzyć się błędy. Jeśli coś jest niejasne, proszę dopytać.\n\nAby mówić, proszę nacisnąć ikonę mikrofonu, a aby pisać, ikonę klawiatury. Nagrywanie wiadomości głosowej można zatrzymać w każdej chwili. Zatrzymanie nagrywania wysyła wiadomość. Odliczanie pokazuje, kiedy czas nagrywania dobiega końca.",
     "listen": "Odsłuchaj powitanie",
     "stopWelcome": "Zatrzymaj powitanie",
     "welcomePlaying": "Odtwarzanie powitania…",

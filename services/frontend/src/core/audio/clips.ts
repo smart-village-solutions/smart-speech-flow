@@ -14,7 +14,7 @@ export interface ClipLoaderDeps {
   fetchBytes: (url: string) => Promise<ArrayBuffer>;
   /** Decoded samples of the first channel. */
   decode: (bytes: ArrayBuffer) => Promise<Float32Array>;
-  createObjectUrl: (bytes: ArrayBuffer) => string;
+  createObjectUrl: (bytes: ArrayBuffer, url: string) => string;
   revokeObjectUrl: (url: string) => void;
   bars?: number;
 }
@@ -57,7 +57,7 @@ export function createClipLoader(deps: ClipLoaderDeps): ClipLoader {
         const bytes = await fetchBytes(url);
         const samples = await decode(bytes);
         const clip: Clip = {
-          objectUrl: createObjectUrl(bytes),
+          objectUrl: createObjectUrl(bytes, url),
           peaks: peaksFromSamples(samples, bars),
         };
         clips.set(url, clip);
@@ -105,7 +105,10 @@ export function createBrowserClipLoader(http: AxiosInstance, output: AudioOutput
       return decoded.getChannelData(0);
     },
 
-    createObjectUrl: (bytes) => URL.createObjectURL(new Blob([bytes], { type: 'audio/wav' })),
+    createObjectUrl: (bytes, url) => {
+      const type = url.endsWith('.mp3') ? 'audio/mpeg' : 'audio/wav';
+      return URL.createObjectURL(new Blob([bytes], { type }));
+    },
     revokeObjectUrl: (url) => URL.revokeObjectURL(url),
   });
 }

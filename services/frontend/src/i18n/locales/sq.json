@@ -48,6 +48,7 @@
     "begin": "Filloni bisedën",
     "interpreter": "Përkthyes automatik",
     "welcome": "Përshëndetje, jam përkthyesi juaj automatik. Prekni «Filloni regjistrimin» dhe na tregoni si mund t’ju ndihmojmë.",
+    "kasselWelcome": "Mirë se vini në KasselDIALOG. Në këtë bisedë, inteligjenca artificiale përkthen për ju dhe për personin me të cilin po flisni. Mund të ketë gabime. Nëse diçka nuk është e qartë, ju lutemi pyesni.\n\nPrekni mikrofonin për të folur ose tastierën për të shkruar. Mund ta ndaloni regjistrimin e mesazhit zanor në çdo kohë. Kur e ndaloni regjistrimin, mesazhi juaj dërgohet. Numërimi mbrapsht tregon kur koha e regjistrimit po mbaron.",
     "listen": "Dëgjoni përshëndetjen",
     "stopWelcome": "Ndaloni përshëndetjen",
     "welcomePlaying": "Po luhet përshëndetja…",
