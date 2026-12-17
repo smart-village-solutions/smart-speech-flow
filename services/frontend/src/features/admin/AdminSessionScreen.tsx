@@ -1,4 +1,3 @@
-import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { useFeedback } from '@/app/providers/feedback';
 import { ConversationSurface } from '@/features/conversation/ConversationSurface';
@@ -11,7 +10,7 @@ import { usePlaybackReports } from '@/features/recording/usePlaybackReports';
 import { useRecordingBand } from '@/features/recording/useRecordingBand';
 import { AdminHeader } from '@/ui/patterns/AdminHeader';
 import { SessionStatusOverlay } from './SessionStatusOverlay';
-import { TerminateLink } from '@/features/conversation/TerminateLink';
+import { ConversationEndActions } from '@/features/conversation/ConversationEndActions';
 import { useStaffLocalisation } from './useStaffLocalisation';
 
 interface AdminSessionScreenProps {
@@ -37,7 +36,6 @@ export function AdminSessionScreen({
   accountUrl,
   studioUrl,
 }: Readonly<AdminSessionScreenProps>) {
-  const { t } = useTranslation();
   const { openFeedback } = useFeedback();
   const navigate = useNavigate();
   const screen = useConversationScreen(sessionId, 'admin');
@@ -59,20 +57,6 @@ export function AdminSessionScreen({
   const language = chosen.bundled === null ? null : chosen;
 
   const showFeedback = () => openFeedback({ kind: 'staff', sessionId });
-  const footer = screen.state.ended ? (
-    <div className="flex flex-wrap justify-center gap-x-4 gap-y-1 px-4 text-label text-fg-link underline-offset-2 [&_button]:underline [&_button:hover]:text-fg-strong">
-      <button type="button" onClick={showFeedback}>{t('feedback.title')}</button>
-      <button type="button" onClick={onLeave}>{t('admin.session.backToDashboard')}</button>
-    </div>
-  ) : (
-    <TerminateLink
-      sessionId={sessionId}
-      role="admin"
-      onTerminated={screen.end}
-      copy={content?.staff}
-      recordingStatus={band.view?.variant === 'live' ? band.view.labelText ?? t(band.view.labelKey) : undefined}
-    />
-  );
 
   return (
     <ConversationSurface
@@ -113,7 +97,18 @@ export function AdminSessionScreen({
           language={language}
         />
       }
-      footer={footer}
+      footer={
+        <ConversationEndActions
+          sessionId={sessionId}
+          role="admin"
+          ended={screen.state.ended}
+          copy={content?.staff}
+          recording={band.view}
+          onEnd={screen.end}
+          onFeedback={showFeedback}
+          onLeave={onLeave}
+        />
+      }
     />
   );
 }

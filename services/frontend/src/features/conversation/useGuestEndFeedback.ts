@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { useFeedback } from '@/app/providers/feedback';
+import { guestOrigin } from '@/domain/feedback/feedbackOrigin';
 import { useServices } from '@/app/providers/services';
 
 const MAX_TIMEOUT_MS = 2 ** 31 - 1;
 
 /** A successful fresh content read after termination proves the feedback window is still open. */
-export function useGuestEndFeedback(sessionId: string, language: string | null, ended: boolean) {
+function useGuestEndFeedback(sessionId: string, language: string | null, ended: boolean) {
   const { content } = useServices();
   const { data, isSuccess } = useQuery({
     queryKey: ['guest-end-feedback', sessionId, language],
@@ -31,4 +33,14 @@ export function useGuestEndFeedback(sessionId: string, language: string | null, 
   return (
     ended && isSuccess && data.feedbackAvailableAfterEnd !== false && (!deadline || expired !== deadline)
   );
+}
+
+export function useGuestFeedback(sessionId: string, language: string | null, ended: boolean) {
+  const { openFeedback } = useFeedback();
+  const feedbackAvailable = useGuestEndFeedback(sessionId, language, ended);
+  const open = () => openFeedback(guestOrigin(sessionId));
+  return {
+    fromHeader: !ended || feedbackAvailable ? open : undefined,
+    afterEnd: feedbackAvailable ? open : undefined,
+  };
 }

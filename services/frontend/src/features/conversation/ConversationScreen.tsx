@@ -1,7 +1,5 @@
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { useFeedback } from '@/app/providers/feedback';
-import { guestOrigin } from '@/domain/feedback/feedbackOrigin';
 import { useGuestContent } from '@/features/content/useGuestContent';
 import { GuestRecording } from '@/features/recording/GuestRecording';
 import { useRecordingBand } from '@/features/recording/useRecordingBand';
@@ -11,8 +9,8 @@ import { GuestRecordingComposer } from './GuestRecordingComposer';
 import { useGuestGuidance } from './useGuestGuidance';
 import { useGuestWelcome } from './useGuestWelcome';
 import { ConversationSurface } from './ConversationSurface';
-import { TerminateLink } from './TerminateLink';
-import { useGuestEndFeedback } from './useGuestEndFeedback';
+import { ConversationEndActions } from './ConversationEndActions';
+import { useGuestFeedback } from './useGuestEndFeedback';
 import { useConversationScreen } from './useConversationScreen';
 
 export function ConversationScreen() {
@@ -22,7 +20,6 @@ export function ConversationScreen() {
 
 function GuestConversation({ sessionId }: Readonly<{ sessionId: string }>) {
   const { t } = useTranslation();
-  const { openFeedback } = useFeedback();
   const navigate = useNavigate();
   const location = useLocation();
   const screen = useConversationScreen(sessionId, 'customer', true);
@@ -47,28 +44,7 @@ function GuestConversation({ sessionId }: Readonly<{ sessionId: string }>) {
   const { recording, connection } = screen.state;
   const { content } = useGuestContent(sessionId, screen.customerLanguage ?? undefined);
   const band = useRecordingBand('customer', recording, connection, false, content?.recordingStatus);
-  const feedbackAvailable = useGuestEndFeedback(sessionId, screen.customerLanguage, screen.state.ended);
-  const showFeedback = () => openFeedback(guestOrigin(sessionId));
-  const footer = screen.state.ended ? (
-    feedbackAvailable ? (
-      <button
-        type="button"
-        onClick={showFeedback}
-        className="text-label text-fg-link underline underline-offset-2 hover:text-fg-strong"
-      >
-        {t('feedback.title')}
-      </button>
-    ) : undefined
-  ) : screen.customerLanguage !== null ? (
-    <TerminateLink
-      sessionId={sessionId}
-      role="customer"
-      onTerminated={screen.end}
-      copy={content}
-      recordingStatus={band.view?.variant === 'live' ? band.view.labelText ?? t(band.view.labelKey) : undefined}
-      feedbackAvailable={content?.feedbackAvailableAfterEnd === true}
-    />
-  ) : undefined;
+  const feedback = useGuestFeedback(sessionId, screen.customerLanguage, screen.state.ended);
 
   return (
     <ConversationSurface
@@ -102,10 +78,22 @@ function GuestConversation({ sessionId }: Readonly<{ sessionId: string }>) {
         <AppHeader
           onBack={() => void navigate(`/s/${sessionId}/language`)}
           onHome={() => void navigate('/')}
-          onFeedback={!screen.state.ended || feedbackAvailable ? showFeedback : undefined}
+          onFeedback={feedback.fromHeader}
         />
       }
-      footer={footer}
+      footer={
+        <ConversationEndActions
+          sessionId={sessionId}
+          role="customer"
+          ended={screen.state.ended}
+          canEnd={screen.customerLanguage !== null}
+          copy={content}
+          recording={band.view}
+          inviteFeedback={content?.feedbackAvailableAfterEnd}
+          onEnd={screen.end}
+          onFeedback={feedback.afterEnd}
+        />
+      }
     />
   );
 }
