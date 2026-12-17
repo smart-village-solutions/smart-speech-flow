@@ -779,6 +779,28 @@
           "dashboard": {
             "$ref": "#/components/schemas/ContentDashboard"
           },
+          "endConfirmation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Endconfirmation"
+          },
+          "endFeedbackInvitation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Endfeedbackinvitation"
+          },
           "feedback": {
             "anyOf": [
               {
@@ -801,6 +823,8 @@
           "locale",
           "dashboard",
           "newConversation",
+          "endConfirmation",
+          "endFeedbackInvitation",
           "feedback"
         ],
         "title": "ContentStaff",
@@ -2417,6 +2441,28 @@
       },
       "ProvidedGuestContent": {
         "properties": {
+          "endConfirmation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Endconfirmation"
+          },
+          "endFeedbackInvitation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Endfeedbackinvitation"
+          },
           "explanationHtml": {
             "title": "Explanationhtml",
             "type": "string"
@@ -2430,6 +2476,23 @@
                 "type": "null"
               }
             ]
+          },
+          "feedbackAvailableAfterEnd": {
+            "default": false,
+            "title": "Feedbackavailableafterend",
+            "type": "boolean"
+          },
+          "feedbackAvailableUntil": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Feedbackavailableuntil"
           },
           "legalInformation": {
             "anyOf": [
@@ -2463,12 +2526,16 @@
           }
         },
         "required": [
+          "feedbackAvailableAfterEnd",
+          "feedbackAvailableUntil",
           "legalInformation",
           "recordingStatus",
           "provided",
           "revision",
           "explanationHtml",
-          "feedback"
+          "feedback",
+          "endConfirmation",
+          "endFeedbackInvitation"
         ],
         "title": "ProvidedGuestContent",
         "type": "object"
@@ -3428,6 +3495,23 @@
       },
       "UnprovidedGuestContent": {
         "properties": {
+          "feedbackAvailableAfterEnd": {
+            "default": false,
+            "title": "Feedbackavailableafterend",
+            "type": "boolean"
+          },
+          "feedbackAvailableUntil": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Feedbackavailableuntil"
+          },
           "legalInformation": {
             "anyOf": [
               {
@@ -3456,6 +3540,8 @@
           }
         },
         "required": [
+          "feedbackAvailableAfterEnd",
+          "feedbackAvailableUntil",
           "legalInformation",
           "recordingStatus",
           "provided"
@@ -8660,6 +8746,70 @@
         "summary": "Stop Recording As Guest",
         "tags": [
           "recording"
+        ]
+      }
+    },
+    "/api/customer/session/{session_id}/terminate": {
+      "delete": {
+        "operationId": "terminate_customer_session_api_customer_session__session_id__terminate_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Guest-Token",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Guest-Token"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "400": {
+            "description": "Invalid customer session request"
+          },
+          "404": {
+            "description": "Session not found"
+          },
+          "409": {
+            "description": "The session already has a guest"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "description": "Customer session operation failed"
+          }
+        },
+        "summary": "End the active conversation as its joined guest",
+        "tags": [
+          "customer",
+          "customer"
         ]
       }
     },

@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { renderWithProviders } from '@/test/renderWithProviders';
 import { recordRequests } from '@/test/recordRequests';
 import { server } from '@/test/setup';
-import { TerminateLink } from '@/features/admin/TerminateLink';
+import { TerminateLink } from '@/features/conversation/TerminateLink';
 
 const LINK = 'Gespräch beenden';
 
@@ -14,7 +14,7 @@ const countDeletes = () => recordRequests((request) => request.method === 'DELET
 describe('TerminateLink', () => {
   it('asks before ending anything', async () => {
     const deletes = countDeletes();
-    renderWithProviders(<TerminateLink sessionId="A1B2C3D4" onTerminated={vi.fn()} />, {
+    renderWithProviders(<TerminateLink role="admin" sessionId="A1B2C3D4" onTerminated={vi.fn()} />, {
       locale: 'de',
     });
 
@@ -28,7 +28,7 @@ describe('TerminateLink', () => {
   it('ends nothing when the question is dismissed', async () => {
     const deletes = countDeletes();
     const onTerminated = vi.fn();
-    renderWithProviders(<TerminateLink sessionId="A1B2C3D4" onTerminated={onTerminated} />, {
+    renderWithProviders(<TerminateLink role="admin" sessionId="A1B2C3D4" onTerminated={onTerminated} />, {
       locale: 'de',
     });
 
@@ -42,7 +42,7 @@ describe('TerminateLink', () => {
   it('terminates the session and hands control back', async () => {
     const deletes = countDeletes();
     const onTerminated = vi.fn();
-    renderWithProviders(<TerminateLink sessionId="A1B2C3D4" onTerminated={onTerminated} />, {
+    renderWithProviders(<TerminateLink role="admin" sessionId="A1B2C3D4" onTerminated={onTerminated} />, {
       locale: 'de',
     });
 
@@ -63,7 +63,7 @@ describe('TerminateLink', () => {
       )
     );
     const onTerminated = vi.fn();
-    renderWithProviders(<TerminateLink sessionId="A1B2C3D4" onTerminated={onTerminated} />, {
+    renderWithProviders(<TerminateLink role="admin" sessionId="A1B2C3D4" onTerminated={onTerminated} />, {
       locale: 'de',
     });
 

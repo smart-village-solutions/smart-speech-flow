@@ -5,6 +5,7 @@ Ermöglicht Kunden das Beitreten und Aktivieren von Sessions
 """
 
 import logging
+from datetime import timedelta
 from typing import Annotated, Any, Optional
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response, status
@@ -21,9 +22,11 @@ from ..content_responses import (
     guest_content_response,
     guest_languages_response,
 )
+from ..content_retention import terminal_record_hours
 from ..conversation_service import ConversationService
 from ..dependencies import (
     get_conversation_service,
+    get_guest_grace_window,
     get_realtime_ticket_store,
     get_session_lifecycle,
     get_session_manager,
@@ -38,6 +41,7 @@ from ..session_access import (
     guest_conflict,
     require_customer_session_key,
     require_guest_session_key,
+    resolve_customer_session_key,
     session_not_active,
 )
 from ..session_lifecycle import (
@@ -110,6 +114,26 @@ class ErrorResponse(BaseModel):
     message: str
     timestamp: str
     session_id: Optional[str] = None
+
+
+@router.delete(
+    "/session/{session_id}/terminate",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="End the active conversation as its joined guest",
+    responses=GUEST_ROUTE_RESPONSES,
+)
+async def terminate_customer_session(
+    key: Annotated[TenantSessionKey, Depends(resolve_customer_session_key)],
+    lifecycle: Annotated[SessionLifecycleService, Depends(get_session_lifecycle)],
+    guest_token: Annotated[str | None, Header(alias=GUEST_TOKEN_HEADER)] = None,
+) -> Response:
+    try:
+        await lifecycle.terminate_as_guest(key, guest_token)
+    except GuestConflictError:
+        raise guest_conflict() from None
+    except SessionNotFoundError:
+        raise HTTPException(status_code=404, detail=_SESSION_NOT_FOUND) from None
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.post(
@@ -340,11 +364,22 @@ async def get_guest_content(
     request: Request,
     key: Annotated[TenantSessionKey, Depends(require_guest_session_key)],
     content: Annotated[StudioContentService, Depends(get_studio_content)],
+    sessions: Annotated[TenantSessionManager, Depends(get_session_manager)],
+    grace_window: Annotated[timedelta, Depends(get_guest_grace_window)],
 ) -> ProvidedGuestContent | UnprovidedGuestContent:
     if language not in GUEST_LANGUAGES:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Language not supported")
     guest = await content.guest_content(key.tenant_id, correlation_id_from_request(request))
-    return guest_content_response(guest, language)
+    response = guest_content_response(guest, language)
+    response.feedback_available_after_end = grace_window > timedelta(0)
+    if response.feedback_available_after_end:
+        session = await sessions.get_session(key)
+        if session is not None and session.terminated_at is not None:
+            retained_for = timedelta(hours=terminal_record_hours())
+            response.feedback_available_until = session.terminated_at + min(
+                grace_window, retained_for
+            )
+    return response
 
 
 @router.get(

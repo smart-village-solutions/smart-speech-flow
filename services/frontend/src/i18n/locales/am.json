@@ -28,6 +28,16 @@
     "loading": "መረጃው በመጫን ላይ ነው"
   },
   "conversation": {
+    "end": {
+      "label": "ውይይቱን ጨርስ",
+      "title": "ውይይቱን መጨረስ ይፈልጋሉ?",
+      "body": "ውይይት {{id}} ለሁለቱም ወገኖች ይጠናቀቃል እና መቀጠል አይችልም።",
+      "confirm": "ጨርስ",
+      "cancel": "ሰርዝ",
+      "failed": "ውይይቱን መጨረስ አልተቻለም።"
+    },
+    "newConversationAfterEnd": "አዲስ ውይይት በማንኛውም ጊዜ መጀመር ይቻላል።",
+    "feedbackAfterEnd": "ከውይይቱ በኋላ ከፈለጉ አስተያየት መስጠት ይችላሉ።",
     "aiTranslationNotice": "በሰው ሠራሽ ብልህነት የሚደረግ ትርጉም – ስህተቶች ሊኖሩ ይችላሉ።",
     "record": "ቅዳ",
     "sendRecording": "ቅጂውን ላክ",

@@ -120,3 +120,22 @@ def test_status_only_localization_falls_back_to_source_information():
     assert information is not None
     assert information["locale"] == "de-DE"
     assert information["sections"][0]["headline"] == "Documentation"
+
+
+def test_conversation_end_copy_preserves_audience_and_survives_a_missing_field():
+    body = load_fixture(KASSEL)
+    body["staff"]["endConfirmation"] = "End the conversation for both sides."
+    body["staff"]["endFeedbackInvitation"] = 42  # Discard this field only.
+    english = next(language for language in body["guestLanguages"] if language["locale"] == "en")
+    english["guest"]["endFeedbackInvitation"] = "You can give feedback after the conversation."
+
+    content = StudioContentCache().record(
+        parse_runtime_configuration_v2(body, expected_tenant_id="tenant-kassel")
+    )
+    staff = staff_content_response(content).model_dump(by_alias=True)["staff"]
+    assert staff["endConfirmation"] == "End the conversation for both sides."
+    assert staff["endFeedbackInvitation"] is None
+    guest = guest_content_response(content, "en").model_dump(by_alias=True)
+    assert guest["endConfirmation"] is None
+    assert guest["endFeedbackInvitation"] == "You can give feedback after the conversation."
+    assert guest_content_response(content, "ar").provided is False

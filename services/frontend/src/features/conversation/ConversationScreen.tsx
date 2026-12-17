@@ -11,6 +11,8 @@ import { GuestRecordingComposer } from './GuestRecordingComposer';
 import { useGuestGuidance } from './useGuestGuidance';
 import { useGuestWelcome } from './useGuestWelcome';
 import { ConversationSurface } from './ConversationSurface';
+import { TerminateLink } from './TerminateLink';
+import { useGuestEndFeedback } from './useGuestEndFeedback';
 import { useConversationScreen } from './useConversationScreen';
 
 export function ConversationScreen() {
@@ -45,6 +47,28 @@ function GuestConversation({ sessionId }: Readonly<{ sessionId: string }>) {
   const { recording, connection } = screen.state;
   const { content } = useGuestContent(sessionId, screen.customerLanguage ?? undefined);
   const band = useRecordingBand('customer', recording, connection, false, content?.recordingStatus);
+  const feedbackAvailable = useGuestEndFeedback(sessionId, screen.customerLanguage, screen.state.ended);
+  const showFeedback = () => openFeedback(guestOrigin(sessionId));
+  const footer = screen.state.ended ? (
+    feedbackAvailable ? (
+      <button
+        type="button"
+        onClick={showFeedback}
+        className="text-label text-fg-link underline underline-offset-2 hover:text-fg-strong"
+      >
+        {t('feedback.title')}
+      </button>
+    ) : undefined
+  ) : screen.customerLanguage !== null ? (
+    <TerminateLink
+      sessionId={sessionId}
+      role="customer"
+      onTerminated={screen.end}
+      copy={content}
+      recordingStatus={band.view?.variant === 'live' ? band.view.labelText ?? t(band.view.labelKey) : undefined}
+      feedbackAvailable={content?.feedbackAvailableAfterEnd === true}
+    />
+  ) : undefined;
 
   return (
     <ConversationSurface
@@ -78,9 +102,10 @@ function GuestConversation({ sessionId }: Readonly<{ sessionId: string }>) {
         <AppHeader
           onBack={() => void navigate(`/s/${sessionId}/language`)}
           onHome={() => void navigate('/')}
-          onFeedback={() => openFeedback(guestOrigin(sessionId))}
+          onFeedback={!screen.state.ended || feedbackAvailable ? showFeedback : undefined}
         />
       }
+      footer={footer}
     />
   );
 }

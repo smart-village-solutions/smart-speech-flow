@@ -28,6 +28,16 @@
     "loading": "Se încarcă informațiile"
   },
   "conversation": {
+    "end": {
+      "label": "Încheie conversația",
+      "title": "Încheiați conversația?",
+      "body": "Conversația {{id}} se va încheia pentru ambele părți și nu va putea fi reluată.",
+      "confirm": "Încheie",
+      "cancel": "Anulează",
+      "failed": "Conversația nu a putut fi încheiată."
+    },
+    "newConversationAfterEnd": "O nouă conversație poate fi începută oricând.",
+    "feedbackAfterEnd": "După conversație, ne puteți transmite opinia dumneavoastră dacă doriți.",
     "aiTranslationNotice": "Traducere cu ajutorul inteligenței artificiale – pot apărea erori.",
     "record": "Înregistrați",
     "sendRecording": "Trimiteți înregistrarea",

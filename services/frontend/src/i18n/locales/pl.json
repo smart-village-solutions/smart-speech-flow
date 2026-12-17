@@ -28,6 +28,16 @@
     "loading": "Wczytywanie informacji"
   },
   "conversation": {
+    "end": {
+      "label": "Zakończ rozmowę",
+      "title": "Zakończyć rozmowę?",
+      "body": "Rozmowa {{id}} zakończy się dla obu stron i nie będzie można jej wznowić.",
+      "confirm": "Zakończ",
+      "cancel": "Anuluj",
+      "failed": "Nie udało się zakończyć rozmowy."
+    },
+    "newConversationAfterEnd": "W każdej chwili można rozpocząć nową rozmowę.",
+    "feedbackAfterEnd": "Po rozmowie można dobrowolnie przekazać nam swoją opinię.",
     "aiTranslationNotice": "Tłumaczenie za pomocą sztucznej inteligencji – mogą wystąpić błędy.",
     "record": "Nagraj",
     "sendRecording": "Wyślij nagranie",

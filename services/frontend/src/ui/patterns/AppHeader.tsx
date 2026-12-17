@@ -12,7 +12,7 @@ import type { ContentMedia } from '@/domain/content/content.types';
 interface AppHeaderProps {
   onBack: () => void;
   onHome: () => void;
-  onFeedback: () => void;
+  onFeedback?: () => void;
   /** The start page has no meaningful previous page or home destination. */
   showNavigation?: boolean;
   /** The admin header puts its user menu here, after the theme toggle. */
@@ -106,9 +106,11 @@ export function AppHeader({
         </div>
 
         <div className="order-3 flex flex-1 items-center justify-end gap-3 sm:gap-6 md:flex-none">
-          <IconButton label={t('header.feedback')} onClick={onFeedback} className={iconTone}>
-            <Lightbulb size={18} strokeWidth={2} />
-          </IconButton>
+          {onFeedback && (
+            <IconButton label={t('header.feedback')} onClick={onFeedback} className={iconTone}>
+              <Lightbulb size={18} strokeWidth={2} />
+            </IconButton>
+          )}
 
           <IconButton label={t('header.theme')} onClick={toggleTheme} className={iconTone}>
             {theme === 'dark' ? (

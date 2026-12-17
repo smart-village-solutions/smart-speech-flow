@@ -12,6 +12,7 @@ export interface SessionRepository {
   activate(id: string, languageCode: string): Promise<Session>;
   /** A one-time ticket for the guest's socket; the session must be active. */
   issueGuestTicket(id: string): Promise<string>;
+  terminateAsGuest(id: string): Promise<void>;
 }
 
 const sessionPathForRole = (role: ClientRole, sessionId: string): string =>
@@ -51,6 +52,11 @@ export function createSessionRepository(
         guestTokens.save(safeId, issued);
       }
       return activationToSession(response.data);
+    },
+
+    async terminateAsGuest(id) {
+      const safeId = requirePathIdentifier(id, 'session');
+      await http.delete(`/api/customer/session/${safeId}/terminate`);
     },
 
     async issueGuestTicket(id) {

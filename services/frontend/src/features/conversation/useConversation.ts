@@ -28,6 +28,7 @@ interface UseConversationOptions {
 interface UseConversationResult {
   state: ConversationState;
   dispatch: (action: ConversationAction) => void;
+  end: () => void;
   sendText: (text: string) => Promise<void>;
   sendAudio: (wav: Blob) => Promise<void>;
   /** Non-null only while a send has failed and can be attempted again. */
@@ -59,7 +60,7 @@ export function useConversation(
   });
 
   const recordingVersionRef = useLatestRef(state.recording.status.stateVersion);
-  useConversationFeed({ sessionId, role, dispatch, onPeerAudioRef, recordingVersionRef });
+  const end = useConversationFeed({ sessionId, role, dispatch, onPeerAudioRef, recordingVersionRef });
 
   const send = useCallback(
     async (perform: () => Promise<{ messageId: string; originalText: string }>, text: string) => {
@@ -97,11 +98,11 @@ export function useConversation(
           error instanceof AppError ? error.userMessageKey : 'conversation.sendFailed';
         dispatch({ type: 'send/failed', tempId, errorKey });
         if (isSessionGone(error)) {
-          dispatch({ type: 'session/ended' });
+          end();
         }
       }
     },
-    [refreshSession]
+    [end, refreshSession]
   );
 
   const lastAttempt = useRef<(() => Promise<void>) | null>(null);
@@ -148,6 +149,7 @@ export function useConversation(
 
   return {
     state,
+    end,
     dispatch,
     sendText,
     sendAudio,

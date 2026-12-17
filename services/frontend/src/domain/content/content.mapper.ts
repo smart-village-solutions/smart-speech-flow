@@ -122,10 +122,22 @@ const recordingStatus = z
   .optional()
   .catch(null);
 
+const endCopy = {
+  endConfirmation: z.string().trim().min(1).max(500).nullish().catch(null),
+  endFeedbackInvitation: z.string().trim().min(1).max(500).nullish().catch(null),
+};
+
+const guestEndFeedback = {
+  feedbackAvailableAfterEnd: z.boolean().optional(),
+  feedbackAvailableUntil: z.iso.datetime({ offset: true }).nullish().catch(null),
+};
+
 const guestContent = z.discriminatedUnion('provided', [
-  z.object({ provided: z.literal(false), recordingStatus, legalInformation }),
+  z.object({ provided: z.literal(false), recordingStatus, legalInformation, ...guestEndFeedback }),
   z.object({
     provided: z.literal(true),
+    ...guestEndFeedback,
+    ...endCopy,
     legalInformation,
     recordingStatus,
     revision: z.string(),
@@ -135,6 +147,7 @@ const guestContent = z.discriminatedUnion('provided', [
 ]);
 
 const staffTexts = z.object({
+  ...endCopy,
   locale: z.string().min(1),
   dashboard: z.object({
     headline: z.string(),

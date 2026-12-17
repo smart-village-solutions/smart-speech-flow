@@ -87,6 +87,7 @@ def test_customer_status_before_and_after_activation(client, conversations):
     ("method", "path"),
     [
         ("GET", "/api/customer/session/{id}/messages"),
+        ("DELETE", "/api/customer/session/{id}/terminate"),
         ("POST", "/api/customer/session/{id}/message"),
         ("GET", "/api/customer/session/{id}/audio/any-message/translated.wav"),
         ("POST", "/api/customer/session/activate"),
@@ -126,6 +127,37 @@ def test_a_malformed_supplied_bearer_is_unauthorized(client, conversations, iden
 
     assert response.status_code == 401
     assert response.json() == {"detail": "A valid bearer token is required"}
+
+
+def test_only_the_joined_guest_can_end_the_conversation(client, conversations):
+    session_id = conversations.create()
+    route = f"/api/customer/session/{session_id}/terminate"
+    own_status = f"/api/admin/session/{session_id}/status"
+    assert client.delete(route).status_code == 409
+    assert client.get(own_status).json()["status"] == "pending"
+
+    activation = client.post(
+        "/api/customer/session/activate",
+        json={"session_id": session_id, "customer_language": "en"},
+    )
+    assert activation.status_code == 200
+    token = {"X-Guest-Token": activation.json()["guest_token"]}
+    assert client.delete(route).status_code == 409
+    assert client.delete(route, headers={"X-Guest-Token": "a" * 43}).status_code == 409
+    assert client.get(own_status).json()["status"] == "active"
+
+    assert client.delete(route, headers=token).status_code == 204
+    assert client.get(own_status).json()["status"] == "terminated"
+    assert client.delete(route, headers=token).status_code == 404
+    assert (
+        client.post(
+            "/api/customer/session/activate",
+            json={"session_id": session_id, "customer_language": "en"},
+            headers=token,
+        ).status_code
+        == 404
+    )
+    assert client.post("/api/admin/session/create").status_code == 201
 
 
 def test_customer_routes_refuse_an_ended_session(client, conversations):

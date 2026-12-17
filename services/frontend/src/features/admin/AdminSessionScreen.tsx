@@ -11,7 +11,7 @@ import { usePlaybackReports } from '@/features/recording/usePlaybackReports';
 import { useRecordingBand } from '@/features/recording/useRecordingBand';
 import { AdminHeader } from '@/ui/patterns/AdminHeader';
 import { SessionStatusOverlay } from './SessionStatusOverlay';
-import { TerminateLink } from './TerminateLink';
+import { TerminateLink } from '@/features/conversation/TerminateLink';
 import { useStaffLocalisation } from './useStaffLocalisation';
 
 interface AdminSessionScreenProps {
@@ -58,16 +58,20 @@ export function AdminSessionScreen({
   const chosen = languageOf(screen.customerLanguage);
   const language = chosen.bundled === null ? null : chosen;
 
+  const showFeedback = () => openFeedback({ kind: 'staff', sessionId });
   const footer = screen.state.ended ? (
-    <button
-      type="button"
-      onClick={onLeave}
-      className="text-label text-fg-link underline underline-offset-2 transition-colors duration-150 hover:text-fg-link-hover"
-    >
-      {t('admin.session.backToDashboard')}
-    </button>
+    <div className="flex flex-wrap justify-center gap-x-4 gap-y-1 px-4 text-label text-fg-link underline-offset-2 [&_button]:underline [&_button:hover]:text-fg-strong">
+      <button type="button" onClick={showFeedback}>{t('feedback.title')}</button>
+      <button type="button" onClick={onLeave}>{t('admin.session.backToDashboard')}</button>
+    </div>
   ) : (
-    <TerminateLink sessionId={sessionId} onTerminated={onLeave} />
+    <TerminateLink
+      sessionId={sessionId}
+      role="admin"
+      onTerminated={screen.end}
+      copy={content?.staff}
+      recordingStatus={band.view?.variant === 'live' ? band.view.labelText ?? t(band.view.labelKey) : undefined}
+    />
   );
 
   return (
@@ -96,7 +100,7 @@ export function AdminSessionScreen({
         <AdminHeader
           onBack={onLeave}
           onHome={() => void navigate('/')}
-          onFeedback={() => openFeedback({ kind: 'staff', sessionId })}
+          onFeedback={showFeedback}
           onOpenKeys={onOpenKeys} onSignOut={onSignOut}
           accountUrl={accountUrl}
           studioUrl={studioUrl}

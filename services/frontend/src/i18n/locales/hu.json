@@ -28,6 +28,16 @@
     "loading": "Az információk betöltése"
   },
   "conversation": {
+    "end": {
+      "label": "Beszélgetés befejezése",
+      "title": "Befejezi a beszélgetést?",
+      "body": "A(z) {{id}} beszélgetés mindkét fél számára véget ér, és nem folytatható.",
+      "confirm": "Befejezés",
+      "cancel": "Mégse",
+      "failed": "A beszélgetést nem sikerült befejezni."
+    },
+    "newConversationAfterEnd": "Bármikor indítható új beszélgetés.",
+    "feedbackAfterEnd": "A beszélgetés után, ha szeretne, visszajelzést adhat nekünk.",
     "aiTranslationNotice": "Fordítás mesterséges intelligenciával – hibák előfordulhatnak.",
     "record": "Felvétel",
     "sendRecording": "Felvétel küldése",

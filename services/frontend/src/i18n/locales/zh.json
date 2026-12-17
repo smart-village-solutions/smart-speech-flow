@@ -28,6 +28,16 @@
     "loading": "正在加载信息"
   },
   "conversation": {
+    "end": {
+      "label": "结束对话",
+      "title": "要结束对话吗？",
+      "body": "对话 {{id}} 将对双方结束，且无法继续。",
+      "confirm": "结束",
+      "cancel": "取消",
+      "failed": "无法结束对话。"
+    },
+    "newConversationAfterEnd": "可以随时开始新的对话。",
+    "feedbackAfterEnd": "对话结束后，您可以自愿向我们提供反馈。",
     "aiTranslationNotice": "人工智能翻译，可能出现错误。",
     "record": "录音",
     "sendRecording": "发送录音",

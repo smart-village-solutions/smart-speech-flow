@@ -28,6 +28,16 @@
     "loading": "Caricamento delle informazioni"
   },
   "conversation": {
+    "end": {
+      "label": "Termina la conversazione",
+      "title": "Terminare la conversazione?",
+      "body": "La conversazione {{id}} terminerà per entrambe le parti e non potrà essere ripresa.",
+      "confirm": "Termina",
+      "cancel": "Annulla",
+      "failed": "Non è stato possibile terminare la conversazione."
+    },
+    "newConversationAfterEnd": "È possibile avviare una nuova conversazione in qualsiasi momento.",
+    "feedbackAfterEnd": "Al termine della conversazione, se lo desidera, può inviarci un commento.",
     "aiTranslationNotice": "Traduzione con intelligenza artificiale – sono possibili errori.",
     "record": "Registra",
     "sendRecording": "Invia registrazione",
