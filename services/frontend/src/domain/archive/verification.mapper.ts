@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { VERIFICATION_OUTCOMES } from '@/core/crypto/verification';
 import { base64Url, sized } from '@/domain/recovery/recovery.mapper';
 import type { ReviewerCandidate, VerificationRecord, VerificationSummary } from './archive.types';
 
@@ -44,7 +45,7 @@ export const record = z.object({
   decided_at: z.string().nullable(),
   closed_at: z.string().nullable(),
   close_reason: z.enum(['declined', 'key_retired', 'permission_revoked']).nullable(),
-  outcome: z.enum(['approved', 'not_approved']).nullable().optional(),
+  outcome: z.enum(VERIFICATION_OUTCOMES).nullable().optional(),
   overall_note: base64Url.nullable().optional(),
   notes: z.array(note).optional(),
   signature: sized(64).nullable().optional(),

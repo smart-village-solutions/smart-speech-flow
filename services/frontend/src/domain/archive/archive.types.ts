@@ -1,6 +1,7 @@
 import type { Bytes } from '@/core/crypto/bytes';
 import type { TrustChain } from '@/core/crypto/ceremony-crypto.port';
 import type { SignedEntry } from '@/core/crypto/chain';
+import type { VerificationOutcome } from '@/core/crypto/verification';
 
 /** Derived from the records, never stored (spec §10.5, §10.7). */
 export interface VerificationSummary {
@@ -25,7 +26,7 @@ export interface SealedNoteFacts {
 
 /** What only a decided record carries (spec §10.7): its content and what proves it. */
 export interface DecidedFacts {
-  outcome: 'approved' | 'not_approved';
+  outcome: VerificationOutcome;
   overallNote: Bytes | null;
   notes: SealedNoteFacts[];
   signature: Bytes;

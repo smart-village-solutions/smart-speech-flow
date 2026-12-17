@@ -16,6 +16,7 @@ import asyncpg
 
 from .archive_access_repository import OpenedConversation, read_conversation
 from .audit import AuditEvent
+from .crypto.verification import PASSAGE_OUTCOMES, decision_status
 from .recovery_requests_model import Refused
 from .repository import (
     COMMAND_TIMEOUT_SECONDS,
@@ -136,7 +137,7 @@ _START = (
 _RESNAPSHOT = (
     "UPDATE verifications SET permission_snapshot = $2 WHERE verification_id = $1 RETURNING *"
 )
-_ENTRIES = "SELECT entry_id, key_id, seq FROM chain_entries WHERE conversation_id = $1"
+_ENTRIES = "SELECT entry_id, key_id, seq, kind FROM chain_entries WHERE conversation_id = $1"
 _DROP_DRAFT = "DELETE FROM verification_notes WHERE verification_id = $1"
 _PUT_NOTES = (
     "INSERT INTO verification_notes (tenant_id, verification_id, entry_id, key_id, ciphertext)"
@@ -150,7 +151,7 @@ _REVIEWER_KEY = (
 )
 _RECORD_PRE_READ = "SELECT * FROM verifications WHERE verification_id = $1 AND reviewer_sub = $2"
 _DECIDE = (
-    "UPDATE verifications SET status = $2, outcome = $2, notes_digest = $3, signature = $4,"
+    "UPDATE verifications SET status = $7, outcome = $2, notes_digest = $3, signature = $4,"
     " signer_key_version = $5, decided_at = $6, stamp_requested_at = $6,"
     " stamp_next_attempt_at = $6 WHERE verification_id = $1 RETURNING *"
 )
@@ -428,7 +429,12 @@ class PostgresVerifications:
             signed = (decision.snapshot, decision.reviewed_head)
             if signed != (record.permission_snapshot, record.reviewed_head):
                 return Refused("permissions_changed")
-            refused = await notes_refusal(connection, record, decision.notes)
+            refused = await notes_refusal(
+                connection,
+                record,
+                decision.notes,
+                require_passage=decision.outcome in PASSAGE_OUTCOMES,
+            )
             if refused is not None:
                 return refused
             await put_notes(connection, tenant_id, record, decision.overall, decision.notes)
@@ -440,6 +446,7 @@ class PostgresVerifications:
                 decision.signature,
                 decision.signer_key_version,
                 now,
+                decision_status(decision.outcome),
             )
             decided = verification_from_row(row)
             released = await release(connection, decided)
@@ -607,18 +614,27 @@ async def locked_record(
 
 
 async def notes_refusal(
-    connection: asyncpg.Connection, record: VerificationRow, notes: Sequence[NotePost]
+    connection: asyncpg.Connection,
+    record: VerificationRow,
+    notes: Sequence[NotePost],
+    *,
+    require_passage: bool = False,
 ) -> Refused | None:
     """Each note under its own entry's key, at or before the reviewed head."""
     entries = {
-        str(row["entry_id"]): (str(row["key_id"]), row["seq"])
+        str(row["entry_id"]): row
         for row in await connection.fetch(_ENTRIES, uuid.UUID(record.conversation_id))
     }
     head = record.reviewed_head_seq or 0
+    has_passage = False
     for note in notes:
         found = entries.get(note.entry_id)
-        if found is None or found[0] != note.key_id or found[1] > head:
+        if found is None or str(found["key_id"]) != note.key_id or found["seq"] > head:
             return Refused("bad_notes")
+        if require_passage and found["kind"] in {"message", "failed"}:
+            has_passage = True
+    if require_passage and not has_passage:
+        return Refused("passage_finding_required")
     return None
 
 

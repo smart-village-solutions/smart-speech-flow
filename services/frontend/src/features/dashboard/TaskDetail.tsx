@@ -96,7 +96,7 @@ export function MetadataDetail({ target, ...nav }: Readonly<{ target: TaskTarget
             <dt>{t('admin.tasks.assignment')}</dt>
             <dd>{decision.verification_id}</dd>
             <dt>{t('admin.tasks.status')}</dt>
-            <dd>{t(`admin.tasks.states.${decision.outcome}`)}</dd>
+            <dd>{t(`admin.archive.verification.state.${decision.outcome}`)}</dd>
             <dt>{t('admin.tasks.requested')}</dt>
             <dd>{local(decision.requested_at)}</dd>
             <dt>{t('admin.tasks.decided')}</dt>

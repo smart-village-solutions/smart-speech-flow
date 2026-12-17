@@ -541,7 +541,10 @@
           "approved": "Bestätigt",
           "not_approved": "Nicht bestätigt",
           "declined": "Abgelehnt",
-          "withdrawn": "Zurückgezogen"
+          "withdrawn": "Zurückgezogen",
+          "correct_complete": "Richtig und vollständig",
+          "minor_errors": "Geringfügige Fehler",
+          "requires_clarification": "Klärung erforderlich"
         },
         "category": {
           "translation_error": "Übersetzungsfehler",
@@ -692,6 +695,15 @@
         "policy": "nicht erlaubt"
       },
       "amend": "Ergänzen",
+      "clarification": {
+        "required": "Klärung erforderlich. Diese Passage ist noch nicht zur Verwendung freigegeben.",
+        "released": "Klärung dokumentiert. Die Passage ist freigegeben.",
+        "action": "Klärung dokumentieren",
+        "title": "Passage nach Klärung freigeben",
+        "hint": "Dokumentieren Sie, wie die betroffene Aussage geklärt wurde. Der Nachtrag bleibt bei der ursprünglichen Passage und der Prüfentscheidung.",
+        "submit": "Klärung speichern und freigeben",
+        "amendment": "Klärung vom {{time}}"
+      },
       "amendment": {
         "label": "Ergänzung {{time}}",
         "superseded": "(ersetzt)",
@@ -862,6 +874,7 @@
       "afterHead": "Nach Beginn Ihrer Prüfung hinzugefügt: nicht Teil dieser Prüfung.",
       "category": "Kategorie",
       "findingText": "Anmerkung",
+      "markPassage": "Diese Passage muss geklärt werden",
       "findingSuggestion": "Korrekturvorschlag (optional)",
       "removeFinding": "Entfernen",
       "addFinding": "Anmerkung hinzufügen",
@@ -874,9 +887,13 @@
       "decision": {
         "title": "Entscheidung festhalten",
         "submit": "Signieren und absenden",
-        "approved": "Bestätigt: die Übersetzungsqualität ist ausreichend",
-        "not_approved": "Nicht bestätigt: ich kann die Übersetzungsqualität nicht bestätigen",
-        "hint": "Ihre Entscheidung wird mit Ihrem Schlüssel signiert und mit einem Zeitstempel versehen. Sie lässt sich danach nicht ändern, und Ihr Zugang zum Gespräch endet."
+        "hint": "Ihre Entscheidung wird mit Ihrem Schlüssel signiert und mit einem Zeitstempel versehen. Die Entscheidung und der Inhalt der Korrektur lässt sich danach nicht ändern und Ihr Zugang zum Gespräch endet.",
+        "correct_complete": "Die Übersetzung ist inhaltlich richtig und vollständig.",
+        "minor_errors": "Die Übersetzung enthält geringfügige Fehler, die weder den Sinn der Äußerungen noch das gegenseitige Verständnis während des Gesprächs beeinträchtigt haben können.",
+        "requires_clarification": "Die Übersetzung enthält Fehler, die das gegenseitige Verständnis oder den Gesprächsverlauf beeinträchtigt haben können. Eine weitere Klärung ist erforderlich.",
+        "documentation": "Festgestellte Fehler und erforderliche Korrekturen sind im geprüften Dokument vollständig dokumentiert.",
+        "markedPassageRequired": "Markieren Sie mindestens eine betroffene Passage in einer Anmerkung als klärungsbedürftig.",
+        "markedPassageConflict": "Sie haben eine Passage zur Klärung markiert. Wählen Sie die Entscheidung für weiteren Klärungsbedarf oder ändern Sie die Markierung."
       },
       "cancel": "Abbrechen",
       "error": {
@@ -891,7 +908,8 @@
         "SAVE_FAILED": "Der Entwurf konnte nicht gespeichert werden. Versuchen Sie es erneut.",
         "NOT_STARTED": "Beginnen Sie zuerst die Prüfung.",
         "VERIFICATION_NOT_FOUND": "Dieser Auftrag ist für Sie nicht mehr offen.",
-        "HEAD_CHANGED": "Das Gespräch hat sich geändert, seit Sie es geöffnet haben. Es wurde neu geladen; beginnen Sie erneut."
+        "HEAD_CHANGED": "Das Gespräch hat sich geändert, seit Sie es geöffnet haben. Es wurde neu geladen; beginnen Sie erneut.",
+        "PASSAGE_FINDING_REQUIRED": "Erfassen Sie mindestens eine Anmerkung an einer betroffenen Gesprächspassage."
       },
       "declineTitle": "Diesen Auftrag ablehnen?",
       "declineBody": "Das Gespräch geht an die beauftragende Person zurück, die jemand anderen beauftragen kann. Ihre Anmerkungen werden gelöscht.",

@@ -7,12 +7,13 @@ reviewer reaches a conversation; `/archive/{id}` never serves them.
 from __future__ import annotations
 
 import uuid
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 
 from ..recording.crypto.encoding import b64url, from_b64url
+from ..recording.crypto.verification import VerificationOutcome
 from ..recording.permissions import REVIEW, require_permission
 from ..recording.verification import VerificationError
 from ..recording.verification_model import InboxRow, KeyRow, NotePost
@@ -61,7 +62,7 @@ class DraftBody(BaseModel):
 
 
 class DecisionBody(DraftBody):
-    outcome: Literal["approved", "not_approved"]
+    outcome: VerificationOutcome
     signature: str = Field(min_length=86, max_length=86)
 
 

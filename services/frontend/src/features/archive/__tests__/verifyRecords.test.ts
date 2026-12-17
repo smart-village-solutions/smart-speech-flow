@@ -3,7 +3,7 @@ import { aesKey } from '@/core/crypto/aead';
 import { fromBuffer, randomBytes } from '@/core/crypto/bytes';
 import { fingerprint } from '@/core/crypto/transcript';
 import { readTimestamp } from '@/core/crypto/tst-info';
-import { notesDigest } from '@/core/crypto/verification';
+import { notesDigest, verificationStatus, type VerificationOutcome } from '@/core/crypto/verification';
 import { createWebArchiveCrypto } from '@/core/crypto/web-archive-crypto';
 import type {
   DecidedFacts,
@@ -50,7 +50,7 @@ interface Setup {
 async function setup(
   tamper: (draft: {
     noteEntry: string;
-    outcome: 'approved' | 'not_approved';
+    outcome: VerificationOutcome;
     head: number;
   }) => void = () => undefined
 ): Promise<Setup> {
@@ -60,7 +60,7 @@ async function setup(
   const rita = await reviewerKeys();
   const draft = {
     noteEntry: IDS.message,
-    outcome: 'approved' as 'approved' | 'not_approved',
+    outcome: 'approved' as VerificationOutcome,
     head: 1,
   };
   tamper(draft);
@@ -98,7 +98,7 @@ async function setup(
     snapshot,
   });
   const decided: DecidedFacts = {
-    outcome: 'approved',
+    outcome: draft.outcome,
     overallNote: overall,
     notes: [note],
     signature,
@@ -107,7 +107,7 @@ async function setup(
   };
   const record: VerificationRecord = {
     verificationId: VID,
-    status: 'approved',
+    status: verificationStatus(draft.outcome),
     requestedBy: 'alice',
     requestedAt: 'q',
     reviewerSub: 'rita',
@@ -148,6 +148,14 @@ describe('verifyRecords (spec §10.7, results)', { timeout: 30_000 }, () => {
     expect(view.findings.get(IDS.message)).toEqual([expect.objectContaining(finding)]);
     expect(view.overall).toBe('Gut.');
     expect(view.entriesAfter).toBe(s.opened.entries.length - 2); // reviewed up to the second entry
+  });
+
+  it('verifies a clarification decision and rejects a different signed outcome in the same status', async () => {
+    const s = await setup((draft) => (draft.outcome = 'requires_clarification'));
+    const [verified] = await run(s);
+    expect(verified.state).toBe('verified');
+    const [changed] = await run(withRecord(s, {}, { outcome: 'not_approved' }));
+    expect(changed.state).toBe('broken');
   });
 
   it.each([

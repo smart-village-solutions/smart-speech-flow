@@ -174,42 +174,54 @@ describe('ReadyReview (spec §10.7)', { timeout: 30_000 }, () => {
     expect(screen.getAllByRole('button', { name: r.addFinding })).toHaveLength(1);
   });
 
-  it('signs over the digest of exactly the notes it posts and the snapshot', async () => {
-    const unlocked = await unlockedKeys();
-    const s = await state('in_review');
-    const posted: DecisionPost[] = [];
-    const reviews = {
-      decide: vi
-        .fn()
-        .mockImplementation((_id, post) => (posted.push(post), Promise.resolve(s.review.record))),
-      saveDraft: vi.fn().mockResolvedValue(undefined),
-    };
-    const { onDone } = render(s, unlocked, reviews);
-    await userEvent.click(screen.getAllByRole('button', { name: r.addFinding })[1]);
-    await userEvent.type(screen.getByLabelText(r.findingText), 'Auslassung');
-    await userEvent.click(screen.getByRole('button', { name: r.decide }));
-    await userEvent.click(screen.getByLabelText(r.decision.not_approved));
-    await userEvent.click(screen.getByRole('button', { name: r.decision.submit }));
-    await waitFor(() => expect(onDone).toHaveBeenCalledWith('decided'));
-    const [post] = posted;
-    const fields = {
-      tenantId: TENANT,
-      verificationId: VID,
-      conversationId: IDS.conversation,
-      reviewedHead: s.review.record.reviewedHead!,
-      outcome: 'not_approved',
-      notesDigest: await notesDigest(post.overall, post.notes),
-      snapshot: ['ssf.recording.review'],
-    };
-    expect(post.notes).toHaveLength(1);
-    cleanup(); // the screen closes after a decision: nothing is left to save into
-    // A save on close seals first, so give it time to reach the repository before asserting none did.
-    await new Promise((resolve) => setTimeout(resolve, 300));
-    expect(reviews.saveDraft).not.toHaveBeenCalled();
-    expect(await archiveCrypto.verifyVerification(unlocked.sigPub, post.signature, fields)).toBe(
-      true
-    );
-  });
+  it.each(['minor_errors', 'requires_clarification'] as const)(
+    'signs the %s outcome over exactly the notes it posts and the snapshot',
+    async (outcome) => {
+      const unlocked = await unlockedKeys();
+      const s = await state('in_review');
+      const posted: DecisionPost[] = [];
+      const reviews = {
+        decide: vi
+          .fn()
+          .mockImplementation((_id, post) => (posted.push(post), Promise.resolve(s.review.record))),
+        saveDraft: vi.fn().mockResolvedValue(undefined),
+      };
+      const { onDone } = render(s, unlocked, reviews);
+      await userEvent.click(screen.getAllByRole('button', { name: r.addFinding })[1]);
+      await userEvent.type(screen.getByLabelText(r.findingText), 'Auslassung');
+      await userEvent.click(screen.getByRole('button', { name: r.decide }));
+      expect(screen.getAllByRole('radio')).toHaveLength(3);
+      await userEvent.click(screen.getByLabelText(r.decision[outcome]));
+      if (outcome === 'requires_clarification') {
+        expect(screen.getByRole('button', { name: r.decision.submit })).toBeDisabled();
+        await userEvent.click(screen.getByRole('button', { name: r.cancel }));
+        await userEvent.click(screen.getByRole('checkbox', { name: r.markPassage }));
+        await userEvent.click(screen.getByRole('button', { name: r.decide }));
+        await userEvent.click(screen.getByLabelText(r.decision.requires_clarification));
+      }
+      await userEvent.click(screen.getByRole('button', { name: r.decision.submit }));
+      await waitFor(() => expect(onDone).toHaveBeenCalledWith('decided'));
+      const [post] = posted;
+      const fields = {
+        tenantId: TENANT,
+        verificationId: VID,
+        conversationId: IDS.conversation,
+        reviewedHead: s.review.record.reviewedHead!,
+        outcome,
+        notesDigest: await notesDigest(post.overall, post.notes),
+        snapshot: ['ssf.recording.review'],
+      };
+      expect(post.notes).toHaveLength(1);
+      expect(post.outcome).toBe(outcome);
+      cleanup(); // the screen closes after a decision: nothing is left to save into
+      // A save on close seals first, so give it time to reach the repository before asserting none did.
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      expect(reviews.saveDraft).not.toHaveBeenCalled();
+      expect(await archiveCrypto.verifyVerification(unlocked.sigPub, post.signature, fields)).toBe(
+        true
+      );
+    }
+  );
 
   it.each([false, true])(
     'signs with the assigned superseded key and refuses a lock during signing (%s)',
@@ -235,7 +247,7 @@ describe('ReadyReview (spec §10.7)', { timeout: 30_000 }, () => {
         });
       render(s, assigned, { decide }, vault);
       await userEvent.click(screen.getByRole('button', { name: r.decide }));
-      await userEvent.click(screen.getByLabelText(r.decision.approved));
+      await userEvent.click(screen.getByLabelText(r.decision.correct_complete));
       await userEvent.click(screen.getByRole('button', { name: r.decision.submit }));
       if (lockDuringSign) {
         expect(await screen.findByText(r.error.FAILED)).toBeInTheDocument();
@@ -286,7 +298,7 @@ describe('ReadyReview (spec §10.7)', { timeout: 30_000 }, () => {
     };
     const { onDone } = render(s, unlocked, reviews);
     await userEvent.click(screen.getByRole('button', { name: r.decide }));
-    await userEvent.click(screen.getByLabelText(r.decision.approved));
+    await userEvent.click(screen.getByLabelText(r.decision.correct_complete));
     await userEvent.click(screen.getByRole('button', { name: r.decision.submit }));
     await waitFor(() => expect(onDone).toHaveBeenCalledWith('decided'));
     const fields = (snapshot: string[]) => ({
@@ -294,7 +306,7 @@ describe('ReadyReview (spec §10.7)', { timeout: 30_000 }, () => {
       verificationId: VID,
       conversationId: IDS.conversation,
       reviewedHead: s.review.record.reviewedHead!,
-      outcome: 'approved',
+      outcome: 'correct_complete',
       notesDigest: new Uint8Array(0),
       snapshot,
     });
@@ -324,7 +336,7 @@ describe('ReadyReview (spec §10.7)', { timeout: 30_000 }, () => {
     };
     render(s, await unlockedKeys(), reviews);
     await userEvent.click(screen.getByRole('button', { name: r.decide }));
-    await userEvent.click(screen.getByLabelText(r.decision.approved));
+    await userEvent.click(screen.getByLabelText(r.decision.correct_complete));
     await userEvent.click(screen.getByRole('button', { name: r.decision.submit }));
     expect(await screen.findByRole('alert')).toHaveTextContent(r.error.NOT_A_REVIEWER);
   });

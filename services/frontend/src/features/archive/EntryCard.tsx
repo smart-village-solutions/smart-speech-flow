@@ -16,6 +16,7 @@ interface EntryCardProps {
   onAmend?: (entryId: string) => void;
   /** Reviewers' findings, or the review screen's note editor (spec §10.7). */
   children?: ReactNode;
+  notice?: ReactNode;
 }
 
 function WindowDivider({ window, closing }: Readonly<{ window: WindowFacts; closing: boolean }>) {
@@ -57,7 +58,7 @@ function Content({
 }
 
 /** One entry with its playbacks and amendments beside it; originals are never edited. */
-export function EntryCard({ view, opened, keys, onAmend, children }: Readonly<EntryCardProps>) {
+export function EntryCard({ view, opened, keys, onAmend, children, notice }: Readonly<EntryCardProps>) {
   const { t, i18n } = useTranslation();
   const locale = i18n.language;
   const sender =
@@ -73,6 +74,7 @@ export function EntryCard({ view, opened, keys, onAmend, children }: Readonly<En
           {formatTime(view.entry.createdAt, locale)} · {t(`admin.archive.kind.${view.entry.kind}`)}
           {sender !== null && ' · ' + t(`admin.archive.sender.${sender}`)}
         </p>
+        {notice}
         <Content view={view} opened={opened} keys={keys} />
         {view.playbacks.map((playback) => (
           <p key={`${playback.event}-${playback.at}`} className="text-meta text-fg-muted">

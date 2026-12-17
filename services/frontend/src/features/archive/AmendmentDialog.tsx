@@ -10,6 +10,7 @@ interface AmendmentDialogProps {
   opened: OpenedConversation;
   amend: Amend;
   references: readonly string[];
+  clarifies?: readonly string[];
   onClose: () => void;
 }
 
@@ -18,12 +19,14 @@ export function AmendmentDialog({
   opened,
   amend,
   references,
+  clarifies,
   onClose,
 }: Readonly<AmendmentDialogProps>) {
   const { t, i18n } = useTranslation();
   const id = useId();
   const [text, setText] = useState('');
   const trimmed = text.trim();
+  const clarification = clarifies !== undefined;
   const named = references
     .map((ref) => opened.entries.find((entry) => entry.entryId === ref))
     .filter((entry) => entry !== undefined)
@@ -35,21 +38,28 @@ export function AmendmentDialog({
   return (
     <QuestionDialog
       open
-      title={t('admin.archive.amendment.title')}
+      title={t(clarification ? 'admin.archive.clarification.title' : 'admin.archive.amendment.title')}
       confirmLabel={t(
-        amend.unconfirmed ? 'admin.archive.amendment.retry' : 'admin.archive.amendment.submit'
+        amend.unconfirmed
+          ? 'admin.archive.amendment.retry'
+          : clarification
+            ? 'admin.archive.clarification.submit'
+            : 'admin.archive.amendment.submit'
       )}
       cancelLabel={t('admin.archive.amendment.cancel')}
       error={amend.failure === null ? null : t(`admin.archive.amendment.error.${amend.failure}`)}
       confirmDisabled={
         amend.pending || (!amend.unconfirmed && (trimmed === '' || trimmed.length > AMENDMENT_MAX))
       }
-      onConfirm={() => void (amend.unconfirmed ? amend.retry() : amend.submit(references, trimmed))}
+      onConfirm={() => void (amend.unconfirmed ? amend.retry() : amend.submit(references, trimmed, clarifies))}
       onCancel={onClose}
     >
       <p className="mt-2 text-label text-fg-muted">
         {t('admin.archive.amendment.references', { entries: named })}
       </p>
+      {clarification && (
+        <p className="mt-2 text-label text-fg-muted">{t('admin.archive.clarification.hint')}</p>
+      )}
       <div className="mt-4 flex flex-col gap-1.5">
         <label htmlFor={id} className="text-label font-medium text-fg-body">
           {t('admin.archive.amendment.text')}

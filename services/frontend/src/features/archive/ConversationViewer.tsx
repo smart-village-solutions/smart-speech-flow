@@ -3,13 +3,16 @@ import { useTranslation } from 'react-i18next';
 import { getAdminIdentity } from '@/app/auth/keycloak';
 import type { UnlockedKeys } from '@/core/crypto/archive-crypto.port';
 import type { OpenedConversation } from '@/domain/archive/archive.types';
+import { Button } from '@/ui/primitives/Button';
 import { AmendmentDialog } from './AmendmentDialog';
 import { AmendmentNote } from './AmendmentNote';
+import { passageClarifications } from './clarifications';
 import { EntryCard } from './EntryCard';
 import { FindingsColumns } from './FindingsColumns';
 import { GapList } from './GapList';
 import { OpeningState } from './OpeningState';
 import { verifiedSummary } from './summary';
+import { MAX_CLARIFIED_REVIEWS } from './records';
 import { PendingAmendment } from './PendingAmendment';
 import { useAmend } from './useAmend';
 import { VerificationPanel } from './VerificationPanel';
@@ -37,12 +40,18 @@ function amendable(opened: Readonly<OpenedConversation>, unconfirmed: boolean): 
 function ReadyViewer({ state, unlocked, onAdded }: Readonly<ReadyViewerProps>) {
   const { t } = useTranslation();
   const { opened, view, keys, stamps } = state;
-  const [amending, setAmending] = useState<string | null>(null);
+  const [amending, setAmending] = useState<{
+    entryId: string;
+    clarifies?: readonly string[];
+  } | null>(null);
   const amend = useAmend(opened, keys, () => {
     setAmending(null);
     onAdded();
   },state.assertCurrent);
-  const onAmend = amendable(opened, amend.unconfirmed) ? setAmending : undefined;
+  const onAmend = amendable(opened, amend.unconfirmed)
+    ? (entryId: string) => setAmending({ entryId })
+    : undefined;
+  const clarifications = passageClarifications(view.entries, state.records);
 
   return (
     <>
@@ -57,17 +66,39 @@ function ReadyViewer({ state, unlocked, onAdded }: Readonly<ReadyViewerProps>) {
       {view.gaps.length > 0 && <GapList gaps={view.gaps} />}
       {amending === null && amend.unconfirmed && <PendingAmendment amend={amend} />}
       <ol className="flex flex-col">
-        {view.entries.map((entry) => (
-          <EntryCard
-            key={entry.entry.entryId}
-            view={entry}
-            opened={opened}
-            keys={keys}
-            onAmend={onAmend}
-          >
-            <FindingsColumns entryId={entry.entry.entryId} records={state.records} />
-          </EntryCard>
-        ))}
+        {view.entries.map((entry) => {
+          const { entryId } = entry.entry;
+          const outstanding = clarifications.get(entryId);
+          const blocked = outstanding !== undefined && outstanding.length > 0;
+          return (
+            <EntryCard
+              key={entryId}
+              view={entry}
+              opened={opened}
+              keys={keys}
+              onAmend={onAmend}
+              notice={outstanding !== undefined && (
+                <p className={blocked ? 'text-label text-fg-status-alert' : 'text-label text-fg-status'}>
+                  {t(blocked ? 'admin.archive.clarification.required' : 'admin.archive.clarification.released')}
+                </p>
+              )}
+            >
+              <FindingsColumns entryId={entryId} records={state.records} />
+              {outstanding && blocked && onAmend && entry.state === 'ok' && (
+                <Button
+                  variant="compact"
+                  className="self-start"
+                  onClick={() => setAmending({
+                    entryId,
+                    clarifies: outstanding.slice(0, MAX_CLARIFIED_REVIEWS),
+                  })}
+                >
+                  {t('admin.archive.clarification.action')}
+                </Button>
+              )}
+            </EntryCard>
+          );
+        })}
       </ol>
       {view.unattached.map((amendment) => (
         <div
@@ -84,7 +115,8 @@ function ReadyViewer({ state, unlocked, onAdded }: Readonly<ReadyViewerProps>) {
         <AmendmentDialog
           opened={opened}
           amend={amend}
-          references={[amending]}
+          references={[amending.entryId]}
+          clarifies={amending.clarifies}
           onClose={() => setAmending(null)}
         />
       )}

@@ -3,6 +3,10 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getAdminIdentity } from '@/app/auth/keycloak';
 import type { ArchiveCrypto, UnlockedKeys } from '@/core/crypto/archive-crypto.port';
+import { toBase64Url } from '@/core/crypto/bytes';
+import { recordBody } from '@/domain/archive/__tests__/verificationFixture';
+import { toAssigned } from '@/domain/archive/verification.mapper';
+import type { AmendmentView } from '@/features/archive/timeline';
 import {
   AmendmentNotStoredError,
   type ArchiveRepository,
@@ -27,7 +31,7 @@ vi.mock('@/features/archive/useArchive', async (importOriginal) => ({
 
 const keys = new Map([[IDS.key, {} as CryptoKey]]);
 
-function ready(): Opened {
+function ready(): Extract<Opened, { status: 'ready' }> {
   const opened = openedConversation();
   return {
     status: 'ready',
@@ -104,6 +108,63 @@ describe('ConversationViewer', () => {
     expect(within(message).getByText(/\(anderer Verfasser\)/)).toBeInTheDocument();
     expect(screen.getByText(archive.amendment.unattached)).toBeInTheDocument();
   });
+
+  it.each(['ordinary', 'unrelated', 'beforeDecision', 'anotherAuthor', 'linked'] as const)(
+    'only releases the affected passage with an eligible documented clarification (%s)',
+    async (kind) => {
+      vi.mocked(getAdminIdentity).mockReturnValue({ tenantId: 'tenant-kassel', userSub: 'alice' });
+      const caseView = ready();
+      const decidedAt = '2026-10-29T10:20:00.000Z';
+      const record = toAssigned(recordBody({
+        status: 'not_approved',
+        outcome: 'requires_clarification',
+        decided_at: decidedAt,
+        notes: [{
+          entry_id: IDS.message,
+          key_id: IDS.key,
+          ciphertext: toBase64Url(new Uint8Array(30)),
+        }],
+        signature: toBase64Url(new Uint8Array(64)),
+      }));
+      caseView.records = [{
+        record,
+        state: 'verified',
+        overall: null,
+        findings: new Map(),
+        missingKeys: false,
+        stampTime: null,
+        entriesAfter: 0,
+      }];
+      const message = caseView.view.entries.find(({ entry }) => entry.entryId === IDS.message)!;
+      const clarification: AmendmentView = {
+        entryId: crypto.randomUUID(),
+        createdAt: kind === 'beforeDecision' ? '2026-10-29T10:19:00.000Z' : '2026-10-29T10:21:00.000Z',
+        record: {
+          v: 1,
+          references: [IDS.message],
+          text: 'Erneut nachgefragt',
+          author_sub: kind === 'anotherAuthor' ? 'bob' : 'alice',
+          written_at: '2026-10-29T10:21:00.000Z',
+          clarifies: kind === 'ordinary'
+            ? undefined
+            : [kind === 'unrelated' ? crypto.randomUUID() : record.verificationId],
+        },
+        superseded: false,
+        foreignAuthor: kind === 'anotherAuthor',
+      };
+      message.amendments.push(clarification);
+      render(caseView);
+      const passage = within(screen.getByText('مرحبا').closest('li') as HTMLElement);
+      if (kind === 'linked') {
+        expect(passage.getByText(archive.clarification.released)).toBeInTheDocument();
+        expect(passage.queryByRole('button', { name: archive.clarification.action })).not.toBeInTheDocument();
+      } else {
+        expect(passage.getByText(archive.clarification.required)).toBeInTheDocument();
+        await userEvent.click(passage.getByRole('button', { name: archive.clarification.action }));
+        expect(screen.getByRole('heading', { name: archive.clarification.title })).toBeInTheDocument();
+      }
+    }
+  );
 
   it('shows a damaged entry as damaged, without its content', () => {
     const opened = openedConversation();

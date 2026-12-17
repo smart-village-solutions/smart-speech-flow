@@ -40,22 +40,29 @@ const keys = new Map([
 ]);
 
 /** The dialog as the viewer drives it: the amend state belongs to the viewer. */
-function Harness({ onAdded }: Readonly<{ onAdded: () => void }>) {
+function Harness({ onAdded, clarifies }: Readonly<{ onAdded: () => void; clarifies?: string[] }>) {
   const amend = useAmend(opened, keys, onAdded);
   return (
-    <AmendmentDialog opened={opened} amend={amend} references={[IDS.message]} onClose={vi.fn()} />
+    <AmendmentDialog
+      opened={opened}
+      amend={amend}
+      references={[IDS.message]}
+      clarifies={clarifies}
+      onClose={vi.fn()}
+    />
   );
 }
 
 function render(
-  amend: ArchiveRepository['amend'] = vi.fn().mockResolvedValue({ entryId: 'x', seq: 10 })
+  amend: ArchiveRepository['amend'] = vi.fn().mockResolvedValue({ entryId: 'x', seq: 10 }),
+  clarifies?: string[]
 ) {
   const archive = { amend } as unknown as ArchiveRepository;
   const archiveCrypto = {
     sealObject: vi.fn().mockResolvedValue(new Uint8Array([1, 2, 3])),
   } as unknown as ArchiveCrypto;
   const onAdded = vi.fn();
-  renderWithProviders(<Harness onAdded={onAdded} />, {
+  renderWithProviders(<Harness onAdded={onAdded} clarifies={clarifies} />, {
     locale: 'de',
     services: { archive, archiveCrypto },
   });
@@ -87,6 +94,27 @@ describe('AmendmentDialog', () => {
       references: [IDS.message],
       text: 'Name korrigiert',
       author_sub: 'alice',
+    });
+    expect(archive.amend).toHaveBeenCalledWith(IDS.conversation, {
+      entryId: address.entryId,
+      keyId: IDS.key,
+      ciphertext: new Uint8Array([1, 2, 3]),
+    });
+  });
+
+  it('encrypts the documented clarification with the passage and signed review references', async () => {
+    const verificationId = '20000000-0000-4000-8000-000000000001';
+    const { archive, archiveCrypto, onAdded } = render(undefined, [verificationId]);
+    const submit = screen.getByRole('button', { name: de.admin.archive.clarification.submit });
+    expect(submit).toBeDisabled();
+    await userEvent.type(screen.getByLabelText(text.text), 'Zeitpunkt erneut erfragt');
+    await userEvent.click(submit);
+    await waitFor(() => expect(onAdded).toHaveBeenCalledOnce());
+    const [, address, plaintext] = vi.mocked(archiveCrypto.sealObject).mock.calls[0];
+    expect(JSON.parse(new TextDecoder().decode(plaintext))).toMatchObject({
+      clarifies: [verificationId],
+      references: [IDS.message],
+      text: 'Zeitpunkt erneut erfragt',
     });
     expect(archive.amend).toHaveBeenCalledWith(IDS.conversation, {
       entryId: address.entryId,

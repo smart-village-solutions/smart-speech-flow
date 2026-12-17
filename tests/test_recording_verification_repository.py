@@ -375,6 +375,26 @@ async def test_a_decision_is_refused_for_a_changed_key_a_waiting_record_or_bad_n
     assert await gone.record_of(TENANT, "rita", VERIFICATION) is None
 
 
+@pytest.mark.parametrize("outcome", ["minor_errors", "requires_clarification"])
+async def test_reporting_errors_requires_an_encrypted_finding_on_a_passage(outcome):
+    from services.api_gateway.recording.verification_model import NotePost
+
+    note = NotePost(KEY_1, KEY_2, b"\x01n")
+    entry = {"entry_id": uuid.UUID(KEY_1), "key_id": uuid.UUID(KEY_2), "seq": 1}
+    repo, connection = repository(
+        _deciding(**{"SELECT entry_id, key_id, seq": [{**entry, "kind": "consent"}]})
+    )
+    assert await repo.decide(
+        TENANT, "rita", VERIFICATION, _post(outcome=outcome, notes=(note,)), NOW
+    ) == Refused("passage_finding_required")
+    assert audits(connection) == 0
+    repo, connection = repository(
+        _deciding(**{"SELECT entry_id, key_id, seq": [{**entry, "kind": "message"}]})
+    )
+    await repo.decide(TENANT, "rita", VERIFICATION, _post(outcome=outcome, notes=(note,)), NOW)
+    assert audits(connection) == 2
+
+
 async def test_the_decision_stamp_queue_reads_saves_and_defers():
     due_row = {
         "verification_id": uuid.UUID(VERIFICATION),

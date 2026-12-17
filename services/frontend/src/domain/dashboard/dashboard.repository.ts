@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { AxiosInstance } from 'axios';
+import { VERIFICATION_OUTCOMES, verificationStatus } from '@/core/crypto/verification';
 import { summary } from '@/domain/archive/verification.mapper';
 
 const identifier = z.string().min(1);
@@ -30,7 +31,7 @@ const page = z.object({ items: z.array(row), next_cursor: identifier.nullable() 
 const result = z.object({
   verification_id: identifier,
   status: z.enum(['approved', 'not_approved']),
-  outcome: z.enum(['approved', 'not_approved']),
+  outcome: z.enum(VERIFICATION_OUTCOMES),
   requested_at: z.string(),
   decided_at: z.string(),
   requested_by_name: z.string().nullable().optional(),
@@ -52,7 +53,7 @@ export function createDashboardRepository(http: AxiosInstance) {
           )
         ).data
       );
-      if (value.verification_id !== id || value.status !== value.outcome)
+      if (value.verification_id !== id || value.status !== verificationStatus(value.outcome))
         throw new Error('Unexpected decision');
       return value;
     },

@@ -1,4 +1,5 @@
 import type { Bytes } from '@/core/crypto/bytes';
+import type { VerificationOutcome } from '@/core/crypto/verification';
 import type {
   OpenedConversation,
   SealedNoteFacts,
@@ -42,6 +43,6 @@ export interface ReviewOpened {
 }
 
 export interface DecisionPost extends ReviewDraft {
-  outcome: 'approved' | 'not_approved';
+  outcome: VerificationOutcome;
   signature: Bytes;
 }
