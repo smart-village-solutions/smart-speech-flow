@@ -41,7 +41,6 @@ from ..session_access import (
     guest_conflict,
     require_customer_session_key,
     require_guest_session_key,
-    resolve_customer_session_key,
     session_not_active,
 )
 from ..session_lifecycle import (
@@ -123,7 +122,7 @@ class ErrorResponse(BaseModel):
     responses=GUEST_ROUTE_RESPONSES,
 )
 async def terminate_customer_session(
-    key: Annotated[TenantSessionKey, Depends(resolve_customer_session_key)],
+    key: Annotated[TenantSessionKey, Depends(require_customer_session_key)],
     lifecycle: Annotated[SessionLifecycleService, Depends(get_session_lifecycle)],
     guest_token: Annotated[str | None, Header(alias=GUEST_TOKEN_HEADER)] = None,
 ) -> Response:
