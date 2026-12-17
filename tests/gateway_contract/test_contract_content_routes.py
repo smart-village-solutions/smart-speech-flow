@@ -6,7 +6,7 @@ routes (PR 5)" in the Studio v2 roadmap.
 
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import Any
 
 import pytest
@@ -18,6 +18,14 @@ FULDA = "tenant-fulda"
 DISPLAY_NAMES = ("Kassel Test Municipality", "Fulda Test Municipality")
 INSTALLATION = "/api/content/installation"
 STAFF = "/api/admin/content"
+GUEST_FEEDBACK_WINDOW = {"feedbackAvailableAfterEnd": True, "feedbackAvailableUntil": None}
+END_COPY_DEFAULTS = {"endConfirmation": None, "endFeedbackInvitation": None}
+UNPROVIDED = {
+    "provided": False,
+    "recordingStatus": None,
+    "legalInformation": None,
+    **GUEST_FEEDBACK_WINDOW,
+}
 BUNDLED = {
     "ru": ("Russian", "Русский"),
     "uk": ("Ukrainian", "Українська"),
@@ -202,7 +210,7 @@ def test_invalid_content_withdraws_only_that_language(client, conversations, stu
 
     assert by_code["en"]["provided"] is False
     assert all(by_code[code]["provided"] for code in ("ar", "tr"))
-    assert english == {"provided": False, "recordingStatus": None, "legalInformation": None}
+    assert english == UNPROVIDED
     assert turkish["provided"] is True
 
 
@@ -215,7 +223,7 @@ def test_languages_without_any_studio_content_are_all_bundled(client, conversati
     content = client.get(content_path(session_id, "en")).json()
 
     assert [language["provided"] for language in languages] == [False] * 19
-    assert content == {"provided": False, "recordingStatus": None, "legalInformation": None}
+    assert content == UNPROVIDED
 
 
 # Guest content
@@ -230,6 +238,8 @@ def test_guest_content_for_a_provided_language(client, conversations):
     assert response.status_code == 200
     assert response.json() == {
         "provided": True,
+        **GUEST_FEEDBACK_WINDOW,
+        **END_COPY_DEFAULTS,
         "legalInformation": None,
         "recordingStatus": None,
         "revision": runtime_body()["configurationRevision"],
@@ -244,7 +254,7 @@ def test_guest_content_for_a_language_studio_does_not_provide(client, conversati
 
     response = client.get(content_path(session_id, "fa"))
 
-    assert response.json() == {"provided": False, "recordingStatus": None, "legalInformation": None}
+    assert response.json() == UNPROVIDED
 
 
 @pytest.mark.parametrize("language", ["de", "hr", "xx"])
@@ -267,6 +277,8 @@ def test_a_tenant_whose_studio_storage_is_disabled_gets_the_same_guest_content(
 
     assert body == {
         "provided": True,
+        **GUEST_FEEDBACK_WINDOW,
+        **END_COPY_DEFAULTS,
         "legalInformation": None,
         "recordingStatus": None,
         "revision": runtime_body(FULDA)["configurationRevision"],
@@ -286,7 +298,7 @@ def test_guest_content_is_answered_from_the_cache_until_it_ages(client, conversa
 
     assert cached["provided"] is True
     assert cached["revision"] == runtime_body()["configurationRevision"]
-    assert refreshed == {"provided": False, "recordingStatus": None, "legalInformation": None}
+    assert refreshed == UNPROVIDED
 
 
 def test_a_failed_live_read_serves_the_last_content(client, conversations, studio_mock):
@@ -319,10 +331,12 @@ def test_guest_routes_answer_within_the_grace_period_after_the_end(
     session_id = conversations.create(KASSEL)
     conversations.activate(session_id, "en")
     conversations.terminate(session_id)
+    expected_deadline = session_clock() + timedelta(minutes=30)
 
     session_clock.advance(minutes=29)
+    content = client.get(content_path(session_id, "en"))
     inside = [
-        client.get(content_path(session_id, "en")).status_code,
+        content.status_code,
         client.get(languages_path(session_id)).status_code,
     ]
     session_clock.advance(minutes=2)
@@ -332,6 +346,9 @@ def test_guest_routes_answer_within_the_grace_period_after_the_end(
     ]
 
     assert inside == [200, 200]
+    assert content.json()["feedbackAvailableAfterEnd"] is True
+    deadline = datetime.fromisoformat(content.json()["feedbackAvailableUntil"])
+    assert abs(deadline - expected_deadline) < timedelta(seconds=1)
     assert after == [404, 404]
 
 
@@ -340,6 +357,7 @@ def test_a_zero_grace_period_ends_guest_access_with_the_session(
 ):
     guest_grace_window(timedelta(0))
     session_id = conversations.create(KASSEL)
+    assert client.get(content_path(session_id, "en")).json()["feedbackAvailableAfterEnd"] is False
     conversations.terminate(session_id)
 
     assert client.get(content_path(session_id, "en")).status_code == 404
@@ -369,7 +387,7 @@ def test_staff_content_for_the_tokens_tenant(client, identity):
         "legalInformation": None,
         "recordingStatus": None,
         "branding": body["branding"],
-        "staff": body["staff"],
+        "staff": {**body["staff"], **END_COPY_DEFAULTS},
         "guestLanguageNames": {
             "en": "Englisch",
             "ar": "Arabisch",
@@ -400,7 +418,7 @@ def test_staff_content_is_served_stale_while_studio_is_down(client, identity, st
     response = client.get(STAFF)
 
     assert response.status_code == 200
-    assert response.json()["staff"] == runtime_body()["staff"]
+    assert response.json()["staff"] == {**runtime_body()["staff"], **END_COPY_DEFAULTS}
 
 
 def test_every_live_read_refreshes_the_content(client, conversations, studio_mock):

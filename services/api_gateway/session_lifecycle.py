@@ -127,6 +127,21 @@ class SessionLifecycleService:
         await self._sessions.terminate_session(key, "manual_admin_termination")
         return True
 
+    async def terminate_as_guest(self, key: TenantSessionKey, guest_token: str | None) -> None:
+        """Only a guest bound to a conversation can end it for both sides."""
+        session = await self._sessions.get_session(key)
+        if session is None:
+            raise SessionNotFoundError
+        if session.guest_token_hash is None or not guest_token_admits(
+            session.guest_token_hash, guest_token
+        ):
+            raise GuestConflictError
+        if session.status == SessionStatus.TERMINATED:
+            return  # The other participant confirmed after the route resolved the key.
+        if session.status != SessionStatus.ACTIVE:
+            raise SessionNotFoundError
+        await self._sessions.terminate_session(key, "manual_termination")
+
     async def history(
         self, tenant_id: str, limit: int, *, owner_ref: str
     ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:

@@ -28,6 +28,16 @@
     "loading": "Informationen werden geladen"
   },
   "conversation": {
+    "end": {
+      "label": "Gespräch beenden",
+      "title": "Gespräch beenden?",
+      "body": "Das Gespräch {{id}} wird für beide Seiten beendet und kann nicht fortgesetzt werden.",
+      "confirm": "Beenden",
+      "cancel": "Abbrechen",
+      "failed": "Das Gespräch konnte nicht beendet werden."
+    },
+    "newConversationAfterEnd": "Ein neues Gespräch kann jederzeit gestartet werden.",
+    "feedbackAfterEnd": "Nach dem Gespräch können Sie uns freiwillig Feedback geben.",
     "aiTranslationNotice": "Übersetzung mit Künstlicher Intelligenz – Fehler sind möglich.",
     "record": "Aufnehmen",
     "sendRecording": "Aufnahme senden",
@@ -269,14 +279,6 @@
         "connecting": "Verbindung wird hergestellt …",
         "interrupted": "Verbindung unterbrochen"
       },
-      "terminate": "Gespräch beenden",
-      "terminateConfirm": {
-        "title": "Gespräch beenden?",
-        "body": "Das Gespräch {{id}} wird für beide Seiten beendet und kann nicht fortgesetzt werden.",
-        "confirm": "Beenden",
-        "cancel": "Abbrechen"
-      },
-      "terminateFailed": "Das Gespräch konnte nicht beendet werden.",
       "backToDashboard": "Zurück zur Übersicht"
     },
     "keys": {

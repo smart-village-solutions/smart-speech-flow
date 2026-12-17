@@ -28,6 +28,16 @@
     "loading": "Bilgiler yükleniyor"
   },
   "conversation": {
+    "end": {
+      "label": "Görüşmeyi bitir",
+      "title": "Görüşme bitirilsin mi?",
+      "body": "{{id}} numaralı görüşme iki taraf için de sona erecek ve sürdürülemeyecektir.",
+      "confirm": "Bitir",
+      "cancel": "İptal",
+      "failed": "Görüşme bitirilemedi."
+    },
+    "newConversationAfterEnd": "Her zaman yeni bir görüşme başlatılabilir.",
+    "feedbackAfterEnd": "Görüşme sonrasında dilerseniz bize geri bildirim verebilirsiniz.",
     "aiTranslationNotice": "Yapay zekâ ile çeviri – hatalar olabilir.",
     "record": "Kaydet",
     "sendRecording": "Kaydı gönder",

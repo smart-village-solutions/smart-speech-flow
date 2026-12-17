@@ -36,7 +36,7 @@ export function useConversationScreen(sessionId: string, role: ClientRole, guide
   const chatRef = useRef<HTMLDivElement | null>(null);
   const composerRef = useRef<HTMLTextAreaElement | null>(null);
 
-  const { state, dispatch, sendText, sendAudio, retryLast } = useConversation(
+  const { state, dispatch, end, sendText, sendAudio, retryLast } = useConversation(
     sessionId,
     languages,
     { role, onPeerAudio: playback.enqueue }
@@ -44,7 +44,7 @@ export function useConversationScreen(sessionId: string, role: ClientRole, guide
 
   const { flight, sourceRef, launch } = useSendFlight(chatRef);
 
-  const offsets = useConversationOffsets(role);
+  const offsets = useConversationOffsets();
   const { bottom } = offsets;
   // The recorder callback runs outside render, so the offset it launches from
   // is mirrored into a ref after each commit.
@@ -116,6 +116,7 @@ export function useConversationScreen(sessionId: string, role: ClientRole, guide
     ...composer,
     state,
     dispatch,
+    end,
     recorder,
     discardRecording,
     retryLast,

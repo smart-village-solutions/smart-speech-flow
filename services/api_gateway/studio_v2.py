@@ -176,6 +176,7 @@ class FeedbackForm(_StudioModel):
 
 
 LenientFeedbackForm = Annotated[FeedbackForm | None, WrapValidator(_none_when_invalid)]
+LenientText = Annotated[Text | None, WrapValidator(_none_when_invalid)]
 
 
 class LoadLabels(_StudioModel):
@@ -201,6 +202,8 @@ class StaffContent(_StudioModel):
     locale: Locale
     dashboard: DashboardTexts
     new_conversation: NewConversationTexts = Field(alias="newConversation")
+    end_confirmation: LenientText = Field(default=None, alias="endConfirmation")
+    end_feedback_invitation: LenientText = Field(default=None, alias="endFeedbackInvitation")
     feedback: LenientFeedbackForm = None
 
 
@@ -210,13 +213,15 @@ class GuestLanguageContent(_StudioModel):
     staff_name: Text = Field(alias="staffName")
     icon: LenientMedia = None
     explanation_html: Html = Field(alias="explanationHtml")
+    end_confirmation: LenientText = Field(default=None, alias="endConfirmation")
+    end_feedback_invitation: LenientText = Field(default=None, alias="endFeedbackInvitation")
     # Not lenient: the spec drops the whole language for an invalid form.
     feedback: FeedbackForm | None = None
 
     @model_validator(mode="before")
     @classmethod
     def _lift_guest_texts(cls, data: Any) -> Any:
-        return _lift(data, "guest", ("explanationHtml",))
+        return _lift(data, "guest", ("explanationHtml", "endConfirmation", "endFeedbackInvitation"))
 
 
 class LegalLinks(_StudioModel):

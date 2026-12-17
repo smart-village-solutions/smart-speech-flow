@@ -28,6 +28,16 @@
     "loading": "Po ngarkohen informacionet"
   },
   "conversation": {
+    "end": {
+      "label": "Përfundo bisedën",
+      "title": "Ta përfundoni bisedën?",
+      "body": "Biseda {{id}} do të përfundojë për të dyja palët dhe nuk mund të vazhdohet.",
+      "confirm": "Përfundo",
+      "cancel": "Anulo",
+      "failed": "Biseda nuk mund të përfundonte."
+    },
+    "newConversationAfterEnd": "Një bisedë e re mund të fillojë në çdo kohë.",
+    "feedbackAfterEnd": "Pas bisedës, mund të na jepni mendimin tuaj nëse dëshironi.",
     "aiTranslationNotice": "Përkthim me inteligjencë artificiale – mund të ketë gabime.",
     "record": "Regjistro",
     "sendRecording": "Dërgo regjistrimin",

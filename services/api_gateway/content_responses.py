@@ -7,6 +7,7 @@ else Studio sends, the tenant display name included, can reach a browser.
 from __future__ import annotations
 
 import hashlib
+from datetime import datetime
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -127,16 +128,23 @@ class GuestLanguagesResponse(_Body):
     ]
 
 
-class ProvidedGuestContent(_Body):
+class GuestEndFeedback(_Body):
+    feedback_available_after_end: bool = False
+    feedback_available_until: datetime | None = None
+
+
+class ProvidedGuestContent(GuestEndFeedback):
     legal_information: LegalInformation | None = None
     recording_status: LocalizedRecordingStatus | None = None
     provided: Literal[True] = True
     revision: str
     explanation_html: str
     feedback: ContentFeedbackForm | None
+    end_confirmation: str | None = None
+    end_feedback_invitation: str | None = None
 
 
-class UnprovidedGuestContent(_Body):
+class UnprovidedGuestContent(GuestEndFeedback):
     legal_information: LegalInformation | None = None
     recording_status: LocalizedRecordingStatus | None = None
     provided: Literal[False] = False
@@ -170,6 +178,8 @@ class ContentStaff(_Body):
     locale: str
     dashboard: ContentDashboard
     new_conversation: ContentNewConversation
+    end_confirmation: str | None = None
+    end_feedback_invitation: str | None = None
     feedback: ContentFeedbackForm | None
 
 
@@ -248,6 +258,8 @@ def guest_content_response(
         revision=content.revision,
         explanation_html=studio.explanation_html,
         feedback=_form(studio.feedback),
+        end_confirmation=studio.end_confirmation,
+        end_feedback_invitation=studio.end_feedback_invitation,
     )
 
 

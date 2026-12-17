@@ -1,4 +1,4 @@
-import { useEffect, useMemo, type Dispatch, type RefObject } from 'react';
+import { useCallback, useEffect, useMemo, type Dispatch, type RefObject } from 'react';
 import { useServices } from '@/app/providers/services';
 import { isSessionGone } from '@/core/http/AppError';
 import type { ClientRole } from '@/core/roles';
@@ -25,10 +25,14 @@ export function useConversationFeed({
   dispatch,
   onPeerAudioRef,
   recordingVersionRef,
-}: ConversationFeedOptions): void {
+}: ConversationFeedOptions): () => void {
   const { message, createRealtime } = useServices();
   const transport = useMemo(() => createRealtime(), [createRealtime]);
   const refreshSession = useSessionRefresh(sessionId);
+  const end = useCallback(() => {
+    dispatch({ type: 'session/ended' });
+    transport.disconnect();
+  }, [dispatch, transport]);
 
   useEffect(() => {
     let cancelled = false;
@@ -42,24 +46,17 @@ export function useConversationFeed({
       })
       .catch((error: unknown) => {
         if (!cancelled && isSessionGone(error)) {
-          dispatch({ type: 'session/ended' });
-          transport.disconnect();
+          end();
         }
       });
 
     return () => {
       cancelled = true;
     };
-  }, [dispatch, message, role, sessionId, transport]);
+  }, [dispatch, end, message, role, sessionId]);
 
   useEffect(() => {
     const warning = createTimeoutWarning(dispatch);
-
-    const end = () => {
-      dispatch({ type: 'session/ended' });
-      // The gateway closes the socket next; reconnecting to an ended session only fails.
-      transport.disconnect();
-    };
 
     // The idle timeout runs only while no admin is connected, so an admin
     // joining lifts it. Were the warning for the session's absolute limit
@@ -133,6 +130,7 @@ export function useConversationFeed({
     };
   }, [
     dispatch,
+    end,
     message,
     onPeerAudioRef,
     recordingVersionRef,
@@ -141,6 +139,7 @@ export function useConversationFeed({
     sessionId,
     transport,
   ]);
+  return end;
 }
 
 /** The idle-timeout warning on show, taken down at the time it names. */

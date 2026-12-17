@@ -2,6 +2,10 @@ import { act, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Route, Routes } from 'react-router-dom';
+import { http, HttpResponse } from 'msw';
+import { guestContentBody } from '@/test/contentFixtures';
+import { guestContentHandler } from '@/test/handlers';
+import { server } from '@/test/setup';
 import { AppError } from '@/core/http/AppError';
 import { clockTime } from '@/lib/sessionTimes';
 import { renderWithProviders } from '@/test/renderWithProviders';
@@ -9,6 +13,15 @@ import { createRealtimeWire } from '@/test/realtimeWire';
 import { ConversationScreen } from '@/features/conversation/ConversationScreen';
 
 const route = '/s/A1B2C3D4/live';
+
+const activeGuest = http.get('*/api/customer/session/:id', ({ params }) => HttpResponse.json({
+  session_id: params.id,
+  status: 'active',
+  customer_language: 'en',
+  admin_connected: true,
+  customer_connected: true,
+  created_at: '2026-10-12T10:00:00Z',
+}));
 
 function tree() {
   return (
@@ -58,6 +71,49 @@ afterEach(() => {
 });
 
 describe('the end of a conversation', () => {
+  it('lets the guest cancel or end the session and open the existing feedback form', async () => {
+    const wire = createRealtimeWire();
+    const terminate = vi.fn(() => new HttpResponse(null, { status: 204 }));
+    server.use(
+      activeGuest,
+      http.delete('*/api/customer/session/:id/terminate', terminate),
+      guestContentHandler((language) => HttpResponse.json({
+        ...guestContentBody(language),
+        endConfirmation: 'End this conversation for both sides?',
+        endFeedbackInvitation: 'Tell us how the conversation went if you wish.',
+        feedbackAvailableAfterEnd: true,
+        feedbackAvailableUntil: new Date(Date.now() + 60_000).toISOString(),
+      }))
+    );
+    render(wire);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'End conversation' }));
+    expect(await screen.findByText('End this conversation for both sides?')).toBeVisible();
+    expect(await screen.findByText('Tell us how the conversation went if you wish.')).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(terminate).not.toHaveBeenCalled();
+
+    await userEvent.click(screen.getByRole('button', { name: 'End conversation' }));
+    await userEvent.click(screen.getByRole('button', { name: 'End it' }));
+    expect(await screen.findByText('This conversation has ended.')).toBeVisible();
+    expect(terminate).toHaveBeenCalledOnce();
+    await userEvent.click(await screen.findByRole('button', { name: 'Share your feedback' }));
+    expect(await screen.findByRole('dialog')).toBeVisible();
+  });
+
+  it('offers no session feedback after the Gateway closes the feedback window', async () => {
+    const wire = createRealtimeWire();
+    server.use(
+      activeGuest,
+      guestContentHandler(() => HttpResponse.json({ provided: false, feedbackAvailableAfterEnd: false }))
+    );
+    render(wire);
+    await screen.findByRole('button', { name: 'Start recording' });
+    await wire.receive(terminated);
+    expect(await screen.findByText('This conversation has ended.')).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Share your feedback' })).not.toBeInTheDocument();
+  });
+
   it('ends the conversation, locks the composer and stops reconnecting', async () => {
     const wire = createRealtimeWire();
     render(wire);

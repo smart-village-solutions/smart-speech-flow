@@ -55,8 +55,6 @@ const renderScreen = (onLeave = vi.fn()) => {
 };
 
 describe('AdminSessionScreen', () => {
-  // The admin who ended it moves on, but a timeout or a colleague's tab can end
-  // the session under an open screen as well.
   it('shows the end and stops reconnecting when the gateway ends the session', async () => {
     arabicSession();
     const wire = createRealtimeWire();
@@ -122,14 +120,19 @@ describe('AdminSessionScreen', () => {
     expect(await screen.findByRole('button', { name: 'Gespräch beenden' })).toBeInTheDocument();
   });
 
-  it('leaves for the dashboard once the session is terminated', async () => {
+  it('offers staff feedback and a way back after confirming termination', async () => {
     arabicSession();
     const onLeave = renderScreen();
 
     await userEvent.click(await screen.findByRole('button', { name: 'Gespräch beenden' }));
     await userEvent.click(screen.getByRole('button', { name: 'Beenden' }));
 
-    await vi.waitFor(() => expect(onLeave).toHaveBeenCalledOnce());
+    await userEvent.click(await screen.findByRole('button', { name: 'Feedback geben' }));
+    expect(await screen.findByRole('dialog')).toBeVisible();
+    expect(onLeave).not.toHaveBeenCalled();
+    await userEvent.keyboard('{Escape}');
+    await userEvent.click(await screen.findByRole('button', { name: 'Zurück zur Übersicht' }));
+    expect(onLeave).toHaveBeenCalledOnce();
   });
 
   it('offers a way back instead of a terminate once the session has ended', async () => {

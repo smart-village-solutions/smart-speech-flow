@@ -57,7 +57,16 @@ export interface LegalInformation {
   sections: { id: string; headline: string; bodyHtml: string }[];
 }
 
-export type GuestContent = { legalInformation?: LegalInformation | null } & (
+export interface ConversationEndCopy {
+  endConfirmation?: string | null;
+  endFeedbackInvitation?: string | null;
+}
+
+export type GuestContent = ConversationEndCopy & {
+  legalInformation?: LegalInformation | null;
+  feedbackAvailableAfterEnd?: boolean;
+  feedbackAvailableUntil?: string | null;
+} & (
   | { provided: false; recordingStatus?: RecordingStatusCopy | null }
   | {
       provided: true;
@@ -68,7 +77,7 @@ export type GuestContent = { legalInformation?: LegalInformation | null } & (
     }
 );
 
-export interface StaffTexts {
+export interface StaffTexts extends ConversationEndCopy {
   locale: string;
   dashboard: {
     headline: string;

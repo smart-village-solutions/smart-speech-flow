@@ -1,4 +1,3 @@
-import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { useFeedback } from '@/app/providers/feedback';
 import { ConversationSurface } from '@/features/conversation/ConversationSurface';
@@ -11,7 +10,7 @@ import { usePlaybackReports } from '@/features/recording/usePlaybackReports';
 import { useRecordingBand } from '@/features/recording/useRecordingBand';
 import { AdminHeader } from '@/ui/patterns/AdminHeader';
 import { SessionStatusOverlay } from './SessionStatusOverlay';
-import { TerminateLink } from './TerminateLink';
+import { ConversationEndActions } from '@/features/conversation/ConversationEndActions';
 import { useStaffLocalisation } from './useStaffLocalisation';
 
 interface AdminSessionScreenProps {
@@ -37,7 +36,6 @@ export function AdminSessionScreen({
   accountUrl,
   studioUrl,
 }: Readonly<AdminSessionScreenProps>) {
-  const { t } = useTranslation();
   const { openFeedback } = useFeedback();
   const navigate = useNavigate();
   const screen = useConversationScreen(sessionId, 'admin');
@@ -58,17 +56,7 @@ export function AdminSessionScreen({
   const chosen = languageOf(screen.customerLanguage);
   const language = chosen.bundled === null ? null : chosen;
 
-  const footer = screen.state.ended ? (
-    <button
-      type="button"
-      onClick={onLeave}
-      className="text-label text-fg-link underline underline-offset-2 transition-colors duration-150 hover:text-fg-link-hover"
-    >
-      {t('admin.session.backToDashboard')}
-    </button>
-  ) : (
-    <TerminateLink sessionId={sessionId} onTerminated={onLeave} />
-  );
+  const showFeedback = () => openFeedback({ kind: 'staff', sessionId });
 
   return (
     <ConversationSurface
@@ -96,7 +84,7 @@ export function AdminSessionScreen({
         <AdminHeader
           onBack={onLeave}
           onHome={() => void navigate('/')}
-          onFeedback={() => openFeedback({ kind: 'staff', sessionId })}
+          onFeedback={showFeedback}
           onOpenKeys={onOpenKeys} onSignOut={onSignOut}
           accountUrl={accountUrl}
           studioUrl={studioUrl}
@@ -109,7 +97,18 @@ export function AdminSessionScreen({
           language={language}
         />
       }
-      footer={footer}
+      footer={
+        <ConversationEndActions
+          sessionId={sessionId}
+          role="admin"
+          ended={screen.state.ended}
+          copy={content?.staff}
+          recording={band.view}
+          onEnd={screen.end}
+          onFeedback={showFeedback}
+          onLeave={onLeave}
+        />
+      }
     />
   );
 }

@@ -28,6 +28,16 @@
     "loading": "Chargement des informations"
   },
   "conversation": {
+    "end": {
+      "label": "Mettre fin à la conversation",
+      "title": "Mettre fin à la conversation ?",
+      "body": "La conversation {{id}} prendra fin pour les deux parties et ne pourra pas être reprise.",
+      "confirm": "Terminer",
+      "cancel": "Annuler",
+      "failed": "Impossible de mettre fin à la conversation."
+    },
+    "newConversationAfterEnd": "Une nouvelle conversation peut être lancée à tout moment.",
+    "feedbackAfterEnd": "Après la conversation, vous pouvez nous donner votre avis si vous le souhaitez.",
     "aiTranslationNotice": "Traduction par intelligence artificielle – des erreurs sont possibles.",
     "record": "Enregistrer",
     "sendRecording": "Envoyer l'enregistrement",
