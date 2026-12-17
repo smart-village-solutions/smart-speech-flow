@@ -104,6 +104,9 @@ describe('recording, as the guest sees it', () => {
     await wire.receive(frame('on', 3));
     expect(await screen.findByText('Studio running')).toHaveAttribute('lang', 'de');
     expect(screen.getByRole('button', { name: 'Stop recording' })).toBeInTheDocument();
+    expect(screen.getByRole('note')).toHaveTextContent(
+      'Translation with artificial intelligence – errors are possible.'
+    );
     await wire.status('disconnected');
     expect(
       await screen.findByText('Recording paused · connection interrupted')

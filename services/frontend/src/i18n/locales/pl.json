@@ -24,10 +24,11 @@
     "intro": "$t(app.name) ułatwia rozmowy między osobami mówiącymi różnymi językami. Mogą Państwo mówić lub wpisywać tekst. Państwa wypowiedzi są tłumaczone automatycznie. Mogą przy tym wystąpić błędy. Jeśli coś jest niejasne, prosimy poprosić o wyjaśnienie.",
     "translationWarning": "Państwa wypowiedzi są tłumaczone automatycznie. Mogą przy tym wystąpić błędy. Jeśli coś jest niejasne, prosimy poprosić o wyjaśnienie.",
     "howTo": "Po rozpoczęciu rozmowy rozpoczyna się tłumaczenie. Nie oznacza to wyrażenia przez Państwa zgody na nagranie w celu dokumentacji. Jeśli nagranie jest planowane, otrzymają Państwo wcześniej osobną informację. Ewentualna zgoda wymagana przez obowiązujące zasady nagrywania oraz zatwierdzenie każdego fragmentu nagrania będą uzyskiwane osobno.",
-    "getStarted": "Rozpocznij",
+    "getStarted": "Rozumiem – Rozpocznij rozmowę",
     "loading": "Wczytywanie informacji"
   },
   "conversation": {
+    "aiTranslationNotice": "Tłumaczenie za pomocą sztucznej inteligencji – mogą wystąpić błędy.",
     "record": "Nagraj",
     "sendRecording": "Wyślij nagranie",
     "openKeyboard": "Otwórz klawiaturę",
@@ -47,6 +48,7 @@
     "begin": "Rozpocznij rozmowę",
     "interpreter": "Automatyczny tłumacz ustny",
     "welcome": "Dzień dobry, jestem Twoim automatycznym tłumaczem. Dotknij „Rozpocznij nagrywanie” i powiedz, jak możemy Ci pomóc.",
+    "kasselWelcome": "Witamy w KasselDIALOG. W tej rozmowie tłumaczeniem dla Pani lub Pana i rozmówcy zajmuje się sztuczna inteligencja. Mogą zdarzyć się błędy. Jeśli coś jest niejasne, proszę dopytać.\n\nAby mówić, proszę nacisnąć ikonę mikrofonu, a aby pisać, ikonę klawiatury. Nagrywanie wiadomości głosowej można zatrzymać w każdej chwili. Zatrzymanie nagrywania wysyła wiadomość. Odliczanie pokazuje, kiedy czas nagrywania dobiega końca.",
     "listen": "Odsłuchaj powitanie",
     "stopWelcome": "Zatrzymaj powitanie",
     "welcomePlaying": "Odtwarzanie powitania…",

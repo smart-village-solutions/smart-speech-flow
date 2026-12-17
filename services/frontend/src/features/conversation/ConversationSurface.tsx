@@ -1,9 +1,10 @@
 import type { LegalInformation } from '@/domain/content/content.types';
-import type { ReactNode } from 'react';
+import { useRef, type CSSProperties, type ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 import { SiteLegalLinks } from '@/features/content/SiteLegalLinks';
 import { MessageBubble } from '@/ui/patterns/MessageBubble';
 import { ScreenShell } from '@/ui/patterns/ScreenShell';
+import { useElementHeight } from '@/ui/hooks/useElementHeight';
 import { ComposerBoxes } from './ComposerBoxes';
 import { ComposerControls } from './ComposerControls';
 import { ConversationStatus } from './ConversationStatus';
@@ -17,6 +18,7 @@ interface ConversationSurfaceProps {
   contentTop: string;
   /** The admin's status pill. Rendered directly under the header. */
   overlay?: ReactNode;
+  notice?: string;
   guestEntry?: ReactNode;
   guestControls?: ReactNode;
   /** Recording's band, frame and question; each screen brings its own side. */
@@ -43,12 +45,15 @@ export function ConversationSurface({
   header,
   contentTop,
   overlay,
+  notice,
   guestEntry,
   guestControls,
   recording,
   recordingBand = false,
   footer,
 }: Readonly<ConversationSurfaceProps>) {
+  const noticeRef = useRef<HTMLDivElement>(null);
+  const noticeHeight = useElementHeight(noticeRef);
   const {
     state,
     recorder,
@@ -76,14 +81,29 @@ export function ConversationSurface({
     toggleMic,
     toggleKeyboard,
   } = screen;
-  // The recording band takes its height off the chat; nothing changes without it.
-  const lessBand = (length: string) =>
-    recordingBand ? `calc(${length} - var(--spacing-recording-band))` : length;
-  const chatHeight = `50dvh - 36px - ${keyboardOffset}px - ${legalBand}`;
+  // The notice wraps at different widths and in different languages.
+  const recordingHeight = recordingBand ? 'var(--spacing-recording-band)' : '0px';
+  const headerBands = {
+    '--conversation-notice-height': `${noticeHeight}px`,
+    '--conversation-bands-height': `calc(var(--conversation-notice-height) + ${recordingHeight})`,
+  } as CSSProperties;
+  const chatHeight = `50dvh - 36px - ${keyboardOffset}px - ${legalBand} - var(--conversation-bands-height)`;
 
   return (
-    <ScreenShell keyboardOpen={keyboardOffset > 0}>
+    <ScreenShell keyboardOpen={keyboardOffset > 0} style={headerBands}>
       {header}
+      <div
+        ref={noticeRef}
+        hidden={notice === undefined}
+        className="absolute inset-x-0 top-header z-10"
+      >
+        <p
+          role="note"
+          className="border-b border-border-status bg-surface-status px-5 py-2 text-center text-note text-fg-status"
+        >
+          {notice}
+        </p>
+      </div>
       {overlay}
       {recording}
 
@@ -92,8 +112,8 @@ export function ConversationSurface({
         data-chat-stack=""
         className="absolute inset-x-0 overflow-y-auto transition-[max-height] duration-300"
         style={{
-          top: recordingBand ? `calc(${contentTop} + var(--spacing-recording-band))` : contentTop,
-          maxHeight: lessBand(`calc(${chatHeight})`),
+          top: `calc(${contentTop} + var(--conversation-bands-height))`,
+          maxHeight: `calc(${chatHeight})`,
         }}
       >
         <div className={cn('flex flex-col gap-3 pb-4', showsStatus ? 'pt-14' : 'pt-4')}>
@@ -154,7 +174,6 @@ export function ConversationSurface({
         errorKey={state.errorKey}
         onRetry={retryLast}
         wrapErrors={guestControls != null}
-        belowBand={recordingBand}
       />
 
       {footer === undefined ? null : (

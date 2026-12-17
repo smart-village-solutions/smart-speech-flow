@@ -1,13 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useBrand } from '@/app/providers/brand';
+import { isSupportedLocale } from '@/app/providers/locale';
 import { usePlayback } from '@/app/providers/playback';
 import { rememberGuestMilestone, sawGuestMilestone } from './guest-entry-memory';
 
 const CLIP_LANGUAGES = new Set(['de', 'en', 'es']);
 
-export function guestWelcomeClip(language: string | null | undefined): string | null {
+function guestWelcomeClip(language: string | null, kassel: boolean): string | null {
   const code = language?.split('-')[0]?.toLowerCase();
-  if (!code || !CLIP_LANGUAGES.has(code)) return null;
-  return new URL(`${import.meta.env.BASE_URL}welcome/${code}.wav`, window.location.origin).href;
+  if (!code || !(kassel ? isSupportedLocale(code) : CLIP_LANGUAGES.has(code))) return null;
+  const clip = kassel ? `kassel/${code}.mp3` : `${code}.wav`;
+  return new URL(`${import.meta.env.BASE_URL}welcome/${clip}`, window.location.origin).href;
 }
 
 export function useGuestWelcome(
@@ -16,8 +19,10 @@ export function useGuestWelcome(
   enabled: boolean,
   requestedAutomatically: boolean
 ) {
+  const kassel = useBrand().displayName === 'KasselDIALOG';
   const { playNow, playingId, completedIds, paused, dismiss } = usePlayback();
-  const url = guestWelcomeClip(language);
+  const url = guestWelcomeClip(language, kassel);
+  const textKey = kassel ? 'guestGuide.kasselWelcome' : 'guestGuide.welcome';
   const id = `guest-welcome:${sessionId}`;
   const [mode, setMode] = useState<'initial' | 'requested' | 'dismissed'>('initial');
   const autoAttempted = useRef(false);
@@ -58,6 +63,7 @@ export function useGuestWelcome(
   return {
     playing,
     awaiting,
+    textKey,
     showTranscript: playing || blocked || unavailable,
     unavailable,
     play,

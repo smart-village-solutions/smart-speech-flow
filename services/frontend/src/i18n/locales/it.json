@@ -24,10 +24,11 @@
     "intro": "$t(app.name) facilita le conversazioni tra persone che parlano lingue diverse. Può parlare o scrivere. I Suoi interventi vengono tradotti automaticamente. Possono verificarsi errori. Chieda chiarimenti se qualcosa non è chiaro.",
     "translationWarning": "I Suoi interventi vengono tradotti automaticamente. Possono verificarsi errori. Chieda chiarimenti se qualcosa non è chiaro.",
     "howTo": "Quando avvia la conversazione, inizia la traduzione. Questo non significa che Lei acconsenta a una registrazione a scopo di documentazione. Se è prevista una registrazione, riceverà prima informazioni separate. L’eventuale consenso richiesto dalla politica di registrazione applicabile e la Sua autorizzazione per ciascuna parte della registrazione saranno richiesti separatamente.",
-    "getStarted": "Inizia",
+    "getStarted": "Ho capito – Avvia la conversazione",
     "loading": "Caricamento delle informazioni"
   },
   "conversation": {
+    "aiTranslationNotice": "Traduzione con intelligenza artificiale – sono possibili errori.",
     "record": "Registra",
     "sendRecording": "Invia registrazione",
     "openKeyboard": "Apri tastiera",
@@ -47,6 +48,7 @@
     "begin": "Inizi la conversazione",
     "interpreter": "Interprete automatico",
     "welcome": "Buongiorno, sono il suo interprete automatico. Tocchi «Avvia registrazione» e ci dica come possiamo aiutarla.",
+    "kasselWelcome": "Benvenuta o benvenuto a KasselDIALOG. In questa conversazione, un’intelligenza artificiale traduce per Lei e per la persona con cui parla. Sono possibili errori. Se qualcosa non è chiaro, chieda chiarimenti.\n\nTocchi il microfono per parlare o la tastiera per scrivere. Può interrompere la registrazione del Suo messaggio in qualsiasi momento. Quando interrompe la registrazione, il messaggio viene inviato. Un conto alla rovescia indica quando il tempo di registrazione sta per scadere.",
     "listen": "Ascolta il benvenuto",
     "stopWelcome": "Interrompi il benvenuto",
     "welcomePlaying": "Riproduzione del benvenuto…",

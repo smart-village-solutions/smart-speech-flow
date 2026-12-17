@@ -5,6 +5,7 @@ import { renderWithProviders } from '@/test/renderWithProviders';
 import { recordRequests } from '@/test/recordRequests';
 import { installationBody } from '@/test/contentFixtures';
 import { AppRoutes } from '@/app/router/AppRoutes';
+import { CATALOGUES } from '@/i18n';
 import type { Services } from '@/app/providers/services';
 import {
   getAccountConsoleUrl,
@@ -67,7 +68,7 @@ const ROUTES: {
   {
     name: 'consent',
     route: '/s/A1B2C3D4/info/en',
-    arrive: () => screen.findByRole('button', { name: 'Get started' }),
+    arrive: () => screen.findByRole('button', { name: CATALOGUES.en.consent.getStarted }),
   },
   {
     name: 'guest conversation',

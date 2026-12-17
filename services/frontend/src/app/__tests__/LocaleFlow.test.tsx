@@ -5,6 +5,7 @@ import { renderWithProviders } from '@/test/renderWithProviders';
 import { AppRoutes } from '@/app/router/AppRoutes';
 import type { Session } from '@/domain/session/session.types';
 import { SESSION_ID } from '@/test/handlers';
+import { CATALOGUES } from '@/i18n';
 
 function sessionIn(customerLanguage: string | null, status: Session['status'] = 'active'): Session {
   return {
@@ -57,7 +58,9 @@ describe('the language the customer sees', () => {
 
     await userEvent.click(await screen.findByText('Türkçe'));
 
-    expect(await screen.findByRole('button', { name: 'Başlayın' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('button', { name: CATALOGUES.tr.consent.getStarted })
+    ).toBeInTheDocument();
     expect(document.documentElement.lang).toBe('tr');
   });
 
@@ -68,7 +71,7 @@ describe('the language the customer sees', () => {
       services: { session: sessionService(sessionIn('en', 'pending')) },
     });
 
-    const start = await screen.findByRole('button', { name: 'Get started' });
+    const start = await screen.findByRole('button', { name: CATALOGUES.en.consent.getStarted });
     expect(start).not.toHaveAccessibleDescription();
   });
 
@@ -102,7 +105,9 @@ describe('right-to-left languages', () => {
       services: { session: sessionService(sessionIn('ar', 'pending')) },
     });
 
-    expect(await screen.findByRole('button', { name: 'لنبدأ' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('button', { name: CATALOGUES.ar.consent.getStarted })
+    ).toBeInTheDocument();
     expect(document.documentElement.dir).toBe('rtl');
   });
 
@@ -121,7 +126,9 @@ describe('right-to-left languages', () => {
       route: `/s/${SESSION_ID}/info/am`,
       services: { session: sessionService(sessionIn('am', 'pending')) },
     });
-    expect(await screen.findByRole('button', { name: 'እንጀምር' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('button', { name: CATALOGUES.am.consent.getStarted })
+    ).toBeInTheDocument();
     expect(document.documentElement.dir).toBe('ltr');
   });
 });

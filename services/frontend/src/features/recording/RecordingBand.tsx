@@ -27,7 +27,7 @@ export function RecordingBand({ view, now, onAction }: Readonly<RecordingBandPro
   return (
     <div
       data-recording-band={view.variant}
-      className="fixed inset-x-0 top-header z-10 flex h-recording-band justify-center"
+      className="fixed inset-x-0 top-[calc(var(--spacing-header)+var(--conversation-notice-height,0px))] z-10 flex h-recording-band justify-center"
     >
       <div
         className={cn(

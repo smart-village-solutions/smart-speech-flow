@@ -43,7 +43,7 @@ export function GuestConversationEntry({
         <Volume2 aria-hidden="true" size={22} />
         {t('guestGuide.interpreter')}
       </h1>
-      <p className="mt-2">{t('guestGuide.welcome')}</p>
+      <p className="mt-2 whitespace-pre-line">{t(welcome.textKey)}</p>
       {!welcome.unavailable && (
         <div className="mt-3 space-y-2">
           <p className="text-note text-fg-muted" role="status">

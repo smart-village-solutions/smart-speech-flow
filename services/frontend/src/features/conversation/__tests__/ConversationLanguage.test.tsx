@@ -6,8 +6,10 @@ import { Route, Routes } from 'react-router-dom';
 import { AppError } from '@/core/http/AppError';
 import { renderWithProviders } from '@/test/renderWithProviders';
 import { createRealtimeWire } from '@/test/realtimeWire';
+import { createFakeAudioPlayer } from '@/test/fakeAudioPlayer';
 import { server } from '@/test/setup';
 import { ConversationScreen } from '@/features/conversation/ConversationScreen';
+import { CATALOGUES } from '@/i18n';
 
 const route = '/s/A1B2C3D4/live';
 
@@ -37,6 +39,24 @@ function serveSession(language: { current: string }, reads: { count: number }) {
 }
 
 describe('the conversation follows the guest language', () => {
+  it('plays the Kassel welcome and shows its transcript in the guest language', async () => {
+    serveSession({ current: 'fr' }, { count: 0 });
+    const player = createFakeAudioPlayer();
+    const { guestGuide } = CATALOGUES.fr;
+
+    renderWithProviders(tree(), { route, brand: 'kassel', player: player.port });
+
+    await userEvent.click(await screen.findByRole('button', { name: guestGuide.listen }));
+    await waitFor(() =>
+      expect(player.played).toEqual([expect.stringMatching(/\/welcome\/kassel\/fr\.mp3$/)])
+    );
+    await player.started();
+
+    const welcome = screen.getByRole('region', { name: guestGuide.interpreter });
+    expect(welcome.querySelector('p')?.textContent).toBe(guestGuide.kasselWelcome);
+    expect(screen.getByRole('button', { name: guestGuide.stopWelcome })).toBeVisible();
+  });
+
   it('re-reads the session when the gateway says the guest language changed', async () => {
     const language = { current: 'en' };
     const reads = { count: 0 };
@@ -56,6 +76,9 @@ describe('the conversation follows the guest language', () => {
       },
     });
     await screen.findByRole('button', { name: 'Start recording' });
+    expect(screen.getByRole('note')).toHaveTextContent(
+      'Translation with artificial intelligence – errors are possible.'
+    );
     await waitFor(() => expect(reads.count).toBe(1));
 
     language.current = 'tr';
@@ -66,6 +89,7 @@ describe('the conversation follows the guest language', () => {
     });
 
     await waitFor(() => expect(reads.count).toBe(2));
+    expect(await screen.findByText('Yapay zekâ ile çeviri – hatalar olabilir.')).toHaveRole('note');
   });
 
   it('retries a send refused for its language in the language the session holds now', async () => {

@@ -24,10 +24,11 @@
     "intro": "$t(app.name) supports conversations between people who speak different languages. You can speak or type text. Your contributions are translated automatically. Errors may occur. Please ask if anything is unclear.",
     "translationWarning": "Your contributions are translated automatically. Errors may occur. Please ask if anything is unclear.",
     "howTo": "When you start the conversation, translation begins. This does not mean you consent to a recording for documentation purposes. If a recording is planned, you will be informed separately beforehand. Any consent required by the applicable recording policy, and the release of each recording segment, are handled separately.",
-    "getStarted": "Get started",
+    "getStarted": "Understood – Start conversation",
     "loading": "Loading the information"
   },
   "conversation": {
+    "aiTranslationNotice": "Translation with artificial intelligence – errors are possible.",
     "record": "Record",
     "sendRecording": "Send recording",
     "openKeyboard": "Open keyboard",
@@ -47,6 +48,7 @@
     "begin": "Start the conversation",
     "interpreter": "Automatic interpreter",
     "welcome": "Hello, I’m your automatic interpreter. Tap “Start recording” and tell us how we can help you.",
+    "kasselWelcome": "Welcome to KasselDIALOG. Artificial intelligence translates this conversation for you and the person you are speaking with. Mistakes can happen. Please ask if anything is unclear.\n\nTap the microphone to speak or the keyboard to type. You can stop recording your message at any time. Stopping sends your message. A countdown shows when your recording time is about to run out.",
     "listen": "Listen to the welcome",
     "stopWelcome": "Stop the welcome",
     "welcomePlaying": "Playing the welcome …",

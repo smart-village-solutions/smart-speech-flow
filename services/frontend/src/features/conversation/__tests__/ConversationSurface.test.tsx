@@ -93,7 +93,7 @@ describe('ConversationSurface', () => {
       <ConversationSurface screen={state()} header={<h1>h</h1>} contentTop="128px" />
     );
     const stack = container.querySelector('[data-chat-stack]');
-    expect(stack).toHaveStyle({ top: '128px' });
+    expect(stack).toHaveStyle({ top: 'calc(128px + var(--conversation-bands-height))' });
   });
 
   it('puts the legal links in their own row below the buttons row', () => {

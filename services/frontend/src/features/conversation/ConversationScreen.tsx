@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useFeedback } from '@/app/providers/feedback';
 import { guestOrigin } from '@/domain/feedback/feedbackOrigin';
@@ -18,6 +19,7 @@ export function ConversationScreen() {
 }
 
 function GuestConversation({ sessionId }: Readonly<{ sessionId: string }>) {
+  const { t } = useTranslation();
   const { openFeedback } = useFeedback();
   const navigate = useNavigate();
   const location = useLocation();
@@ -49,6 +51,7 @@ function GuestConversation({ sessionId }: Readonly<{ sessionId: string }>) {
       screen={screen}
       information={content?.legalInformation}
       contentTop="var(--spacing-content-top)"
+      notice={t('conversation.aiTranslationNotice')}
       recording={
         <GuestRecording
           sessionId={sessionId as string}
