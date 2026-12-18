@@ -55,10 +55,11 @@ RUN apt-get update \
 
 WORKDIR /src
 ARG SSF_SOMALI_ENABLED=0
+ENV SSF_SOMALI_ENABLED=${SSF_SOMALI_ENABLED}
 ENV TTS_VOICE_DIR=/opt/tts-voices
 COPY services/__init__.py ./services/__init__.py
 COPY services/tts/__init__.py services/tts/voices.py services/tts/fetch_voices.py ./services/tts/
-RUN SSF_SOMALI_ENABLED="$SSF_SOMALI_ENABLED" python3 -m services.tts.fetch_voices
+RUN python3 -m services.tts.fetch_voices
 
 FROM nvidia/cuda:13.4.3-cudnn-runtime-ubuntu24.04
 
