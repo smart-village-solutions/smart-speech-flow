@@ -21,12 +21,14 @@ export interface Finding {
   category: Category;
   text: string;
   suggestion: string;
+  requiresClarification?: boolean;
 }
 
 const finding = z.object({
   category: z.enum(CATEGORIES),
   text: z.string().min(1).max(MAX_FINDING_TEXT),
   suggestion: z.string().max(MAX_FINDING_TEXT),
+  requiresClarification: z.boolean().optional(),
 });
 
 const note = z.object({
@@ -66,7 +68,12 @@ export function noteJson(
   entryId: string,
   findings: readonly Finding[]
 ): Bytes {
-  const plain = findings.map(({ category, text, suggestion }) => ({ category, text, suggestion }));
+  const plain = findings.map(({ category, text, suggestion, requiresClarification }) => ({
+    category,
+    text,
+    suggestion,
+    ...(requiresClarification ? { requiresClarification } : {}),
+  }));
   return utf8(
     JSON.stringify({ v: 1, verification_id: verificationId, entry_id: entryId, findings: plain })
   );

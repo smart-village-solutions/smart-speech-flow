@@ -91,7 +91,8 @@ for migration in migrations/001_feedback.sql migrations/002_feedback_roles.sql \
   recording/migrations/010_recording_reenrolment_email.sql \
   recording/migrations/011_recording_verification.sql \
   recording/migrations/012_recording_replica_sync.sql \
-  recording/migrations/013_versioned_access.sql; do
+  recording/migrations/013_versioned_access.sql \
+  recording/migrations/014_verification_outcomes.sql; do
   if ! docker logs "$name" 2>&1 | grep -q "apply.sh: applying .*$migration"; then
     echo "start-recording-postgres.sh: $migration did not run" >&2
     docker logs "$name" >&2

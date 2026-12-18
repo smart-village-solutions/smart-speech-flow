@@ -20,6 +20,12 @@ export function ReviewFooter({ state, unlocked, draft, onDecided }: Readonly<Rev
   const [deciding, setDeciding] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
   const decision = useDecision(state, unlocked, draft.seal);
+  const passageFindings = state.ready.opened.entries
+    .filter((entry) => entry.kind === 'message' || entry.kind === 'failed')
+    .flatMap((entry) => (draft.findings.get(entry.entryId) ?? []).filter(
+      (finding) => finding.text.trim() !== ''
+    ));
+  const hasMarkedPassage = passageFindings.some((finding) => finding.requiresClarification);
   const save = () => {
     setSaveFailed(false);
     draft.save().catch(() => setSaveFailed(true));
@@ -47,6 +53,8 @@ export function ReviewFooter({ state, unlocked, draft, onDecided }: Readonly<Rev
       {deciding && (
         <DecisionDialog
           pending={decision.isPending}
+          hasPassageFindings={passageFindings.length > 0}
+          hasMarkedPassage={hasMarkedPassage}
           error={decision.isError ? errorKey(decision.error) : null}
           onDecide={(outcome) =>
             decision.mutate(outcome, {

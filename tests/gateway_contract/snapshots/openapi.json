@@ -867,7 +867,10 @@
           "outcome": {
             "enum": [
               "approved",
-              "not_approved"
+              "not_approved",
+              "correct_complete",
+              "minor_errors",
+              "requires_clarification"
             ],
             "title": "Outcome",
             "type": "string"

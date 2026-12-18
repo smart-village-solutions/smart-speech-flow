@@ -27,6 +27,7 @@ from tests.integration.test_recording_archive_database import (
     APP_PASSWORD,
     NOW,
     TENANT,
+    _entry,
     _opened,
 )
 
@@ -75,7 +76,7 @@ async def _verification(conversation_id, status="awaiting", reviewer="rita"):
     return verification_id
 
 
-async def _decide(verification_id, entry_id, key_id):
+async def _decide(verification_id, entry_id, key_id, status="approved", outcome="approved"):
     await _app(
         (
             "UPDATE verifications SET status = 'in_review', started_at = $2, reviewed_head_seq = 1,"
@@ -94,13 +95,15 @@ async def _decide(verification_id, entry_id, key_id):
             _ENVELOPE,
         ),
         (
-            "UPDATE verifications SET status = 'approved', outcome = 'approved', notes_digest = $2,"
+            "UPDATE verifications SET status = $5, outcome = $6, notes_digest = $2,"
             " signature = $3, signer_key_version = 1, decided_at = $4, stamp_requested_at = $4,"
             " stamp_next_attempt_at = $4 WHERE verification_id = $1",
             verification_id,
             b"\x02" * 32,
             b"\x03" * 64,
             NOW,
+            status,
+            outcome,
         ),
     )
 
@@ -151,6 +154,33 @@ async def test_a_decided_record_is_frozen_except_its_stamp(archive, owner):
         args = (verification_id, b"\x09" * 32) if "$2" in change else (verification_id,)
         with pytest.raises(asyncpg.CheckViolationError, match="frozen"):
             await _app((f"UPDATE verifications SET {change} WHERE verification_id = $1", *args))
+
+
+@pytest.mark.parametrize(
+    ("status", "outcome"),
+    [
+        ("approved", "correct_complete"),
+        ("approved", "minor_errors"),
+        ("not_approved", "requires_clarification"),
+    ],
+)
+async def test_specific_outcomes_match_the_lifecycle_and_remain_frozen(
+    archive, owner, status, outcome
+):
+    conversation, key_id, _, consent = await _opened(archive)
+    verification_id = await _verification(conversation.conversation_id)
+    wrong = "not_approved" if status == "approved" else "approved"
+    with pytest.raises(asyncpg.CheckViolationError, match="verifications_outcome_matches_status"):
+        await _decide(verification_id, consent.entry_id, key_id, wrong, outcome)
+    await _decide(verification_id, consent.entry_id, key_id, status, outcome)
+    with pytest.raises(asyncpg.CheckViolationError, match="frozen"):
+        await _app(
+            (
+                "UPDATE verifications SET outcome = $2 WHERE verification_id = $1",
+                verification_id,
+                status,
+            )
+        )
 
 
 async def test_a_closed_record_is_frozen(archive, owner):
@@ -779,6 +809,39 @@ async def test_a_decision_freezes_the_record_queues_its_stamp_and_releases_the_g
     assert again == Refused("verification_closed")
     assert (
         await verifications.open_review(TENANT, "rita", record.verification_id, NOW, reviewer=True)
+        is None
+    )
+
+
+async def test_clarification_decision_keeps_its_passage_in_the_archive(
+    archive, owner, verifications, access
+):
+    from services.api_gateway.recording.verification_model import NotePost
+
+    cid, key_id, assignment = await _assigned(archive, owner, verifications)
+    conversation = await archive.conversation(TENANT, cid)
+    head = await _consent(owner, cid)
+    passage = _entry(conversation, head["seq"] + 1, bytes(head["hash"]), key_id)
+    await archive.append_entry(passage, None)
+    started = await verifications.start(
+        TENANT, "rita", assignment.verification_id, passage.seq, SNAPSHOT, NOW
+    )
+    note = NotePost(passage.entry_id, key_id, _ENVELOPE)
+    decided = await verifications.decide(
+        TENANT,
+        "rita",
+        started.verification_id,
+        _decision(started, "requires_clarification", None, [note]),
+        NOW,
+    )
+
+    assert (decided.status, decided.outcome) == ("not_approved", "requires_clarification")
+    opened = await access.open(TENANT, "alice", cid, NOW)
+    result = opened.verifications[0]
+    assert result.row.outcome == "requires_clarification"
+    assert result.notes == (note,)
+    assert (
+        await verifications.open_review(TENANT, "rita", started.verification_id, NOW, reviewer=True)
         is None
     )
 

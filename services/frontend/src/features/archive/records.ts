@@ -75,13 +75,22 @@ const playbackRecord = z.object({
 });
 
 /** `amendment.json` (spec §10.6): written in the browser, never read by the gateway. */
+export const MAX_CLARIFIED_REVIEWS = 100;
+
 const amendmentRecord = z.object({
   v: z.literal(1),
   references: z.array(z.string().uuid()).min(1).max(20),
   text: z.string().min(1).max(4000),
   author_sub: z.string().min(1),
   written_at: time,
-});
+  clarifies: z.array(z.string().uuid()).min(1).max(MAX_CLARIFIED_REVIEWS).optional(),
+}).refine(
+  (record) =>
+    record.clarifies === undefined ||
+    (record.references.length === 1 &&
+      record.text.trim() !== '' &&
+      new Set(record.clarifies).size === record.clarifies.length)
+);
 
 export type MessageRecord = z.infer<typeof messageRecord>;
 export type ConsentRecord = z.infer<typeof consentRecord>;
@@ -123,7 +132,8 @@ export function newAmendment(
   references: readonly string[],
   text: string,
   authorSub: string,
-  now: Date
+  now: Date,
+  clarifies?: readonly string[]
 ): Bytes {
   const record = amendmentRecord.parse({
     v: 1,
@@ -131,6 +141,7 @@ export function newAmendment(
     text,
     author_sub: authorSub,
     written_at: now.toISOString(),
+    clarifies,
   });
   return utf8(JSON.stringify(record));
 }

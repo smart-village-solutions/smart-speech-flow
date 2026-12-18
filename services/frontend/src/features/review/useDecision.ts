@@ -3,14 +3,13 @@ import { equalBytes } from '@/core/crypto/bytes';
 import { getAdminIdentity, hasPermission } from '@/app/auth/keycloak';
 import { useServices } from '@/app/providers/services';
 import type { UnlockedKeys } from '@/core/crypto/archive-crypto.port';
-import { notesDigest } from '@/core/crypto/verification';
+import { notesDigest, type ReviewDecision } from '@/core/crypto/verification';
 import { knownServerCode } from '@/core/http/AppError';
 import type { VerificationRecord } from '@/domain/archive/archive.types';
 import type { ReviewDraft } from '@/domain/review/review.types';
 import type { ReviewState } from './openReview';
 
 type Ready = Extract<ReviewState, { status: 'ready' }>;
-type Outcome = 'approved' | 'not_approved';
 
 const KNOWN = new Set([
   'NOT_A_REVIEWER',
@@ -18,6 +17,7 @@ const KNOWN = new Set([
   'KEY_CHANGED',
   'SIGNATURE_INVALID',
   'BAD_NOTES',
+  'PASSAGE_FINDING_REQUIRED',
   'DIRECTORY_UNAVAILABLE',
   'PERMISSIONS_CHANGED',
   'NOT_STARTED',
@@ -45,7 +45,7 @@ export function useDecision(
 
   const post = async (
     record: VerificationRecord,
-    outcome: Outcome,
+    outcome: ReviewDecision,
     draft: ReviewDraft,
     generation: number
   ) => {
@@ -79,7 +79,7 @@ export function useDecision(
   };
 
   return useMutation({
-    mutationFn: async (outcome: Outcome) => {
+    mutationFn: async (outcome: ReviewDecision) => {
       const generation = keyVault.generation();
       const draft = await seal();
       try {

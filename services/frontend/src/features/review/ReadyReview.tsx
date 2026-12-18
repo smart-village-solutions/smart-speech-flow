@@ -93,6 +93,7 @@ export function ReadyReview({ state, unlocked, onStarted, onDone }: Readonly<Rea
             {started && entry.entry.seq <= head && (
               <NoteEditor
                 findings={draft.findings.get(entry.entry.entryId) ?? []}
+                canMarkPassage={entry.entry.kind === 'message' || entry.entry.kind === 'failed'}
                 onChange={(next) => draft.setEntry(entry.entry.entryId, next)}
               />
             )}

@@ -13,7 +13,7 @@ export function summaryLabel(t: TFunction, summary: Readonly<VerificationSummary
 /** What the viewer can vouch for: outcomes only of records that passed their check. */
 export function verifiedSummary(records: readonly RecordView[]): VerificationSummary {
   const outcomes = records.filter((view) => view.state === 'verified');
-  const approved = outcomes.filter((view) => view.record.decided?.outcome === 'approved').length;
+  const approved = outcomes.filter((view) => view.record.status === 'approved').length;
   const notApproved = outcomes.length - approved;
   let status: VerificationSummary['status'] = 'not_verified';
   if (records.some((view) => view.state === 'open')) status = 'in_review';

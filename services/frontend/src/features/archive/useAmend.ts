@@ -21,7 +21,7 @@ function pickAmendmentKey(
 type AmendFailure = 'notStored' | 'failed' | 'noKey';
 
 export interface Amend {
-  submit: (references: readonly string[], text: string) => Promise<void>;
+  submit: (references: readonly string[], text: string, clarifies?: readonly string[]) => Promise<void>;
   /** Posts the unconfirmed amendment again: the same entry and bytes, which the gateway accepts. */
   retry: () => Promise<void>;
   /** An amendment was sealed and posted, but its storing was never confirmed. */
@@ -47,7 +47,8 @@ export function useAmend(
 
   const seal = async (
     references: readonly string[],
-    text: string
+    text: string,
+    clarifies?: readonly string[]
   ): Promise<AmendmentPost | null> => {
     const identity = getAdminIdentity();
     const keyId = pickAmendmentKey(opened, keys);
@@ -61,7 +62,7 @@ export function useAmend(
       objectType: 'amendment.json',
       keyId,
     };
-    const plaintext = newAmendment(references, text, identity.userSub, new Date());
+    const plaintext = newAmendment(references, text, identity.userSub, new Date(), clarifies);
     return { entryId, keyId, ciphertext: await archiveCrypto.sealObject(key, address, plaintext) };
   };
 
@@ -91,9 +92,9 @@ export function useAmend(
     }
   };
 
-  const submit = (references: readonly string[], text: string) =>
+  const submit = (references: readonly string[], text: string, clarifies?: readonly string[]) =>
     run(async () => {
-      const sealed = await seal(references, text);
+      const sealed = await seal(references, text, clarifies);
       if (sealed === null) setFailure('noKey');
       else await post(sealed);
     });

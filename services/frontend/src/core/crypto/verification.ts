@@ -42,7 +42,19 @@ export interface VerificationSignatureFields {
   snapshot: readonly string[];
 }
 
-const OUTCOMES: readonly string[] = ['approved', 'not_approved'];
+export const REVIEW_DECISIONS = ['correct_complete', 'minor_errors', 'requires_clarification'] as const;
+export type ReviewDecision = (typeof REVIEW_DECISIONS)[number];
+
+export const VERIFICATION_OUTCOMES = ['approved', 'not_approved', ...REVIEW_DECISIONS] as const;
+export type VerificationOutcome = (typeof VERIFICATION_OUTCOMES)[number];
+
+const OUTCOMES: ReadonlySet<string> = new Set(VERIFICATION_OUTCOMES);
+
+export function verificationStatus(outcome: VerificationOutcome): 'approved' | 'not_approved' {
+  return outcome === 'requires_clarification' || outcome === 'not_approved'
+    ? 'not_approved'
+    : 'approved';
+}
 
 export function noteAad(address: Readonly<NoteAddress>): Bytes {
   return enc(
@@ -71,7 +83,7 @@ export async function notesDigest(
 }
 
 export function verificationFields(record: Readonly<VerificationSignatureFields>): Field[] {
-  if (!OUTCOMES.includes(record.outcome)) throw new Error('an outcome is approved or not_approved');
+  if (!OUTCOMES.has(record.outcome)) throw new Error('invalid verification outcome');
   const members = [...record.snapshot].sort(codePointOrder);
   return [
     record.tenantId,

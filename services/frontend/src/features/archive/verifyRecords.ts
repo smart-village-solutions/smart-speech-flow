@@ -10,6 +10,7 @@ import {
   noteAddress,
   notesDigest,
   verificationFields,
+  verificationStatus,
 } from '@/core/crypto/verification';
 import type {
   DecidedFacts,
@@ -180,7 +181,9 @@ const DECIDED: ReadonlySet<string> = new Set(['approved', 'not_approved']);
 
 /** A decided status stands only with a signed outcome to match it (spec §10.7). */
 function unbacked(record: VerificationRecord): boolean {
-  return DECIDED.has(record.status) && record.decided?.outcome !== record.status;
+  const outcome = record.decided?.outcome;
+  if (outcome === undefined) return DECIDED.has(record.status);
+  return verificationStatus(outcome) !== record.status;
 }
 
 export async function verifyRecords(ctx: Readonly<Context>): Promise<RecordView[]> {

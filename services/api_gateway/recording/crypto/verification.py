@@ -8,13 +8,23 @@ from __future__ import annotations
 
 import hashlib
 from collections.abc import Iterable, Sequence
-from typing import Final, Literal
+from typing import Final, Literal, get_args
 
 from . import tags
 from .encoding import Field, enc
 
-OUTCOMES: Final[frozenset[str]] = frozenset({"approved", "not_approved"})
+VerificationOutcome = Literal[
+    "approved", "not_approved", "correct_complete", "minor_errors", "requires_clarification"
+]
+OUTCOMES: Final[frozenset[str]] = frozenset(get_args(VerificationOutcome))
+PASSAGE_OUTCOMES: Final[frozenset[str]] = frozenset({"minor_errors", "requires_clarification"})
 NotePart = Literal["note", "overall"]
+
+
+def decision_status(outcome: str) -> str:
+    if outcome not in OUTCOMES:
+        raise ValueError("invalid verification outcome")
+    return "not_approved" if outcome in {"not_approved", "requires_clarification"} else "approved"
 
 
 def note_aad(
@@ -56,7 +66,7 @@ def verification_fields(
     snapshot: Sequence[str],
 ) -> tuple[Field, ...]:
     if outcome not in OUTCOMES:
-        raise ValueError("an outcome is 'approved' or 'not_approved'")
+        raise ValueError("invalid verification outcome")
     members = sorted(snapshot, key=_code_points)
     return (
         tenant_id,

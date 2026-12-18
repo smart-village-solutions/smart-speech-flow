@@ -6,18 +6,20 @@ import {
   MAX_FINDINGS,
   MAX_FINDING_TEXT,
 } from '@/domain/review/findings';
+import { Checkbox } from '@/ui/primitives/Checkbox';
 import { Textarea } from '@/ui/primitives/Textarea';
 import { type EditableFinding, editable } from './editable';
 
 interface NoteEditorProps {
   findings: readonly EditableFinding[];
+  canMarkPassage?: boolean;
   onChange: (next: EditableFinding[]) => void;
 }
 
 const EMPTY: Finding = { category: 'translation_error', text: '', suggestion: '' };
 
 /** One entry's findings in the concept §8.5 categories; the original is never edited. */
-export function NoteEditor({ findings, onChange }: Readonly<NoteEditorProps>) {
+export function NoteEditor({ findings, canMarkPassage, onChange }: Readonly<NoteEditorProps>) {
   const { t } = useTranslation();
   const update = (index: number, change: Partial<Finding>) =>
     onChange(findings.map((finding, at) => (at === index ? { ...finding, ...change } : finding)));
@@ -56,6 +58,14 @@ export function NoteEditor({ findings, onChange }: Readonly<NoteEditorProps>) {
             value={finding.suggestion}
             onChange={(event) => update(index, { suggestion: event.target.value })}
           />
+          {canMarkPassage && (
+            <Checkbox
+              checked={finding.requiresClarification === true}
+              onCheckedChange={(requiresClarification) => update(index, { requiresClarification })}
+            >
+              {t('admin.review.markPassage')}
+            </Checkbox>
+          )}
           <button
             type="button"
             onClick={() => onChange(findings.filter((_, at) => at !== index))}

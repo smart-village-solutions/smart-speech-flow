@@ -56,6 +56,7 @@ ANSWERS: Final[dict[str, tuple[int, str]]] = {
     "signature_invalid": (422, "SIGNATURE_INVALID"),
     "scope_not_covered": (422, "SCOPE_NOT_COVERED"),
     "bad_notes": (422, "BAD_NOTES"),
+    "passage_finding_required": (422, "PASSAGE_FINDING_REQUIRED"),
     "directory_unavailable": (503, "DIRECTORY_UNAVAILABLE"),
     "unavailable": (503, "RECORDING_UNAVAILABLE"),
 }

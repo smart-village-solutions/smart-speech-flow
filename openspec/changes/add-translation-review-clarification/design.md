@@ -1,0 +1,5 @@
+# Design
+
+Keep the existing review lifecycle and summary statuses. The signed outcome identifies the more specific decision. The established signature and timestamp encode the outcome verbatim. Existing decisions retain their original canonical bytes. The PostgreSQL migration expands the allowed status and outcome pairs without changing stored rows. Apply the migration before updating the gateway and frontend together.
+
+A decision requiring clarification must include a marked finding on a passage. The mark is encrypted inside the finding. The entry ID and the ciphertext are covered by the signed notes digest. The archive derives unresolved passages from verified decisions and treats unreadable notes in a clarification decision as affected. To release one, the conversation owner records the clarification as an encrypted amendment referencing the passage and its outstanding verification IDs. Each clarification decision remains open for its passage until the archive verifies a linked amendment recorded after the decision. Existing archive ownership and audit rules govern the amendment.

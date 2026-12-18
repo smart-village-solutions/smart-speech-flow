@@ -8,7 +8,7 @@ interface VerificationRecordsProps {
   onReassign?: () => void;
 }
 
-const ALERT = new Set(['not_approved', 'broken']);
+const ALERT = new Set(['not_approved', 'requires_clarification']);
 const QUIET = new Set(['declined', 'withdrawn']);
 
 function chipTone(status: string): string {
@@ -27,6 +27,7 @@ function Chip({ label, tone }: Readonly<{ label: string; tone: string }>) {
 function RecordRow({ view, onReassign }: Readonly<{ view: RecordView; onReassign?: () => void }>) {
   const { t, i18n } = useTranslation();
   const { record } = view;
+  const result = record.decided?.outcome ?? record.status;
   const sworn = record.permissionSnapshot?.includes('ssf.recording.review.sworn') === true;
   const reassignable = view.state === 'closed' && onReassign !== undefined;
   return (
@@ -38,8 +39,8 @@ function RecordRow({ view, onReassign }: Readonly<{ view: RecordView; onReassign
         {sworn && <Chip label={t('admin.archive.verification.sworn')} tone="text-fg-status" />}
         {view.state !== 'broken' && (
           <Chip
-            label={t(`admin.archive.verification.state.${record.status}`)}
-            tone={chipTone(record.status)}
+            label={t(`admin.archive.verification.state.${result}`)}
+            tone={chipTone(result)}
           />
         )}
       </div>

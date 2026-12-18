@@ -17,7 +17,9 @@ export function AmendmentNote({ amendment, onAmend }: Readonly<AmendmentNoteProp
   return (
     <div className="flex flex-col gap-1 border-s-2 border-border-status ps-3">
       <p className="text-meta font-medium text-fg-muted">
-        {t('admin.archive.amendment.label', { time })}
+        {t(amendment.record.clarifies
+          ? 'admin.archive.clarification.amendment'
+          : 'admin.archive.amendment.label', { time })}
         {amendment.superseded && ` ${t('admin.archive.amendment.superseded')}`}
         {amendment.foreignAuthor && ` ${t('admin.archive.amendment.foreignAuthor')}`}
       </p>

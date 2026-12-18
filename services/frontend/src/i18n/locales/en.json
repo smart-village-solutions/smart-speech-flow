@@ -541,7 +541,10 @@
           "approved": "Approved",
           "not_approved": "Not approved",
           "declined": "Declined",
-          "withdrawn": "Withdrawn"
+          "withdrawn": "Withdrawn",
+          "correct_complete": "Accurate and complete",
+          "minor_errors": "Minor errors",
+          "requires_clarification": "Clarification required"
         },
         "category": {
           "translation_error": "Translation error",
@@ -692,6 +695,15 @@
         "policy": "not allowed"
       },
       "amend": "Amend",
+      "clarification": {
+        "required": "Clarification required. This passage has not been released for use.",
+        "released": "Clarification documented. This passage has been released.",
+        "action": "Document clarification",
+        "title": "Release the passage after clarification",
+        "hint": "Record how the statement was clarified. The amendment remains linked to the original passage and the review decision.",
+        "submit": "Save clarification and release",
+        "amendment": "Clarification from {{time}}"
+      },
       "amendment": {
         "label": "Amendment {{time}}",
         "superseded": "(superseded)",
@@ -862,6 +874,7 @@
       "afterHead": "Added after your review started: not part of this review.",
       "category": "Category",
       "findingText": "Finding",
+      "markPassage": "This passage requires clarification",
       "findingSuggestion": "Suggested correction (optional)",
       "removeFinding": "Remove",
       "addFinding": "Add a finding",
@@ -874,9 +887,13 @@
       "decision": {
         "title": "Record your decision",
         "submit": "Sign and submit",
-        "approved": "Approved: the translation quality is acceptable",
-        "not_approved": "Not approved: I cannot confirm the translation quality",
-        "hint": "Your decision is signed with your key and timestamped. It cannot be changed afterwards, and your access to the conversation ends."
+        "hint": "Your decision is signed with your key and timestamped. The decision and the corrections cannot be changed afterwards, and your access to the conversation ends.",
+        "correct_complete": "The translation is accurate and complete.",
+        "minor_errors": "The translation contains minor errors that could not have affected the meaning of what was said or the participants’ mutual understanding during the conversation.",
+        "requires_clarification": "The translation contains errors that may have affected mutual understanding or the course of the conversation. Further clarification is required.",
+        "documentation": "All identified errors and required corrections are documented in the reviewed record.",
+        "markedPassageRequired": "Mark at least one affected passage as requiring clarification in a finding.",
+        "markedPassageConflict": "You marked a passage as requiring clarification. Select that outcome or update the finding."
       },
       "cancel": "Cancel",
       "error": {
@@ -891,7 +908,8 @@
         "SAVE_FAILED": "The draft could not be saved. Try again.",
         "NOT_STARTED": "Start the review first.",
         "VERIFICATION_NOT_FOUND": "This assignment is no longer open to you.",
-        "HEAD_CHANGED": "The conversation changed since you opened it. It has been reloaded; start again."
+        "HEAD_CHANGED": "The conversation changed since you opened it. It has been reloaded; start again.",
+        "PASSAGE_FINDING_REQUIRED": "Add at least one finding to an affected passage."
       },
       "declineTitle": "Decline this assignment?",
       "declineBody": "The conversation returns to the employee, who can assign someone else. Your notes are deleted.",
