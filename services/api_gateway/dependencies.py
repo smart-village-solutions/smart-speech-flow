@@ -273,7 +273,7 @@ def build_gateway_dependencies(
             quality_telemetry=quality_telemetry,
             websocket_manager=websocket_manager,
         ),
-        session_lifecycle=SessionLifecycleService(session_manager),
+        session_lifecycle=SessionLifecycleService(session_manager, studio_content=studio_content),
         studio_runtime_flow=studio_runtime_flow,
         login_directory=login_directory_from_environment(studio_token_provider),
         studio_token_provider=studio_token_provider,

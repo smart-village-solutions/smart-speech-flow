@@ -14,7 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from pydantic.alias_generators import to_camel
 
 from .legal_information import LegalInformation, legal_information
-from .message_models import SUPPORTED_LANGUAGES
+from .message_models import SUPPORTED_LANGUAGES, somali_available_for
 from .studio_content import TenantContent
 from .studio_legal import LocalizedRecordingStatus, recording_status
 from .studio_locales import GUEST_LANGUAGES
@@ -220,13 +220,17 @@ def installation_etag(body: InstallationContentResponse) -> str:
     return f'"{body.revision}.{digest[:16]}"'
 
 
-def guest_languages_response(content: TenantContent | None) -> GuestLanguagesResponse:
+def guest_languages_response(
+    content: TenantContent | None, *, tenant_id: str
+) -> GuestLanguagesResponse:
     """SSF's guest languages; those Studio provides carry its native name and icon."""
     provided = content.guest_languages if content is not None else {}
     languages: list[ProvidedGuestLanguage | BundledGuestLanguage] = []
     for code in GUEST_LANGUAGES:
         names = SUPPORTED_LANGUAGES[code]
         studio = provided.get(code)
+        if code == "so" and (studio is None or not somali_available_for(tenant_id)):
+            continue
         if studio is None:
             languages.append(
                 BundledGuestLanguage(code=code, name=names["name"], native=names["native"])

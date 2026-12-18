@@ -16,6 +16,7 @@ import pl from './locales/pl.json';
 import pt from './locales/pt.json';
 import ro from './locales/ro.json';
 import ru from './locales/ru.json';
+import so from './locales/so.json';
 import sq from './locales/sq.json';
 import tr from './locales/tr.json';
 import uk from './locales/uk.json';
@@ -45,6 +46,7 @@ export const CATALOGUES = {
   pt,
   ro,
   ru,
+  so,
   sq,
   tr,
   uk,

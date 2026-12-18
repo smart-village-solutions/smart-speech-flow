@@ -3,17 +3,21 @@
 from __future__ import annotations
 
 import asyncio
+from types import SimpleNamespace
+from unittest.mock import AsyncMock
 
 import pytest
 
 from services.api_gateway.audio_storage import AudioStore
 from services.api_gateway.guest_token import guest_token_admits
+from services.api_gateway.message_models import SUPPORTED_LANGUAGES
 from services.api_gateway.session_lifecycle import (
     GuestConflictError,
     SessionLifecycleService,
     SessionNotFoundError,
     SessionTerminatedError,
     TenantConflictError,
+    UnsupportedLanguageError,
 )
 from services.api_gateway.session_manager import TenantSessionManager
 from services.api_gateway.session_models import SessionStatus
@@ -55,6 +59,38 @@ def sessions() -> TenantSessionManager:
 
 async def _pending(sessions: TenantSessionManager) -> TenantSessionKey:
     return (await sessions.create_admin_session("tenant-a", REVISION)).key
+
+
+@pytest.mark.parametrize(
+    ("installation_enabled", "configured_tenant", "studio_enabled", "allowed"),
+    [
+        (False, "tenant-a", True, False),
+        (True, "wrong-tenant", True, False),
+        (True, "tenant-a", False, False),
+        (True, "tenant-a", True, True),
+    ],
+)
+async def test_somali_activation_requires_installation_and_studio_opt_in(
+    sessions, monkeypatch, installation_enabled, configured_tenant, studio_enabled, allowed
+):
+    if installation_enabled:
+        monkeypatch.setitem(SUPPORTED_LANGUAGES, "so", {"name": "Somali", "native": "Soomaali"})
+    monkeypatch.setenv("SSF_SOMALI_TENANT_ID", configured_tenant)
+    studio = SimpleNamespace(
+        guest_content=AsyncMock(
+            return_value=SimpleNamespace(guest_languages={"so": object()} if studio_enabled else {})
+        )
+    )
+    lifecycle = SessionLifecycleService(sessions, studio_content=studio)
+    key = await _pending(sessions)
+
+    if allowed:
+        activation = await lifecycle.activate(key, "so", None, lambda: "corr")
+        assert activation.session.customer_language == "so"
+    else:
+        with pytest.raises(UnsupportedLanguageError):
+            await lifecycle.activate(key, "so", None, lambda: "corr")
+        assert await sessions.get_session_status(key) is SessionStatus.PENDING
 
 
 async def test_a_repeated_activation_never_reads_the_correlation_id(
@@ -282,9 +318,7 @@ async def test_the_first_activation_issues_a_token_and_keeps_only_its_digest(
 ) -> None:
     key = await _pending(sessions)
 
-    activated = await SessionLifecycleService(sessions).activate(
-        key, "en", None, lambda: "c"
-    )
+    activated = await SessionLifecycleService(sessions).activate(key, "en", None, lambda: "c")
 
     assert activated.guest_token
     stored = await sessions.store.load(key)

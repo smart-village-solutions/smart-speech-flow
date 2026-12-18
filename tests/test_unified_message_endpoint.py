@@ -167,6 +167,33 @@ async def test_audio_pipeline_requires_only_file_and_languages(active_session) -
 
 
 @pytest.mark.asyncio
+async def test_somali_audio_is_rejected_before_it_reaches_the_pipeline(
+    active_session, monkeypatch
+) -> None:
+    manager, session = active_session
+    monkeypatch.setattr(manager, "get_session", AsyncMock(return_value=None))
+    request = AsyncMock()
+    request.headers = {}
+    file = AsyncMock()
+    request.form.return_value = {"file": file, "source_lang": "so", "target_lang": "de"}
+
+    with pytest.raises(HTTPException) as caught:
+        await message_processing.process_audio_input(
+            session.key,
+            ClientType.CUSTOMER,
+            request,
+            0.0,
+            sessions=manager,
+            pipeline=speech_pipeline(),
+            audio_store=AudioStore.from_environment(),
+        )
+
+    assert caught.value.status_code == 400
+    assert caught.value.detail["error_code"] == "TEXT_INPUT_ONLY"
+    file.read.assert_not_awaited()
+
+
+@pytest.mark.asyncio
 async def test_create_message_persists_under_the_complete_tenant_key(
     active_session,
 ) -> None:

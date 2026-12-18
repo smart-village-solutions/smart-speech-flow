@@ -535,6 +535,14 @@ async def process_audio_input(
     if session:
         validate_session_languages(session, source_lang, target_lang, client_type)
 
+    if source_lang == "so":
+        raise HTTPException(
+            status_code=400,
+            detail=create_error_response(
+                "TEXT_INPUT_ONLY", "Somali messages use text input.", {"language": source_lang}
+            ),
+        )
+
     _validate_audio_file_input(file)
     if isinstance(file, UploadFile) and file.size is not None and file.size > MAX_AUDIO_FILE_BYTES:
         raise _audio_file_too_large()

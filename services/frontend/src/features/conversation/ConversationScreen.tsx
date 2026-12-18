@@ -35,7 +35,11 @@ function GuestConversation({ sessionId }: Readonly<{ sessionId: string }>) {
     atEntry,
     location.state?.guestWelcome === true
   );
-  const guidance = useGuestGuidance(sessionId, atEntry, welcome.playing || welcome.awaiting);
+  const guidance = useGuestGuidance(
+    sessionId,
+    atEntry && screen.customerLanguage !== 'so',
+    welcome.playing || welcome.awaiting
+  );
   const takeTurn = (action: () => void) => {
     welcome.stop();
     guidance.dismiss();
