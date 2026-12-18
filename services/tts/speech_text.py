@@ -22,6 +22,7 @@ _EURO = {
     "ar": "يورو",
     "fa": "یورو",
     "am": "ዩሮ",
+    "so": "yuuro",
     "bg": "евро",
     "el": "ευρώ",
     "fr": "euros",
@@ -37,12 +38,13 @@ _DECIMAL_SIGN = {
     **dict.fromkeys(
         ("de", "tr", "ru", "uk", "it", "ro", "pl", "bg", "el", "fr", "es", "pt", "sq", "hu"), ","
     ),
-    **dict.fromkeys(("en", "zh", "hi"), "."),
+    **dict.fromkeys(("en", "zh", "hi", "so"), "."),
 }
 
 # Only where a time is clearly meant do clock words ("Uhr", "o'clock") get added;
 # "Ergebnis 10:15" is a score.
 _TIME_CONTEXT = {
+    "so": (r"saacadd?[au]", r"saac\b"),
     "de": (r"um|ab|bis|gegen|von|vor|nach|seit|zwischen", r"Uhr\b"),
     "en": (r"at|from|until|till|to|by|before|after|around|between", r"[ap]\.?m\.?(?!\w)"),
 }
@@ -103,6 +105,8 @@ def normalize_for_speech(text: str, lang: str, *, spell_numbers: bool) -> str:
         text = _rewrite_german_days(text)
     if spell_numbers and lang in _ETHIOPIC:
         text = _spell_ethiopic_numbers(text, lang)
+    if spell_numbers and lang == "so":
+        text = re.sub(r"\d+(?:[.,]\d+)*", _spell_somali_number, text)
     return " ".join(text.split())
 
 
@@ -143,9 +147,13 @@ def _rewrite_times(text: str, lang: str) -> str:
         # ":00" after an hour is a time even without a preposition; scores
         # almost never end in it.
         timed = bool(match["before"] or match["after"]) or minute == 0
-        spoken = _spoken_time(hour, minute, lang, timed)
+        if lang == "so":
+            hour_text = str(hour) if match["before"] else f"{hour} saac"
+            spoken = f"{hour_text} iyo {minute} daqiiqo" if minute else hour_text
+        else:
+            spoken = _spoken_time(hour, minute, lang, timed)
         # "Uhr" is part of the spoken German time; "am"/"pm" stay.
-        trailing = match["after"] if match["after"] and lang != "de" else ""
+        trailing = match["after"] if match["after"] and lang not in {"de", "so"} else ""
         return f"{match['before'] or ''}{spoken}{trailing}"
 
     return re.sub(pattern, replace, text, flags=re.IGNORECASE)
@@ -157,6 +165,8 @@ def _rewrite_money(text: str, lang: str) -> str:
     def spoken(match: re.Match[str]) -> str:
         units, cents = re.sub(r"[.,]", "", match.group(1)), match.group(2)
         if cents and cents != "00":
+            if lang == "so":
+                return f"{units} {word} iyo {int(cents)} senti"
             return f"{units} {word} {cents}"
         return f"{units} {word}"
 
@@ -202,6 +212,63 @@ def _german_ordinal(day: int, suffix: str) -> str:
     tens = "zwanzigs" if day < 30 else "dreißigs"
     unit = day % 10
     return f"{_GERMAN_UNITS[unit]}und{tens}{suffix}" if unit else f"{tens}{suffix}"
+
+
+_SOMALI_DIGITS = (
+    "eber",
+    "kow",
+    "laba",
+    "saddex",
+    "afar",
+    "shan",
+    "lix",
+    "toddoba",
+    "siddeed",
+    "sagaal",
+)
+_SOMALI_TENS = (
+    "",
+    "toban",
+    "labaatan",
+    "soddon",
+    "afartan",
+    "konton",
+    "lixdan",
+    "toddobaatan",
+    "siddeetan",
+    "sagaashan",
+)
+
+
+def _somali_cardinal(number: int) -> str:
+    for scale, word in (
+        (1_000_000_000, "bilyan"),
+        (1_000_000, "milyan"),
+        (1_000, "kun"),
+        (100, "boqol"),
+    ):
+        if number >= scale:
+            count, rest = divmod(number, scale)
+            prefix = word if count == 1 and scale <= 1_000 else f"{_somali_cardinal(count)} {word}"
+            return f"{prefix} iyo {_somali_cardinal(rest)}" if rest else prefix
+    tens, units = divmod(number, 10)
+    if not tens:
+        return _SOMALI_DIGITS[units]
+    return f"{_SOMALI_DIGITS[units]} iyo {_SOMALI_TENS[tens]}" if units else _SOMALI_TENS[tens]
+
+
+def _somali_whole_number(digits: str) -> str:
+    if len(digits) > 12 or (len(digits) > 1 and int(digits[0]) == 0):
+        return " ".join(_SOMALI_DIGITS[int(digit)] for digit in digits)
+    return _somali_cardinal(int(digits))
+
+
+def _spell_somali_number(match: re.Match[str]) -> str:
+    parts = re.split(r"[.,]", match.group())
+    if len(parts) == 2:
+        fraction = " ".join(_SOMALI_DIGITS[int(digit)] for digit in parts[1])
+        return f"{_somali_whole_number(parts[0])} dhibic {fraction}"
+    return " ".join(_somali_whole_number(part) for part in parts)
 
 
 def _spell_ethiopic_numbers(text: str, lang: str) -> str:

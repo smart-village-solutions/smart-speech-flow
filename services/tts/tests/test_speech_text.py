@@ -108,6 +108,21 @@ def test_mms_voices_get_times_spelled_too():
     assert mms("ሰዓት 9:30", "am") == "ሰዓት ዘጠኝ ሰላሳ"
 
 
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("09:05", "sagaal saac iyo shan daqiiqo"),
+        ("Saacadda 14:15", "Saacadda afar iyo toban iyo shan iyo toban daqiiqo"),
+        ("€12,05", "laba iyo toban yuuro iyo shan senti"),
+        ("1,234.50 yuuro", "kun iyo laba boqol iyo afar iyo soddon yuuro iyo konton senti"),
+        ("3.14", "saddex dhibic kow afar"),
+        ("0123", "eber kow laba saddex"),
+    ],
+)
+def test_somali_mms_reads_numbers(text, expected):
+    assert mms(text, "so") == expected
+
+
 def test_numbers_beyond_the_speller_are_read_digit_by_digit():
     assert mms("1234567890", "am") == "አንድ ሁለት ሶስት አራት አምስት ስድስት ሰባት ስምንት ዘጠኝ ዜሮ"
 

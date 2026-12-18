@@ -54,7 +54,7 @@ describe('translation catalogues', () => {
     expect([...SUPPORTED_UI_LOCALES].sort(byName)).toEqual(
       [
         ...['am', 'ar', 'de', 'en', 'fa', 'ru', 'tr', 'uk'],
-        ...['it', 'ro', 'pl', 'bg', 'el', 'fr', 'es', 'pt', 'sq', 'hu', 'zh', 'hi'],
+        ...['it', 'ro', 'pl', 'bg', 'el', 'fr', 'es', 'pt', 'so', 'sq', 'hu', 'zh', 'hi'],
       ].sort(byName)
     );
   });

@@ -70,7 +70,9 @@ export function GuestRecordingComposer({
           />
         )}
         <div className="guest-recording-actions">
-          <MicrophoneAction screen={screen} pulse={pulse} onMic={onMic} />
+          {screen.customerLanguage !== 'so' && (
+            <MicrophoneAction screen={screen} pulse={pulse} onMic={onMic} />
+          )}
           <KeyboardAction screen={screen} onKeyboard={onKeyboard} />
         </div>
       </div>
@@ -97,9 +99,7 @@ function RecordingStatus({
     <div ref={recordingPanel ? screen.sourceRef : undefined} className="pb-4">
       <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
         <p className="flex items-center gap-2 font-semibold" aria-hidden="true">
-          {isRecording && (
-            <span className="size-2.5 rounded-full bg-accent" aria-hidden="true" />
-          )}
+          {isRecording && <span className="size-2.5 rounded-full bg-accent" aria-hidden="true" />}
           {phaseStatus}
         </p>
         {isRecording && secondsLeft !== undefined && (
@@ -108,9 +108,7 @@ function RecordingStatus({
           </span>
         )}
       </div>
-      {starting && (
-        <p className="mt-1 text-note text-fg-muted">{t('guestGuide.permission')}</p>
-      )}
+      {starting && <p className="mt-1 text-note text-fg-muted">{t('guestGuide.permission')}</p>}
       {recordingPanel && (
         <div className="guest-recording-meter mt-2" aria-hidden="true">
           <Waveform

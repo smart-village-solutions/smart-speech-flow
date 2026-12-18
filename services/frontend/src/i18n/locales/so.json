@@ -1,0 +1,192 @@
+{
+  "app": {
+    "name": "Smart Speech Flow"
+  },
+  "header": {
+    "back": "Dib u noqo",
+    "home": "Bogga hore",
+    "feedback": "Ra'yi-celin",
+    "theme": "Beddel muuqaalka"
+  },
+  "accessCode": {
+    "title": "Geli koodhka",
+    "continue": "Sii wad",
+    "digitLabel": "Calaamadda {{position}}",
+    "notFound": "Koodhkan lama xiriiriyo wada hadal furan.",
+    "sessionHasGuest": "Wada hadalkan marti ayaa horay ugu jirta."
+  },
+  "language": {
+    "title": "Dooro luqaddaada",
+    "loadFailed": "Liiska luqadaha lama soo dejin karin.",
+    "retry": "Mar kale isku day"
+  },
+  "consent": {
+    "intro": "$t(app.name) wuxuu caawiyaa dadka ku hadla luqado kala duwan inay wada hadlaan. Qor farriintaada. Si otomaatig ah ayaa loo turjumayaa. Khaladaad way dhici karaan. Fadlan weydii haddii wax kuu caddayn waayaan.",
+    "translationWarning": "Farriimahaaga si otomaatig ah ayaa loo turjumayaa. Khaladaad way dhici karaan. Fadlan weydii haddii wax kuu caddayn waayaan.",
+    "howTo": "Markaad bilowdo wada hadalka, turjumaaddu way bilaabmaysaa. Tani oggolaansho uma aha in wada hadalka la duubo si loo diiwaangeliyo. Haddii duubis la qorsheeyo, si gooni ah ayaa horay lagugu wargelinayaa. Oggolaanshaha ay shuruudaha duubistu dalbanayaan iyo oggolaanshaha qayb kasta oo duubista ka mid ah si gooni ah ayaa loo maareeyaa.",
+    "getStarted": "Waan fahmay – Bilow wada hadalka",
+    "loading": "Macluumaadka ayaa la soo dejinayaa"
+  },
+  "conversation": {
+    "end": {
+      "label": "Soo afjar wada hadalka",
+      "title": "Ma soo afjaraysaa wada hadalka?",
+      "body": "Wada hadalka {{id}} labada dhinacba wuu u dhammaanayaa, dibna looma sii wadi karo.",
+      "confirm": "Soo afjar",
+      "cancel": "Ka noqo",
+      "failed": "Wada hadalka lama soo afjari karin."
+    },
+    "newConversationAfterEnd": "Wada hadal cusub waa la bilaabi karaa wakhti kasta.",
+    "feedbackAfterEnd": "Wada hadalka ka dib, waad noo soo diri kartaa ra'yi-celin haddii aad rabto.",
+    "aiTranslationNotice": "Turjumaad ay samayso garaadka macmalka ah. Khaladaad way dhici karaan.",
+    "record": "Duub",
+    "sendRecording": "Dir codka la duubay",
+    "openKeyboard": "Fur kiiboodhka",
+    "sendText": "Dir qoraalka",
+    "placeholder": "Qor farriintaada…",
+    "play": "Daar codka",
+    "pause": "Haki codka",
+    "sendFailed": "Farriintaas lama diri karin.",
+    "notSent": "Lama dirin",
+    "retry": "Mar kale isku day",
+    "micDenied": "Makarafoonka lama oggolaan. Farriintaada waad qori kartaa.",
+    "reconnecting": "Dib ayaa loo xidhmayaa…",
+    "ended": "Wada hadalkani wuu dhammaaday.",
+    "timeoutWarning": "Wada hadalkani wuxuu dhammaanayaa {{time}}."
+  },
+  "guestGuide": {
+    "begin": "Bilow wada hadalka",
+    "interpreter": "Turjubaan otomaatig ah",
+    "welcome": "Soo dhowow. Halkan waxaad ku qori kartaa farriintaada. Si otomaatig ah ayaa loo turjumayaa.",
+    "kasselWelcome": "Ku soo dhowow KasselDIALOG. Garaadka macmalka ah ayaa idiin turjumaya adiga iyo qofka aad la hadlayso. Khaladaad way dhici karaan. Fadlan weydii haddii wax kuu caddayn waayaan.\n\nTaabo kiiboodhka si aad farriintaada u qorto, ka dibna dir.",
+    "listen": "Dhegayso soo dhoweynta",
+    "stopWelcome": "Jooji soo dhoweynta",
+    "welcomePlaying": "Codka soo dhoweynta ayaa socda…",
+    "welcomeBlocked": "Codku si otomaatig ah uma bilaaban karin.",
+    "startHint": "Taabo kiiboodhka si aad u qorto farriintaada.",
+    "help": "Sida ay u shaqayso",
+    "closeHelp": "Xidh caawimada",
+    "stepStart": "Taabo kiiboodhka.",
+    "stepSpeak": "Qor farriintaada.",
+    "stepSend": "Dir marka aad diyaar tahay.",
+    "translation": "Farriintaada waa la turjumayaa oo kor ayaa loo akhrinayaa.",
+    "start": "Bilow duubista",
+    "write": "Qor",
+    "activating": "Makarafoonka ayaa la furayaa",
+    "permission": "U oggolow makarafoonka haddii biraawsarku ku weydiiyo.",
+    "wait": "Fadlan sug…",
+    "active": "Duubis ayaa socota",
+    "secondsLeft": "ilbiriqsi ayaa hadhay",
+    "stopSend": "Jooji oo dir",
+    "discard": "Tirtir",
+    "pauseHint": "Ma dhammaysay hadalka? Taabo «Jooji oo dir».",
+    "countdownLabel": "Ilbiriqsiyo ayaa ka hadhay dirista otomaatiga ah",
+    "countdownLabelSingle": "Hal ilbiriqsi ayaa ka hadhay dirista otomaatiga ah",
+    "countdownAnnouncement": "Duubistu waxay dhammaanaysaa saddex ilbiriqsi ka dib, si otomaatig ahna waa loo dirayaa.",
+    "finishSentence": "Dhammaystir weedhaada haddii aad awooddo.",
+    "sending": "Waa la dirayaa…",
+    "sent": "Waa la diray"
+  },
+  "recording": {
+    "label": "Duubis",
+    "starting": "Duubistu way bilaabmaysaa…",
+    "paused": "Duubista waa la hakiyey",
+    "stop": "Jooji duubista",
+    "error": "Duubista lama beddeli karin. Fadlan mar kale isku day.",
+    "reason": {
+      "liveness": "Xidhiidhka ayaa go'ay",
+      "unacknowledged": "Labada shaashadood ayaa la sugayaa",
+      "storage": "Kaydinta lama heli karo",
+      "policy": "Hadda lama oggola"
+    },
+    "ask": {
+      "title": "Ma la duubi karaa wada hadalkan?",
+      "resumeTitle": "Ma la sii wadi karaa duubista?",
+      "yes": "Haa, duub",
+      "no": "Maya"
+    },
+    "consent": {
+      "readAloud": "Kor u akhri",
+      "stopReading": "Jooji akhriska",
+      "loading": "Qoraalka ayaa la soo dejinayaa…",
+      "unavailable": "Qoraalka hadda lama soo dejin karo. Fadlan weydii shaqaalaha.",
+      "name": "Magacaaga",
+      "nameProposed": "Shaqaalaha ayaa geliyey. Fadlan hubi.",
+      "signature": "Saxeexaaga",
+      "optional": "Ikhtiyaari",
+      "clear": "Tirtir",
+      "cannotSign": "Ma saxeexi karo. Waxaan ku xaqiijinayaa taabasho.",
+      "nameRequired": "Fadlan geli magacaaga.",
+      "signatureRequired": "Fadlan saxeex ama xaqiiji inaadan saxeexi karin.",
+      "textChanged": "Qoraalka waa la beddelay. Fadlan mar kale akhri ka hor intaadan jawaabin.",
+      "originalLanguage": "Luqadda asalka ah: {{language}}",
+      "documentationRequired": "Fadlan si gooni ah u xaqiiji oggolaanshaha diiwaangelinta.",
+      "staffReleaseChanged": "Oggolaanshaha shaqaalaha waa la beddelay. Fadlan shaqaalaha ka codso inay codsigan ka noqdaan oo mid cusub soo diraan."
+    }
+  },
+  "feedback": {
+    "title": "Nala wadaag ra'yigaaga",
+    "close": "Xidh",
+    "quality": {
+      "label": "Tayada turjumaadda",
+      "question": "Sidee bay turjumaaddu u saxnayd?"
+    },
+    "performance": {
+      "label": "Xawaaraha",
+      "question": "Sidee buu barnaamijku u degdeg badnaa?"
+    },
+    "usability": {
+      "label": "Fudaydka isticmaalka",
+      "question": "Sidee buu barnaamijku u fududaa in la isticmaalo?"
+    },
+    "nps": {
+      "label": "Talo-bixin",
+      "question": "Intee ayay u badan tahay inaad $t(app.name) kula taliso qof aad wada shaqaysaan?",
+      "low": "Marnaba kuma talinayo",
+      "high": "Hubaal waan ku talinayaa",
+      "option": "Dhibcaha {{score}}"
+    },
+    "improvements": {
+      "label": "Fikradaha horumarinta",
+      "question": "Maxaa $t(app.name) ka dhigi lahaa mid ka sii wanaagsan?",
+      "placeholder": "Qor fikradahaaga, waxa aad jeclaan lahayd in lagu daro ama waxa ku dhibay…"
+    },
+    "notice": {
+      "purpose": "Jawaabahaaga waxaa loo isticmaalaa oo keliya in lagu horumariyo $t(app.name).",
+      "retention": "Ra'yi-celinta waxaan kaydinnaa laba iyo toban bilood, ka dibna si otomaatig ah ayaa loo tirtiraa.",
+      "withdrawal": "Wakhti kasta waad kala noqon kartaa ra'yi-celintaada. La hadal shaqaalaha."
+    },
+    "stars": "{{count}} xiddigood",
+    "required": "Waa qasab",
+    "submit": "Dir ra'yi-celinta",
+    "submitting": "Waa la dirayaa…",
+    "retry": "Mar kale dir",
+    "failed": "Ra'yi-celinta lama diri karin. Jawaabahaaga waa la hayaa.",
+    "formChanged": "Foomka waa la beddelay. Soo deji foomka cusub. Jawaabaha weli ku habboon waa la hayaa.",
+    "reload": "Soo deji foomka cusub",
+    "loading": "Foomka ra'yi-celinta ayaa la soo dejinayaa",
+    "thanksTitle": "Mahadsanid!",
+    "thanksBody": "Ra'yi-celintaadu waxay naga caawinaysaa inaan $t(app.name) u hagaajinno qof walba."
+  },
+  "errors": {
+    "network": "Xidhiidh lama samayn karo.",
+    "timeout": "Wakhti dheer ayay qaadatay. Fadlan mar kale isku day.",
+    "notFound": "Lama helin.",
+    "validation": "Codsigaas lama fulin karin.",
+    "server": "Cilad ayaa naga dhacday.",
+    "noSpeech": "Wax hadal ah lama aqoonsan. Fadlan mar kale isku day.",
+    "unknown": "Cilad ayaa dhacday.",
+    "languageChanged": "Luqadda wada hadalka waa la beddelay. Fadlan mar kale dir."
+  },
+  "legal": {
+    "label": "Macluumaadka sharciga",
+    "imprint": "Xogta daabacaha",
+    "privacyPolicy": "Asturnaanta",
+    "accessibilityStatement": "Helitaanka",
+    "opensInNewTab": "(wuxuu ka furmayaa tab cusub)",
+    "informationTitle": "Shuruudaha oggolaanshaha iyo duubista",
+    "informationNotice": "Boggan waxaa loogu talagalay macluumaad. Halkan kama bixinaysid oggolaansho guud ama oggolaansho duubis.",
+    "informationSource": "Luqadda qoraalka: {{locale}} · Nooca asalka ah: {{version}}",
+    "informationClose": "Xidh"
+  }
+}

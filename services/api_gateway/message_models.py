@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from typing import Any, Dict, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -124,6 +125,17 @@ SUPPORTED_LANGUAGES: Dict[str, Dict[str, str]] = {
     "zh": {"name": "Chinese", "native": "中文"},
     "hi": {"name": "Hindi", "native": "हिन्दी"},
 }
+
+
+if os.environ.get("SSF_SOMALI_ENABLED") == "1":
+    SUPPORTED_LANGUAGES["so"] = {"name": "Somali", "native": "Soomaali"}
+
+
+def somali_available_for(tenant_id: str | None) -> bool:
+    configured_tenant = os.environ.get("SSF_SOMALI_TENANT_ID")
+    return "so" in SUPPORTED_LANGUAGES and bool(
+        configured_tenant and configured_tenant == tenant_id
+    )
 
 
 def create_error_response(

@@ -198,6 +198,28 @@ VOICES = {
     )
 }
 
+# The NC-licensed weights are bundled only in an explicitly opted-in image.
+if os.environ.get("SSF_SOMALI_ENABLED") == "1":
+    VOICES["so"] = _mms(
+        "so",
+        "facebook/mms-tts-som",
+        "8ddd841a6b4303b2bf778ea8ce93ea2ef349d182",
+        {
+            "README.md": "e2590e4cd4b206b1e3453ba127a8e562516c6d07907edfd324c2ad8c532715a1",
+            "config.json": "dea2b227ff3c02a13b4f75dc25d3d693c7d047beb77f7b17bdeb6234ddcf9123",
+            "model.safetensors": (
+                "1cdd22aa91cf5de6bdcac5e289a56722467ce1cc82985e47f413f886cf9fd52c"
+            ),
+            "special_tokens_map.json": (
+                "97189e88379df5f0d02b0d445aafb3cc8e841a85193aec2e789f6fc99229e575"
+            ),
+            "tokenizer_config.json": (
+                "58f7e8277b7532a83ce77268c15aff9956385e9056601ef220bd8036946c715d"
+            ),
+            "vocab.json": "41c156453f5aaed28fe142f3504c77b33c4af3c0ec4a4d1d78870ff695ab1f08",
+        },
+    )
+
 
 def voice_root() -> Path:
     return Path(os.environ.get("TTS_VOICE_DIR", "/opt/tts-voices"))

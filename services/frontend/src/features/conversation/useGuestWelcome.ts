@@ -8,7 +8,9 @@ const CLIP_LANGUAGES = new Set(['de', 'en', 'es']);
 
 function guestWelcomeClip(language: string | null, kassel: boolean): string | null {
   const code = language?.split('-')[0]?.toLowerCase();
-  if (!code || !(kassel ? isSupportedLocale(code) : CLIP_LANGUAGES.has(code))) return null;
+  if (!code || code === 'so' || !(kassel ? isSupportedLocale(code) : CLIP_LANGUAGES.has(code))) {
+    return null;
+  }
   const clip = kassel ? `kassel/${code}.mp3` : `${code}.wav`;
   return new URL(`${import.meta.env.BASE_URL}welcome/${clip}`, window.location.origin).href;
 }

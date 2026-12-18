@@ -57,6 +57,22 @@ describe('the conversation follows the guest language', () => {
     expect(screen.getByRole('button', { name: guestGuide.stopWelcome })).toBeVisible();
   });
 
+  it('offers typed Somali messages and skips microphone guidance', async () => {
+    serveSession({ current: 'so' }, { count: 0 });
+    const player = createFakeAudioPlayer();
+    const { conversation, guestGuide } = CATALOGUES.so;
+
+    renderWithProviders(tree(), { route, brand: 'kassel', player: player.port });
+
+    const welcome = await screen.findByRole('region', { name: guestGuide.interpreter });
+    expect(welcome.querySelector('p')?.textContent).toBe(guestGuide.kasselWelcome);
+    expect(screen.queryByRole('button', { name: guestGuide.start })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Start recording' })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: guestGuide.write }));
+    expect(await screen.findByPlaceholderText(conversation.placeholder)).toBeVisible();
+    expect(player.played).toEqual([]);
+  });
+
   it('re-reads the session when the gateway says the guest language changed', async () => {
     const language = { current: 'en' };
     const reads = { count: 0 };

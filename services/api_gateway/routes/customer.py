@@ -348,7 +348,7 @@ async def get_guest_languages(
         )
     except ContentUnavailable:
         tenant = None
-    return guest_languages_response(tenant)
+    return guest_languages_response(tenant, tenant_id=key.tenant_id)
 
 
 @router.get(

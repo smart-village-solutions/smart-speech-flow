@@ -14,9 +14,10 @@ from typing import Any, Optional
 from .guest_token import claim_guest_token, guest_token_admits
 from .keyed_locks import KeyedLocks
 from .log_safety import safe_session_ref, sanitize_log_value
-from .message_models import SUPPORTED_LANGUAGES
+from .message_models import SUPPORTED_LANGUAGES, somali_available_for
 from .session_manager import TenantSessionManager
 from .session_models import Session, SessionStatus
+from .studio_content_service import StudioContentService
 from .studio_runtime_flow import StudioRuntimeFlow
 from .studio_runtime_token import StudioTokenError
 from .studio_runtime_v2_client import TENANT_CONFLICT_CODES, StudioRuntimeV2ClientError
@@ -35,7 +36,7 @@ def _logged_language(code: Optional[str]) -> str:
 
 
 class UnsupportedLanguageError(ValueError):
-    """A removed conversation language cannot activate a session."""
+    """The requested language is unavailable for this conversation."""
 
 
 class SessionNotFoundError(LookupError):
@@ -73,8 +74,11 @@ class Activation:
 class SessionLifecycleService:
     """Owns what the lifecycle routes decide; the routes keep only HTTP mapping."""
 
-    def __init__(self, sessions: TenantSessionManager) -> None:
+    def __init__(
+        self, sessions: TenantSessionManager, *, studio_content: StudioContentService | None = None
+    ) -> None:
         self._sessions = sessions
+        self._studio_content = studio_content
         # Consent is captured across an awaited Studio read and an awaited save;
         # a second join of the same session must wait and find it active.
         self._activation_locks: KeyedLocks[TenantSessionKey] = KeyedLocks()
@@ -210,8 +214,20 @@ class SessionLifecycleService:
         if not guest_token_admits(session.guest_token_hash, guest_token):
             raise GuestConflictError
 
-        if customer_language.split("-", 1)[0].lower() in {"ti", "ku", "kmr"}:
+        primary_language = customer_language.split("-", 1)[0].lower()
+        if primary_language in {"ti", "ku", "kmr"}:
             raise UnsupportedLanguageError("Unsupported language")
+        if primary_language == "so":
+            if customer_language != "so" or not somali_available_for(key.tenant_id):
+                raise UnsupportedLanguageError("Unsupported language")
+            if session.customer_language != "so":
+                content = (
+                    await self._studio_content.guest_content(key.tenant_id, correlation_id())
+                    if self._studio_content is not None
+                    else None
+                )
+                if content is None or "so" not in content.guest_languages:
+                    raise UnsupportedLanguageError("Somali is not enabled for this tenant")
 
         if session.status == SessionStatus.ACTIVE:
             return await self._reactivate(key, session, customer_language)

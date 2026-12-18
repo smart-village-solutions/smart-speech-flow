@@ -262,7 +262,8 @@ def _translate(run: _PipelineRun, speech: SpeechServices) -> Tuple[Any, Dict[str
 
 
 def _refine(run: _PipelineRun, refiner: BaseTranslationRefiner) -> None:
-    if not refiner.is_active:
+    # Somali has no validated refinement path yet. Keep the primary translation.
+    if not refiner.is_active or "so" in (run.source_lang, run.target_lang):
         return
     started_at = utc_now()
     outcome: RefinementOutcome = refiner.refine(

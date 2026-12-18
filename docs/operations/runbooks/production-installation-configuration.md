@@ -210,3 +210,9 @@ After applying, verify the frontend, API, Auth, API alias, internal scrape and
 Grafana access from an approved operator client. Verify that an external client
 cannot reach the restricted routes. Keep the previous matching deployment,
 configuration and image available for rollback.
+
+## Somali text and speech output for Kassel
+
+Build the Kassel TTS image with `--build-arg SSF_SOMALI_ENABLED=1` after confirming the installation's rights for the pinned MMS checkpoint. Set `SSF_SOMALI_ENABLED=1` and `SSF_SOMALI_TENANT_ID=tenant-kassel` in the protected installation configuration. The flag must reach both TTS and the API gateway.
+
+Deploy and verify the TTS image before enabling Somali in the gateway catalogue. Once `/api/languages/supported` returns `so`, add Soomaali to the Kassel Studio template with reviewed guest text and feedback wording, then verify the effective tenant language list. Verify keyboard input and Somali playback with a synthetic conversation. For rollback, disable Somali for the tenant in Studio and restore the previous matching gateway, frontend and TTS images and deployment configuration.
